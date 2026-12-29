@@ -34,6 +34,11 @@ The step-by-step check that asks for one input at a time and ends in a **Report*
 _Avoid_: wizard, calibration
 _PT-BR_: Teste guiado
 
+**Quick check**:
+A short measurement of one thing, such as **Drift**, made outside the **Guided test**. It leaves no **Report**.
+_Avoid_: mini test, diagnostic
+_PT-BR_: Teste rápido
+
 **Report**:
 The dated findings on every input of a **Controller**, produced by a **Guided test**. "Diagnostic report" on first mention.
 _Avoid_: log, result, service report

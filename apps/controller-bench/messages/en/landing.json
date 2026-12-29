@@ -67,5 +67,7 @@
   "landing_repair_caption": "Two reports, side by side",
   "landing_stage_keys": "Operate the controller with the keyboard",
   "landing_stage_keys_hint": "Hold Space to press a button. On a stick, hold an arrow key.",
-  "landing_fault_all": "See every input"
+  "landing_fault_all": "See every input",
+  "landing_can_row_vibration": "Vibration",
+  "landing_can_some": "Some browsers"
 }

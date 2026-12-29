@@ -15,7 +15,7 @@ import { buttonName, stepName, stepPart, stepVerdict } from "@/lib/parts";
 import { m } from "@/paraglide/messages.js";
 import type { PartId } from "@/scene/contract";
 
-import type { ButtonResult, Report, Step } from "./contract";
+import type { ButtonResult, Report, Step, StickResult } from "./contract";
 import { formatList, formatPercent } from "./format";
 import { centerOffset, isNoisy, isOffCenter, shortDirections } from "./results";
 import type { Direction } from "./results";
@@ -161,15 +161,8 @@ const buttonFinding = (name: string, result: ButtonResult): Finding => {
   };
 };
 
-const stickFinding = (view: Survey, stick: StickId): Finding => {
-  const result = view.report.results.sticks[stick];
-  const name = view.name({ kind: "stick", stick });
-  if (result.verdict === "approved") {
-    return { severity: "ok", text: m.diagnosis_stick_ok({ name }) };
-  }
-  if (result.verdict === "no-response") {
-    return { severity: "fault", text: m.diagnosis_no_movement({ name }) };
-  }
+/** What is wrong with a stick nobody is touching. */
+export const restReasons = (result: Pick<StickResult, "rest">): string[] => {
   const reasons: string[] = [];
   if (isOffCenter(result)) {
     reasons.push(
@@ -183,14 +176,31 @@ const stickFinding = (view: Survey, stick: StickId): Finding => {
       m.diagnosis_stick_noisy({ percent: formatPercent(result.rest.noise) })
     );
   }
+  return reasons;
+};
+
+/** The directions in which a stick fell short, if any. */
+export const reachReasons = (result: Pick<StickResult, "range">): string[] => {
   const short = shortDirections(result);
-  if (short.length > 0) {
-    reasons.push(
-      m.diagnosis_stick_short({
-        directions: formatList(short.map((id) => DIRECTION_NAMES[id]())),
-      })
-    );
+  return short.length > 0
+    ? [
+        m.diagnosis_stick_short({
+          directions: formatList(short.map((id) => DIRECTION_NAMES[id]())),
+        }),
+      ]
+    : [];
+};
+
+const stickFinding = (view: Survey, stick: StickId): Finding => {
+  const result = view.report.results.sticks[stick];
+  const name = view.name({ kind: "stick", stick });
+  if (result.verdict === "approved") {
+    return { severity: "ok", text: m.diagnosis_stick_ok({ name }) };
   }
+  if (result.verdict === "no-response") {
+    return { severity: "fault", text: m.diagnosis_no_movement({ name }) };
+  }
+  const reasons = [...restReasons(result), ...reachReasons(result)];
   if (reasons.length === 0) {
     reasons.push(m.diagnosis_stick_no_circle());
   }

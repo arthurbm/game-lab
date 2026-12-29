@@ -17,6 +17,7 @@ const ROWS = [
   [m.landing_can_row_buttons, m.landing_can_yes, m.landing_can_yes],
   [m.landing_can_row_drift, m.landing_can_yes, m.landing_can_yes],
   [m.landing_can_row_report, m.landing_can_yes, m.landing_can_yes],
+  [m.landing_can_row_vibration, m.landing_can_some, m.landing_can_sony],
   [m.landing_can_row_touchpad, m.landing_can_no, m.landing_can_sony],
 ] as const;
 

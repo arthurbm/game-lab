@@ -67,5 +67,7 @@
   "landing_repair_caption": "Dois laudos, lado a lado",
   "landing_stage_keys": "Operar o controle pelo teclado",
   "landing_stage_keys_hint": "Segure Espaço para apertar um botão. No analógico, segure uma seta.",
-  "landing_fault_all": "Ver todas as entradas"
+  "landing_fault_all": "Ver todas as entradas",
+  "landing_can_row_vibration": "Vibração",
+  "landing_can_some": "Alguns navegadores"
 }
