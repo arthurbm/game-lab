@@ -1,27 +1,32 @@
-dualshock4.glb: modelo 3D do controle DualShock 4 v2
+3D controller models used by the test bench. Each .glb has a .svg beside it: the
+same model at rest, traced by the same script. Both fall under the same licence.
 
-Autores
+The authors do not endorse this project. Controller and console names are
+trademarks of their owners, who have no connection with it.
+
+
+dualshock4.glb, dualshock4.svg: DualShock 4 v2
+
+Authors
 - albertolicea00, "DualShock 4 Wireless Controller"
   https://sketchfab.com/3d-models/dualshock-4-wireless-controller-96d285ca2f974c2c8dab003852e2f4c7
-  Arquivos usados: https://github.com/albertolicea00/DS4Health/tree/0dc1ccc8aff09ea6c20ee2541109cef73ba926f0/assets/dualshock4
-- larf, "PS4 Controller from 3D Controller Overlay", o modelo que deu origem ao de cima
+  Files used: https://github.com/albertolicea00/DS4Health/tree/0dc1ccc8aff09ea6c20ee2541109cef73ba926f0/assets/dualshock4
+- larf, "PS4 Controller from 3D Controller Overlay", the model the one above comes from
   https://sketchfab.com/3d-models/ps4-controller-from-3d-controller-overlay-d8569dc4e3af46a4b137f2926423f195
   https://github.com/larfingshnew/3d-controller-overlay
 
-Licença
-Creative Commons Atribuição 4.0 Internacional (CC BY 4.0)
-https://creativecommons.org/licenses/by/4.0/deed.pt-br
-O arquivo dualshock4.glb continua sob esta mesma licença.
+Licence
+Creative Commons Attribution 4.0 International (CC BY 4.0)
+https://creativecommons.org/licenses/by/4.0/
+Both files stay under this same licence.
 
-Mudanças feitas neste projeto (scripts/build-model.ts)
-- 22 dos 24 arquivos OBJ reunidos em um único GLB, com um nó e um pivô por peça.
-  Ficaram de fora os dois marcadores de dedo.
-- Normais recalculadas, com quebra nas dobras, e posições quantizadas.
-- Texturas originais descartadas, e com elas os logotipos da Sony e do PlayStation.
-- Símbolos, letras, furos do alto-falante, parafusos e etiqueta redesenhados em um
-  atlas próprio e projetados sobre a malha. O botão PS recebeu um anel neutro.
-- Fresta de luz no alto do touchpad acrescentada, como na segunda versão do controle.
-- Dados de visibilidade das peças calculados para as linhas de chamada.
-
-Os autores não endossam este projeto. DualShock e PlayStation são marcas da Sony
-Interactive Entertainment, que não tem ligação com ele.
+Changes made in this project (scripts/build-model.ts)
+- 22 of the 24 OBJ files joined into a single GLB, with one node and one pivot per
+  part. The two finger markers were left out.
+- Normals recomputed, with breaks at the folds, and positions quantized.
+- Original textures discarded, and with them the Sony and PlayStation logos.
+- Symbols, letters, speaker holes, screws and label redrawn in an atlas of our own
+  and projected onto the mesh. The PS button got a neutral ring.
+- A light strip added at the top of the touchpad, as in the controller's second
+  version.
+- Visibility data of the parts computed for the callout lines.
