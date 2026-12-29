@@ -1,6 +1,6 @@
 import { cn } from "cn";
 
-/** Quadro de identificação da folha. Filhos: TitleCell. */
+/** The sheet's identification block. Children: TitleCell. */
 export const TitleBlock = ({
   className,
   ...props

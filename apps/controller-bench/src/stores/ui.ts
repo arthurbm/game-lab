@@ -2,15 +2,15 @@ import { create } from "zustand";
 
 export type Theme = "light" | "dark";
 
-const STORAGE_KEY = "lab-tema";
+const STORAGE_KEY = "lab-theme";
 
-/** Roda antes da pintura, no <head>, para a página não piscar. */
+/** Runs before the first paint, so the page does not flash. */
 export const THEME_SCRIPT = `try{var t=localStorage.getItem("${STORAGE_KEY}");if(t==="dark"||(!t&&matchMedia("(prefers-color-scheme: dark)").matches))document.documentElement.classList.add("dark")}catch(e){}`;
 
 interface UiStore {
   theme: Theme;
   followMotion: boolean;
-  setTheme: (theme: Theme, options?: { persist: boolean }) => void;
+  setTheme: (theme: Theme, options?: { persist?: boolean }) => void;
   setFollowMotion: (follow: boolean) => void;
 }
 
@@ -21,9 +21,9 @@ export const useUiStore = create<UiStore>()((set) => ({
       ? "dark"
       : "light",
   followMotion: false,
-  setTheme: (theme, options = { persist: true }) => {
+  setTheme: (theme, { persist = true } = {}) => {
     document.documentElement.classList.toggle("dark", theme === "dark");
-    if (options.persist) {
+    if (persist) {
       localStorage.setItem(STORAGE_KEY, theme);
     }
     set({ theme });

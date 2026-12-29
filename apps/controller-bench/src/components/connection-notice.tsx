@@ -1,100 +1,98 @@
 import { useControllerStore } from "@lab/controller/store";
+import { Button } from "@lab/ui/components/button";
 import { Notice } from "@lab/ui/components/manual/notice";
 
-/** O que fazer quando não há leitura. Não mostra nada com o controle ligado. */
-export const ConnectionNotice = ({
-  children,
-  className,
-}: {
-  /** O que acontece com a tarefa em curso enquanto não há leitura. */
+import { useConnectionActions } from "@/hooks/use-connection-actions";
+import { m } from "@/paraglide/messages.js";
+
+interface NoticeProps {
+  /** What happens to the task in progress while there is no reading. */
   children?: React.ReactNode;
   className?: string;
-}) => {
+}
+
+const Simulate = () => {
+  const { simulate } = useConnectionActions();
+  return (
+    <Button size="lg" variant="outline" onClick={() => simulate()}>
+      {m.shell_simulate()}
+    </Button>
+  );
+};
+
+const NoController = ({ children, className }: NoticeProps) => (
+  <Notice
+    title={m.shell_connect_title()}
+    className={className}
+    aria-live="polite"
+    actions={<Simulate />}
+  >
+    <p>{m.shell_connect_how()}</p>
+    <p>{m.shell_connect_cable()}</p>
+    <p>{m.shell_connect_phone()}</p>
+    {children}
+  </Notice>
+);
+
+const Unplugged = ({ children, className }: NoticeProps) => (
+  <Notice
+    kind="attention"
+    title={m.shell_unplugged_title()}
+    className={className}
+    aria-live="polite"
+  >
+    <p>{m.shell_unplugged_how()}</p>
+    <p>{m.shell_unplugged_wireless()}</p>
+    {children}
+  </Notice>
+);
+
+/** Linux only: the reader found the controller but may not open it. */
+const NoPermission = ({ children, className }: NoticeProps) => (
+  <Notice
+    kind="danger"
+    title={m.shell_permission_title()}
+    className={className}
+    role="alert"
+  >
+    <p>{m.shell_permission_how()}</p>
+    <pre className="overflow-x-auto border border-rule bg-background p-3 type-reading text-sm">
+      sudo usermod -aG input $USER
+    </pre>
+    {children}
+  </Notice>
+);
+
+/** Linux only: in the browser there is no reading server to lose. */
+const NoServer = ({ children, className }: NoticeProps) => (
+  <Notice
+    kind="danger"
+    title={m.shell_server_title()}
+    className={className}
+    role="alert"
+  >
+    <p>{m.shell_server_how()}</p>
+    {children}
+  </Notice>
+);
+
+/** What to do when there is no reading. Shows nothing while there is one. */
+export const ConnectionNotice = (props: NoticeProps) => {
   const connection = useControllerStore((state) => state.connection);
+  const { source } = useConnectionActions();
   if (connection.status === "connected") {
     return null;
   }
-  if (connection.status === "connecting") {
-    return (
-      <Notice title="Procurando o controle" className={className} role="status">
-        <p>Ligue o controle neste computador com um cabo USB.</p>
-        {children}
-      </Notice>
-    );
+  const reason =
+    connection.status === "disconnected" ? connection.reason : null;
+  if (reason === "unplugged") {
+    return <Unplugged {...props} />;
   }
-  switch (connection.reason) {
-    case "not-found": {
-      return (
-        <Notice
-          kind="attention"
-          title="Nenhum controle encontrado"
-          className={className}
-          role="status"
-        >
-          <p>
-            Ligue o DualShock 4 com um cabo USB que passe dados. Pelo cabo ele
-            liga sozinho, mesmo com o botão PS morto.
-          </p>
-          <p>
-            Já está no cabo? Troque de porta ou de cabo: muitos servem só para
-            carregar. Esta página percebe sozinha quando ele aparecer.
-          </p>
-          {children}
-        </Notice>
-      );
-    }
-    case "unplugged": {
-      return (
-        <Notice
-          kind="attention"
-          title="O controle foi desconectado"
-          className={className}
-          role="status"
-        >
-          <p>
-            Reconecte o cabo. Se ele cair de novo quando você mexe no plugue, a
-            causa pode ser o cabo ou o conector do controle.
-          </p>
-          {children}
-        </Notice>
-      );
-    }
-    case "no-permission": {
-      return (
-        <Notice
-          kind="danger"
-          title="O sistema não deixou ler o controle"
-          className={className}
-          role="alert"
-        >
-          <p>
-            O controle está ligado, mas o seu usuário não pode abrir os arquivos
-            em <code className="type-reading text-sm">/dev/input</code>. Entre
-            no grupo <code className="type-reading text-sm">input</code>, saia
-            da sessão e entre de novo:
-          </p>
-          <pre className="overflow-x-auto border border-rule bg-background p-3 type-reading text-sm">
-            sudo usermod -aG input $USER
-          </pre>
-          {children}
-        </Notice>
-      );
-    }
-    case "server": {
-      return (
-        <Notice
-          kind="danger"
-          title="O servidor do laboratório parou de responder"
-          className={className}
-          role="alert"
-        >
-          <p>
-            Veja o terminal em que ele está rodando. A página volta a ler
-            sozinha quando ele voltar.
-          </p>
-          {children}
-        </Notice>
-      );
-    }
+  if (source === "linux" && reason === "no-permission") {
+    return <NoPermission {...props} />;
   }
+  if (source === "linux" && reason === "server") {
+    return <NoServer {...props} />;
+  }
+  return <NoController {...props} />;
 };

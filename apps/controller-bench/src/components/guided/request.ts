@@ -1,88 +1,106 @@
+import type { ButtonId, ControllerModel } from "@lab/controller/contract";
+
 import type { Step } from "@/diagnosis/contract";
+import { buttonName, stepName } from "@/lib/parts";
+import { m } from "@/paraglide/messages.js";
 
 interface Request {
   verb: string;
-  /** Em letra de cartaz, para ler de longe. */
+  /** In poster type, to be read from a distance. */
   target: string;
   how: string;
 }
 
-const DPAD = {
-  dpadUp: "cima",
-  dpadDown: "baixo",
-  dpadLeft: "esquerda",
-  dpadRight: "direita",
+type Texts = Partial<Record<ButtonId, () => string>>;
+
+/** Spelled out: in poster type an arrow reads worse than the word. */
+const TARGETS: Texts = {
+  dpadDown: m.bench_ask_dpad_down,
+  dpadLeft: m.bench_ask_dpad_left,
+  dpadRight: m.bench_ask_dpad_right,
+  dpadUp: m.bench_ask_dpad_up,
 };
 
-const HOW: Partial<Record<string, string>> = {
-  l1: "O de cima, atrás do controle, do lado esquerdo.",
-  r1: "O de cima, atrás do controle, do lado direito.",
-  l2: "O gatilho de baixo, atrás do controle, do lado esquerdo.",
-  r2: "O gatilho de baixo, atrás do controle, do lado direito.",
-  l3: "Aperte o analógico esquerdo para baixo até ouvir o clique.",
-  r3: "Aperte o analógico direito para baixo até ouvir o clique.",
-  share: "O botão pequeno à esquerda do touchpad.",
-  options: "O botão pequeno à direita do touchpad.",
-  ps: "O botão redondo no centro, entre os analógicos.",
-  touchpad: "Aperte a superfície até ouvir o clique.",
+/** Where to find the button, on every model. */
+const HOW: Texts = {
+  l1: m.bench_how_l1,
+  l2: m.bench_how_l2,
+  l3: m.bench_how_l3,
+  r1: m.bench_how_r1,
+  r2: m.bench_how_r2,
+  r3: m.bench_how_r3,
+  touchpad: m.bench_how_touchpad,
 };
 
-const NAMES: Partial<Record<string, string>> = {
-  cross: "Xis",
-  circle: "Círculo",
-  square: "Quadrado",
-  triangle: "Triângulo",
-  share: "Share",
-  options: "Options",
-  ps: "Botão PS",
-  touchpad: "Touchpad",
+const PLAYSTATION: Texts = {
+  options: m.bench_how_playstation_options,
+  ps: m.bench_how_playstation_ps,
+  share: m.bench_how_playstation_share,
 };
 
-export const requestFor = (step: Step): Request => {
+const SWITCH: Texts = {
+  options: m.bench_how_switch_options,
+  ps: m.bench_how_switch_ps,
+  share: m.bench_how_switch_share,
+};
+
+const HOW_BY_MODEL: Record<ControllerModel, Texts> = {
+  dualsense: PLAYSTATION,
+  dualshock4: PLAYSTATION,
+  "joy-con": SWITCH,
+  "switch-pro": SWITCH,
+  unknown: {},
+  "xbox-one": {
+    options: m.bench_how_xbox_options,
+    ps: m.bench_how_xbox_ps,
+    share: m.bench_how_xbox_share,
+  },
+};
+
+export const requestFor = (step: Step, model: ControllerModel): Request => {
   switch (step.kind) {
     case "rest": {
       return {
-        verb: "Não toque em nada",
-        target: "Solte o controle",
-        how: "Deixe o controle parado na mesa. O teste mede o que ele envia sozinho.",
+        how: m.bench_ask_rest_how(),
+        target: m.bench_ask_rest_target(),
+        verb: m.bench_ask_rest(),
       };
     }
     case "button": {
       const { button } = step;
-      const how = HOW[button] ?? "Aperte e solte, uma vez para cada pedido.";
-      if (button in DPAD) {
-        return {
-          verb: "Aperte",
-          target: `Direcional ${DPAD[button as keyof typeof DPAD]}`,
-          how,
-        };
-      }
+      const how =
+        HOW_BY_MODEL[model][button] ?? HOW[button] ?? m.bench_ask_press_how;
       return {
-        verb: "Aperte",
-        target: NAMES[button] ?? button.toUpperCase(),
-        how,
+        how: how(),
+        target: TARGETS[button]?.() ?? buttonName(button, model),
+        verb: m.bench_ask_press(),
       };
     }
     case "trigger": {
       return {
-        verb: "Aperte até o fundo e solte",
-        target: `Gatilho ${step.trigger.toUpperCase()}`,
-        how: "Devagar, do começo ao fim do curso. O ponteiro deve chegar a 100%.",
+        how: m.bench_ask_trigger_how(),
+        target: m.bench_ask_trigger_target({
+          trigger: buttonName(step.trigger, model),
+        }),
+        verb: m.bench_ask_trigger(),
       };
     }
     case "stick": {
       return {
-        verb: "Gire encostando na borda",
-        target: `Analógico ${step.stick === "left" ? "esquerdo" : "direito"}`,
-        how: "Dê duas voltas completas, sem pressa.",
+        how: m.bench_ask_stick_how(),
+        target: stepName(step, model),
+        verb: m.bench_ask_stick(),
       };
     }
     case "touchpad": {
       return {
-        verb: "Passe o dedo por toda a área",
-        target: "Touchpad",
-        how: "Vá de um canto ao outro, como quem pinta a superfície.",
+        how: m.bench_ask_touchpad_how(),
+        target: m.bench_touchpad(),
+        verb: m.bench_ask_touchpad(),
       };
+    }
+    default: {
+      return step satisfies never;
     }
   }
 };

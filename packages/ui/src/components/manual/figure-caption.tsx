@@ -1,6 +1,6 @@
 import { cn } from "cn";
 
-/** "Fig. 1  Título", como nas legendas de um manual impresso. */
+/** "Fig. 1  Title", like the captions in a printed manual. */
 export const FigureCaption = ({
   figure,
   children,

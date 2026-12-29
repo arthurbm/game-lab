@@ -3,11 +3,11 @@ import { useImperativeHandle, useRef } from "react";
 import type { Ref } from "react";
 
 export interface TickRulerHandle {
-  /** 0 a 1. Escreve direto no DOM, sem re-render. */
+  /** 0 to 1. Writes straight to the DOM, without a re-render. */
   set: (fraction: number) => void;
 }
 
-/** Barra graduada. Atualize por `ref` quando o valor muda a cada quadro. */
+/** A graduated bar. Update it through `ref` when the value changes every frame. */
 export const TickRuler = ({
   ref,
   initial = 0,

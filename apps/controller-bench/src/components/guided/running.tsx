@@ -1,12 +1,6 @@
 import type { StickId, TriggerId } from "@lab/controller/contract";
 import { useControllerStore } from "@lab/controller/store";
 import { Button } from "@lab/ui/components/button";
-import {
-  CalloutLabel,
-  CalloutLine,
-  CalloutLines,
-  useCallouts,
-} from "@lab/ui/components/manual/callout";
 import { DialGauge } from "@lab/ui/components/manual/dial-gauge";
 import type { DialGaugeHandle } from "@lab/ui/components/manual/dial-gauge";
 import { Notice } from "@lab/ui/components/manual/notice";
@@ -19,25 +13,22 @@ import { cn } from "cn";
 import { useEffect, useRef } from "react";
 
 import { TouchpadPlot } from "@/components/bench/instruments";
+import { ButtonGlyph } from "@/components/button-glyph";
 import { ConnectionNotice } from "@/components/connection-notice";
-import { ControllerDrawing } from "@/components/controller-drawing";
-import { VERDICT_LABELS } from "@/diagnosis/contract";
+import { LiveSourceTag } from "@/components/source-tag";
 import type { Session, Step } from "@/diagnosis/contract";
 import { useControllerFrame } from "@/hooks/use-controller-frame";
-import {
-  PARTS,
-  VERDICT_TONES,
-  sceneVerdicts,
-  stepName,
-  stepPart,
-} from "@/lib/parts";
+import { decimalMark } from "@/lib/format";
+import { hasModel } from "@/lib/has-model";
+import { VERDICT_TONES, stepName, verdictName } from "@/lib/parts";
+import { m } from "@/paraglide/messages.js";
 import { useTestStore } from "@/stores/test-session";
 
 import { Checklist } from "./checklist";
+import { DrawingFigure, PanelFigure } from "./figure";
 import { requestFor } from "./request";
-import { StepGlyph } from "./step-glyph";
 
-/** Prazo do pedido ou andamento do passo, escrito a cada frame. */
+/** The request's deadline or the step's progress, written on every frame. */
 const StepRuler = () => {
   const ruler = useRef<TickRulerHandle>(null);
   useEffect(() => {
@@ -55,12 +46,23 @@ const StepRuler = () => {
 
 const LAST = 3;
 
-/** Os três pedidos de um botão: atendido, perdido, em curso. */
+const requestStatus = (mark: boolean | undefined, current: boolean) => {
+  if (mark === undefined) {
+    return current
+      ? m.bench_guided_request_current()
+      : m.bench_guided_request_pending();
+  }
+  return mark
+    ? m.bench_guided_request_answered()
+    : m.bench_guided_request_missed();
+};
+
+/** A button's three requests: answered, missed, in progress. */
 const Presses = () => {
   const marks = useTestStore((state) => state.marks);
   const waiting = useTestStore((state) => state.session?.waitingRelease);
   return (
-    <ol className="flex gap-2 sm:gap-3" aria-label="Pedidos deste botão">
+    <ol className="flex gap-2 sm:gap-3" aria-label={m.bench_guided_requests()}>
       {Array.from({ length: LAST }, (_, i) => {
         const mark = marks.at(i);
         const current = i === marks.length && !waiting;
@@ -80,15 +82,7 @@ const Presses = () => {
                 className="size-9 motion-safe:animate-stamp sm:size-12"
               />
             )}
-            <span className="sr-only">
-              {mark === undefined
-                ? current
-                  ? "em curso"
-                  : "pendente"
-                : mark
-                  ? "atendido"
-                  : "sem resposta"}
-            </span>
+            <span className="sr-only">{requestStatus(mark, current)}</span>
           </li>
         );
       })}
@@ -101,7 +95,14 @@ const LiveStick = ({ stick }: { stick: StickId }) => {
   useControllerFrame(({ sticks }) =>
     plot.current?.push(sticks[stick].x, sticks[stick].y)
   );
-  return <StickPlot ref={plot} label="Curso" className="w-36" />;
+  return (
+    <StickPlot
+      ref={plot}
+      label={m.bench_guided_range()}
+      decimalMark={decimalMark()}
+      className="w-36"
+    />
+  );
 };
 
 const LiveTrigger = ({ trigger }: { trigger: TriggerId }) => {
@@ -110,7 +111,7 @@ const LiveTrigger = ({ trigger }: { trigger: TriggerId }) => {
   return (
     <DialGauge
       ref={gauge}
-      label="Pressão"
+      label={m.bench_guided_pressure()}
       className="w-52 [&_svg]:max-w-none"
     />
   );
@@ -138,10 +139,13 @@ const StepInstrument = ({ step }: { step: Step }) => {
     case "touchpad": {
       return <TouchpadPlot className="w-64" />;
     }
+    default: {
+      return step satisfies never;
+    }
   }
 };
 
-/** Linha de apoio: some quando não há o que dizer, sem mexer no layout. */
+/** A supporting line: it hides when there is nothing to say, without moving the layout. */
 const ReleaseHint = () => {
   const show = useTestStore(
     ({ session, marks }) =>
@@ -157,7 +161,7 @@ const ReleaseHint = () => {
         !(show && held) && "invisible"
       )}
     >
-      Agora solte
+      {m.bench_guided_let_go()}
     </p>
   );
 };
@@ -172,76 +176,75 @@ const Paused = () => {
   if (!connected) {
     return (
       <ConnectionNotice>
-        <p>O teste espera aqui e continua do mesmo item.</p>
+        <p>{m.bench_guided_waiting()}</p>
       </ConnectionNotice>
     );
   }
   return (
     <Notice
       kind="attention"
-      title={pausedBy === "disconnect" ? "O controle voltou" : "Teste pausado"}
-      role="status"
+      title={
+        pausedBy === "disconnect"
+          ? m.bench_guided_reconnected()
+          : m.bench_guided_paused()
+      }
+      aria-live="polite"
       actions={
         <>
           <Button size="lg" onClick={() => run("resume")}>
-            Continuar
+            {m.bench_guided_resume()}
           </Button>
           <Button size="lg" variant="outline" onClick={reset}>
-            Encerrar sem salvar
+            {m.bench_guided_discard()}
           </Button>
         </>
       }
     >
-      <p>Aperte qualquer botão do controle para continuar de onde parou.</p>
+      <p>{m.bench_guided_resume_how()}</p>
     </Notice>
   );
 };
 
-export const Running = ({ session }: { session: Session }) => {
+/** What the screen reads from the session. None of it changes on every frame. */
+export type SessionView = Pick<Session, "index" | "results" | "steps">;
+
+export const Running = ({ session }: { session: SessionView }) => {
   const stage = useTestStore((state) => state.stage);
   const stamped = useTestStore((state) => state.stamped);
   const pause = useTestStore((state) => state.pause);
   const skip = useTestStore((state) => state.skip);
-  const callouts = useCallouts();
+  const model = useTestStore((state) => state.info?.model ?? "dualshock4");
   const heading = useRef<HTMLHeadingElement>(null);
 
-  // Tira o foco dos botões da página: nenhuma tecla vinda do controle os aciona.
+  // Takes focus off the page's buttons: no key coming from the controller presses them.
   useEffect(() => heading.current?.focus({ preventScroll: true }), []);
 
   const step = session.steps[session.index];
-  const { verb, target, how } = requestFor(step);
-  const partId = stepPart(step);
-  const part = PARTS.find(({ id }) =>
-    partId === "touch-surface" ? id === "touchpad" : id === partId
-  );
-
-  // Peça ainda sem teste fica na cor do desenho, não na de "não testado".
-  const testedVerdicts = Object.fromEntries(
-    Object.entries(sceneVerdicts(session.results)).filter(
-      ([, verdict]) => verdict !== "untested"
-    )
-  );
+  const { verb, target, how } = requestFor(step, model);
 
   return (
     <main className="flex flex-1 flex-col">
       <div className="grid flex-1 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
         <section className="@container flex min-w-0 flex-col justify-between gap-4 p-4 sm:p-6 lg:border-r lg:border-rule">
           <div className="flex items-center justify-between gap-3">
-            <p className="text-base">
-              Item <b className="type-reading">{session.index + 1}</b> de{" "}
-              <b className="type-reading">{session.steps.length}</b>
+            <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-base">
+              {m.bench_guided_item({
+                index: session.index + 1,
+                total: session.steps.length,
+              })}
+              <LiveSourceTag />
             </p>
             {stage === "running" ? (
               <div className="flex gap-2">
                 <Button variant="outline" size="lg" onClick={skip}>
-                  Pular
+                  {m.bench_guided_skip()}
                 </Button>
                 <Button
                   variant="outline"
                   size="lg"
                   onClick={() => pause("user")}
                 >
-                  Pausar
+                  {m.bench_guided_pause()}
                 </Button>
               </div>
             ) : null}
@@ -256,15 +259,18 @@ export const Running = ({ session }: { session: Session }) => {
             >
               <span className="flex items-center gap-4 type-plate text-[clamp(1.25rem,5.5cqw,2.25rem)]">
                 {verb}
-                <StepGlyph
-                  step={step}
-                  className="size-[clamp(2.75rem,12cqw,5rem)] stroke-3 text-signal"
-                />
+                {step.kind === "button" ? (
+                  <ButtonGlyph
+                    button={step.button}
+                    model={model}
+                    className="size-[clamp(2.75rem,12cqw,5rem)] stroke-3 text-signal"
+                  />
+                ) : null}
               </span>
               <span
                 className={cn(
                   "mt-2 block type-poster",
-                  // Nome longo ocupa duas linhas: menor, para caber na tela.
+                  // A long name takes two lines: smaller, to fit on the screen.
                   target.length > 10
                     ? "text-[clamp(3.25rem,17cqw,8.5rem)]"
                     : "text-[clamp(4rem,23cqw,11rem)]"
@@ -287,52 +293,34 @@ export const Running = ({ session }: { session: Session }) => {
         </section>
 
         <div
-          ref={callouts.stageRef}
-          className="relative flex min-h-80 flex-col paper-grid max-lg:order-first max-lg:border-b max-lg:border-rule max-sm:min-h-[28svh] sm:max-lg:min-h-[34svh]"
+          className={cn(
+            "relative flex min-h-80 flex-col paper-grid max-lg:border-rule max-sm:min-h-[28svh] sm:max-lg:min-h-[34svh]",
+            // The panel is tall: on narrow screens the request comes first.
+            hasModel(model)
+              ? "max-lg:order-first max-lg:border-b"
+              : "max-lg:border-t"
+          )}
         >
-          <div ref={callouts.drawingRef} className="relative min-h-0 flex-1">
-            <ControllerDrawing
-              view="guided"
-              target={partId}
-              verdicts={testedVerdicts}
-              onAnchors={callouts.update}
-              // A câmera chega perto e corta a empunhadura: a borda some aos poucos.
-              className="mask-b-from-85%"
-            />
-          </div>
-          <div className="flex h-14 items-start justify-center max-sm:hidden">
-            {part ? (
-              <CalloutLabel
-                id={partId ?? ""}
-                side="bottom"
-                position={part.position}
-                active
-                className="text-base"
-              >
-                {stepName(step)}
-              </CalloutLabel>
-            ) : null}
-          </div>
-          <CalloutLines api={callouts}>
-            {partId ? (
-              <CalloutLine key={partId} id={partId} side="bottom" active />
-            ) : null}
-          </CalloutLines>
+          {hasModel(model) ? (
+            <DrawingFigure step={step} results={session.results} />
+          ) : (
+            <PanelFigure results={session.results} step={step} model={model} />
+          )}
           {stamped ? (
             <Stamp
               key={stamped.count}
               hit
               size="lg"
               tone={VERDICT_TONES[stamped.verdict]}
-              detail={stepName(stamped.step)}
+              detail={stepName(stamped.step, model)}
               className="absolute bottom-20 left-6 max-sm:bottom-4 max-sm:left-3 max-sm:origin-bottom-left max-sm:scale-60"
             >
-              {VERDICT_LABELS[stamped.verdict]}
+              {verdictName(stamped.verdict)}
             </Stamp>
           ) : null}
         </div>
       </div>
-      <Checklist session={session} />
+      <Checklist session={session} model={model} />
     </main>
   );
 };

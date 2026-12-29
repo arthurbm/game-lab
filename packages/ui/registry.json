@@ -4,8 +4,8 @@
     {
       "name": "manual-theme",
       "type": "registry:theme",
-      "title": "Manual de serviço",
-      "description": "Papel e tinta técnica no claro, cianótipo no escuro. Fontes, raio, cores e utilitários.",
+      "title": "Service manual",
+      "description": "Paper and drafting ink in light mode, blueprint in dark mode. Fonts, radius, colors and utilities.",
       "dependencies": [
         "@fontsource-variable/archivo",
         "@fontsource-variable/national-park",
@@ -174,8 +174,8 @@
     {
       "name": "stamp",
       "type": "registry:component",
-      "title": "Carimbo",
-      "description": "Carimbo de borracha com símbolo, texto e batida animada.",
+      "title": "Stamp",
+      "description": "Rubber stamp with a symbol, text and an animated strike.",
       "dependencies": ["lucide-react"],
       "registryDependencies": ["arthurbm/game-lab/manual-theme"],
       "files": [
@@ -189,8 +189,8 @@
     {
       "name": "sheet-frame",
       "type": "registry:component",
-      "title": "Moldura da prancha",
-      "description": "Moldura de folha técnica com referências de grade em letras e números.",
+      "title": "Sheet frame",
+      "description": "Technical sheet frame with grid references in letters and numbers.",
       "registryDependencies": ["arthurbm/game-lab/manual-theme"],
       "files": [
         {
@@ -203,8 +203,8 @@
     {
       "name": "title-block",
       "type": "registry:component",
-      "title": "Legenda da prancha",
-      "description": "Quadro de identificação com células rotuladas.",
+      "title": "Title block",
+      "description": "Identification block with labelled cells.",
       "registryDependencies": ["arthurbm/game-lab/manual-theme"],
       "files": [
         {
@@ -217,8 +217,8 @@
     {
       "name": "callout",
       "type": "registry:component",
-      "title": "Chamadas",
-      "description": "Etiquetas numeradas ligadas por linhas a pontos de um desenho, atualizadas sem re-render.",
+      "title": "Callouts",
+      "description": "Numbered labels joined by lines to points on a drawing, updated without a re-render.",
       "registryDependencies": ["arthurbm/game-lab/manual-theme"],
       "files": [
         {
@@ -231,8 +231,8 @@
     {
       "name": "dial-gauge",
       "type": "registry:component",
-      "title": "Mostrador de ponteiro",
-      "description": "Medidor analógico com marca do máximo atingido.",
+      "title": "Dial gauge",
+      "description": "Needle gauge with a mark for the highest value reached.",
       "registryDependencies": ["arthurbm/game-lab/manual-theme"],
       "files": [
         {
@@ -245,8 +245,8 @@
     {
       "name": "stick-plot",
       "type": "registry:component",
-      "title": "Gráfico de analógico",
-      "description": "Posição em X e Y com rastro e contorno do curso alcançado.",
+      "title": "Stick plot",
+      "description": "X and Y position with a trail and an outline of the range reached.",
       "registryDependencies": ["arthurbm/game-lab/manual-theme"],
       "files": [
         {
@@ -259,8 +259,8 @@
     {
       "name": "tick-ruler",
       "type": "registry:component",
-      "title": "Régua de prazo",
-      "description": "Barra graduada para prazo ou progresso.",
+      "title": "Tick ruler",
+      "description": "Graduated bar for a deadline or progress.",
       "registryDependencies": ["arthurbm/game-lab/manual-theme"],
       "files": [
         {
@@ -273,8 +273,8 @@
     {
       "name": "notice",
       "type": "registry:component",
-      "title": "Aviso",
-      "description": "Quadro de nota, atenção ou perigo, com faixa hachurada.",
+      "title": "Notice",
+      "description": "Note, attention or danger box with a hatched stripe.",
       "registryDependencies": ["arthurbm/game-lab/manual-theme"],
       "files": [
         {
@@ -287,8 +287,8 @@
     {
       "name": "figure-caption",
       "type": "registry:component",
-      "title": "Legenda de figura",
-      "description": "Numeração e título de figura.",
+      "title": "Figure caption",
+      "description": "Figure number and title.",
       "registryDependencies": ["arthurbm/game-lab/manual-theme"],
       "files": [
         {
@@ -301,8 +301,8 @@
     {
       "name": "slider",
       "type": "registry:ui",
-      "title": "Cursor deslizante",
-      "description": "Cursor deslizante do shadcn com cara de peça mecânica.",
+      "title": "Slider",
+      "description": "The shadcn slider, styled as a mechanical part.",
       "dependencies": ["@base-ui/react"],
       "registryDependencies": ["arthurbm/game-lab/manual-theme"],
       "files": [
@@ -315,8 +315,8 @@
     {
       "name": "switch",
       "type": "registry:ui",
-      "title": "Chave",
-      "description": "Chave do shadcn com cara de peça mecânica.",
+      "title": "Switch",
+      "description": "The shadcn switch, styled as a mechanical part.",
       "dependencies": ["@base-ui/react"],
       "registryDependencies": ["arthurbm/game-lab/manual-theme"],
       "files": [
@@ -329,8 +329,8 @@
     {
       "name": "manual",
       "type": "registry:block",
-      "title": "Manual de serviço, completo",
-      "description": "Tema e todos os componentes do manual.",
+      "title": "Service manual, complete",
+      "description": "The theme and every component of the manual.",
       "registryDependencies": [
         "arthurbm/game-lab/manual-theme",
         "arthurbm/game-lab/stamp",

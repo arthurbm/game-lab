@@ -1,12 +1,16 @@
+import type { ControllerModel } from "@lab/controller/contract";
 import { DialGauge } from "@lab/ui/components/manual/dial-gauge";
 import type { DialGaugeHandle } from "@lab/ui/components/manual/dial-gauge";
 import { FigureCaption } from "@lab/ui/components/manual/figure-caption";
 import { StickPlot } from "@lab/ui/components/manual/stick-plot";
 import type { StickPlotHandle } from "@lab/ui/components/manual/stick-plot";
 import { cn } from "cn";
-import { useEffect, useRef } from "react";
+import { useRef } from "react";
 
 import { useControllerFrame } from "@/hooks/use-controller-frame";
+import { decimalMark } from "@/lib/format";
+import { buttonName } from "@/lib/parts";
+import { m } from "@/paraglide/messages.js";
 
 export const Instrument = ({
   figure,
@@ -32,51 +36,51 @@ export const Instrument = ({
   </section>
 );
 
-/** `epoch` muda quando o usuário zera as leituras. */
-export const SticksInstrument = ({ epoch }: { epoch: number }) => {
+/** Give these two a new `key` to clear what they have accumulated. */
+export const SticksInstrument = () => {
   const left = useRef<StickPlotHandle>(null);
   const right = useRef<StickPlotHandle>(null);
   useControllerFrame(({ sticks }) => {
     left.current?.push(sticks.left.x, sticks.left.y);
     right.current?.push(sticks.right.x, sticks.right.y);
   });
-  useEffect(() => {
-    left.current?.reset();
-    right.current?.reset();
-  }, [epoch]);
   return (
     <div className="grid grid-cols-2 gap-3">
-      <StickPlot ref={left} label="Esq." />
-      <StickPlot ref={right} label="Dir." />
+      <StickPlot
+        ref={left}
+        label={m.bench_left_short()}
+        decimalMark={decimalMark()}
+      />
+      <StickPlot
+        ref={right}
+        label={m.bench_right_short()}
+        decimalMark={decimalMark()}
+      />
     </div>
   );
 };
 
-export const TriggersInstrument = ({ epoch }: { epoch: number }) => {
+export const TriggersInstrument = ({ model }: { model: ControllerModel }) => {
   const l2 = useRef<DialGaugeHandle>(null);
   const r2 = useRef<DialGaugeHandle>(null);
   useControllerFrame(({ triggers }) => {
     l2.current?.set(triggers.l2);
     r2.current?.set(triggers.r2);
   });
-  useEffect(() => {
-    l2.current?.reset();
-    r2.current?.reset();
-  }, [epoch]);
   return (
     <div className="grid grid-cols-2 gap-3">
-      <DialGauge ref={l2} label="L2" />
-      <DialGauge ref={r2} label="R2" />
+      <DialGauge ref={l2} label={buttonName("l2", model)} />
+      <DialGauge ref={r2} label={buttonName("r2", model)} />
     </div>
   );
 };
 
-/** Dedos no touchpad, na proporção da peça. */
+/** Fingers on the touchpad, in the part's proportions. */
 export const TouchpadPlot = ({ className }: { className?: string }) => {
   const fingers = useRef<(SVGGElement | null)[]>([]);
   const readout = useRef<HTMLParagraphElement>(null);
   useControllerFrame(({ touches }) => {
-    fingers.current.forEach((finger, i) => {
+    for (const [i, finger] of fingers.current.entries()) {
       const touch = touches.at(i);
       finger?.setAttribute("visibility", touch ? "visible" : "hidden");
       if (touch) {
@@ -85,11 +89,11 @@ export const TouchpadPlot = ({ className }: { className?: string }) => {
           `translate(${(touch.x * 192).toFixed(1)} ${(touch.y * 94).toFixed(1)})`
         );
       }
-    });
+    }
     if (readout.current) {
       readout.current.textContent =
         touches.length === 0
-          ? "Nenhum dedo"
+          ? m.bench_no_finger()
           : touches.map(({ x, y }) => `X${whole(x)} Y${whole(y)}`).join("  ");
     }
   });
@@ -149,7 +153,7 @@ export const TouchpadPlot = ({ className }: { className?: string }) => {
         ))}
       </svg>
       <p ref={readout} className="type-reading text-sm">
-        Nenhum dedo
+        {m.bench_no_finger()}
       </p>
     </div>
   );
@@ -159,7 +163,7 @@ const whole = (value: number) => Math.round(value * 100);
 
 const AXES = ["x", "y", "z"] as const;
 
-/** Horizonte artificial pela gravidade e giro nos três eixos. */
+/** An artificial horizon from gravity, and rotation on the three axes. */
 export const MotionInstrument = () => {
   const horizon = useRef<SVGGElement>(null);
   const bars = useRef<Record<string, SVGRectElement | null>>({});
@@ -261,7 +265,7 @@ export const MotionInstrument = () => {
           </div>
         ))}
         <p className="col-span-3 text-xs text-muted-foreground">
-          Giro em graus por segundo
+          {m.bench_rotation_unit()}
         </p>
       </dl>
     </div>

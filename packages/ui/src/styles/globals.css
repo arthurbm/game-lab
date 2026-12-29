@@ -5,7 +5,7 @@
 @import "@fontsource-variable/national-park";
 @import "@fontsource-variable/azeret-mono";
 
-/* Tema "manual de serviço": cores, fontes, raio e utilitários vêm do registry.json. */
+/* The "service manual" theme: colors, fonts, radius and utilities come from registry.json. */
 @plugin "../../registry/theme-plugin.ts";
 
 @source "../components";

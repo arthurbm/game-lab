@@ -3,9 +3,9 @@ import { useImperativeHandle, useRef } from "react";
 import type { Ref } from "react";
 
 export interface StickPlotHandle {
-  /** Eixos de -1 a 1. Escreve direto no DOM, sem re-render. */
+  /** Axes from -1 to 1. Writes straight to the DOM, without a re-render. */
   push: (x: number, y: number) => void;
-  /** Apaga rastro e contorno. */
+  /** Clears the trail and the outline. */
   reset: () => void;
 }
 
@@ -13,23 +13,27 @@ const R = 50;
 const TRAIL = 48;
 const SECTORS = 48;
 
-/** Sinal sempre presente, para o número não dançar. */
-export const formatAxis = (value: number) => {
-  const abs = Math.abs(value).toFixed(2).replace(".", ",");
-  return `${value < 0 && abs !== "0,00" ? "−" : "+"}${abs}`;
+/** The sign is always there, so the number does not jump around. */
+export const formatAxis = (value: number, decimalMark = ".") => {
+  const abs = Math.abs(value).toFixed(2);
+  const sign = value < 0 && abs !== "0.00" ? "−" : "+";
+  return sign + abs.replace(".", decimalMark);
 };
 
 /**
- * Posição do analógico em um alvo graduado. O rastro mostra o caminho recente
- * e o contorno, até onde o analógico já chegou em cada direção.
+ * The stick's position on a graduated target. The trail shows the recent path
+ * and the outline, how far the stick has reached in each direction.
  */
 export const StickPlot = ({
   ref,
   label,
+  decimalMark = ".",
   className,
 }: {
   ref?: Ref<StickPlotHandle>;
   label: string;
+  /** "," in languages that write 0,50. */
+  decimalMark?: string;
   className?: string;
 }) => {
   const dot = useRef<SVGGElement>(null);
@@ -62,19 +66,19 @@ export const StickPlot = ({
       if (distance > reach.current[sector]) {
         reach.current[sector] = distance;
         const outline: string[] = [];
-        reach.current.forEach((r, i) => {
+        for (const [i, r] of reach.current.entries()) {
           const a = (i / SECTORS) * 2 * Math.PI;
           outline.push(
             `${(Math.cos(a) * r * R).toFixed(1)},${(Math.sin(a) * r * R).toFixed(1)}`
           );
-        });
+        }
         envelope.current?.setAttribute("points", outline.join(" "));
       }
       if (readX.current) {
-        readX.current.textContent = formatAxis(x);
+        readX.current.textContent = formatAxis(x, decimalMark);
       }
       if (readY.current) {
-        readY.current.textContent = formatAxis(y);
+        readY.current.textContent = formatAxis(y, decimalMark);
       }
     },
     reset: () => {
@@ -139,7 +143,8 @@ export const StickPlot = ({
       <div className="flex flex-wrap items-baseline justify-center gap-x-2 text-sm">
         <span className="font-semibold">{label}</span>
         <span className="type-reading whitespace-nowrap">
-          X<span ref={readX}>+0,00</span> Y<span ref={readY}>+0,00</span>
+          X<span ref={readX}>{formatAxis(0, decimalMark)}</span> Y
+          <span ref={readY}>{formatAxis(0, decimalMark)}</span>
         </span>
       </div>
     </div>

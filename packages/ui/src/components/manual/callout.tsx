@@ -16,16 +16,58 @@ interface LabelBox {
 }
 
 export interface CalloutApi {
-  /** Área que contém o desenho e as etiquetas. */
+  /** The area that holds the drawing and the labels. */
   stageRef: RefObject<HTMLDivElement | null>;
-  /** Elemento do desenho: as âncoras são relativas ao canto dele. */
+  /** The drawing element: anchors are relative to its corner. */
   drawingRef: RefObject<HTMLDivElement | null>;
   linesRef: RefObject<SVGSVGElement | null>;
-  /** Chame a cada quadro. Escreve no SVG, sem re-render. */
+  /** Call it on every frame. Writes to the SVG without a re-render. */
   update: (anchors: Partial<Record<string, CalloutAnchor>>) => void;
 }
 
-/** Liga etiquetas `CalloutLabel` a pontos de um desenho que se move. */
+/** Where the line leaves the label, relative to the stage. */
+const labelBox = (side: CalloutSide, rect: DOMRect, origin: DOMRect) => {
+  const box = {
+    x: rect.x + rect.width / 2 - origin.x,
+    y: rect.y + rect.height / 2 - origin.y,
+  };
+  switch (side) {
+    case "left": {
+      return { ...box, x: rect.right - origin.x };
+    }
+    case "right": {
+      return { ...box, x: rect.left - origin.x };
+    }
+    case "top": {
+      return { ...box, y: rect.bottom - origin.y };
+    }
+    default: {
+      return { ...box, y: rect.top - origin.y };
+    }
+  }
+};
+
+const ELBOW = 18;
+
+/** The short straight stretch before the line turns toward the part. */
+const bendFrom = (side: CalloutSide, { x, y }: LabelBox) => {
+  switch (side) {
+    case "left": {
+      return `H${(x + ELBOW).toFixed(1)}`;
+    }
+    case "right": {
+      return `H${(x - ELBOW).toFixed(1)}`;
+    }
+    case "top": {
+      return `V${(y + ELBOW / 2).toFixed(1)}`;
+    }
+    default: {
+      return `V${(y - ELBOW / 2).toFixed(1)}`;
+    }
+  }
+};
+
+/** Connects `CalloutLabel` elements to points on a drawing that moves. */
 export const useCallouts = (): CalloutApi => {
   const stageRef = useRef<HTMLDivElement>(null);
   const drawingRef = useRef<HTMLDivElement>(null);
@@ -42,27 +84,14 @@ export const useCallouts = (): CalloutApi => {
     const drawing = drawingRef.current?.getBoundingClientRect() ?? origin;
     offset.current = { x: drawing.x - origin.x, y: drawing.y - origin.y };
     const next = new Map<string, LabelBox>();
-    stage.querySelectorAll<HTMLElement>("[data-callout]").forEach((label) => {
+    for (const label of stage.querySelectorAll<HTMLElement>("[data-callout]")) {
       const rect = label.getBoundingClientRect();
-      if (rect.width === 0) {
-        return;
+      // A label hidden at this screen size does not take part.
+      if (rect.width > 0) {
+        const side = label.dataset.side as CalloutSide;
+        next.set(label.dataset.callout ?? "", labelBox(side, rect, origin));
       }
-      const side = label.dataset.side as CalloutSide;
-      next.set(label.dataset.callout ?? "", {
-        x:
-          (side === "left"
-            ? rect.right
-            : side === "right"
-              ? rect.left
-              : rect.x + rect.width / 2) - origin.x,
-        y:
-          (side === "top"
-            ? rect.bottom
-            : side === "bottom"
-              ? rect.top
-              : rect.y + rect.height / 2) - origin.y,
-      });
-    });
+    }
     boxes.current = next;
   }, []);
 
@@ -110,16 +139,7 @@ export const useCallouts = (): CalloutApi => {
         const ax = anchor.x + offset.current.x;
         const ay = anchor.y + offset.current.y;
         const side = (line as SVGElement).dataset.side as CalloutSide;
-        const elbow = 18;
-        const bend =
-          side === "left"
-            ? `H${(box.x + elbow).toFixed(1)}`
-            : side === "right"
-              ? `H${(box.x - elbow).toFixed(1)}`
-              : side === "top"
-                ? `V${(box.y + elbow / 2).toFixed(1)}`
-                : `V${(box.y - elbow / 2).toFixed(1)}`;
-        const d = `M${box.x.toFixed(1)} ${box.y.toFixed(1)}${bend}L${ax.toFixed(1)} ${ay.toFixed(1)}`;
+        const d = `M${box.x.toFixed(1)} ${box.y.toFixed(1)}${bendFrom(side, box)}L${ax.toFixed(1)} ${ay.toFixed(1)}`;
         line.setAttribute("visibility", "visible");
         line.toggleAttribute("data-behind", !anchor.visible);
         for (const path of line.querySelectorAll("path")) {
@@ -136,9 +156,9 @@ export const useCallouts = (): CalloutApi => {
   return useMemo(() => ({ stageRef, drawingRef, linesRef, update }), [update]);
 };
 
-/** Camada das linhas de chamada. Filhos: CalloutLine. */
+/** The layer of leader lines. Children: CalloutLine. */
 export const CalloutLines = ({
-  api,
+  api: { linesRef },
   children,
   className,
 }: {
@@ -147,7 +167,7 @@ export const CalloutLines = ({
   className?: string;
 }) => (
   <svg
-    ref={api.linesRef}
+    ref={linesRef}
     aria-hidden
     className={cn(
       "pointer-events-none absolute inset-0 size-full overflow-visible",
@@ -158,24 +178,26 @@ export const CalloutLines = ({
   </svg>
 );
 
-/** Linha de uma etiqueta. Peça atrás do desenho vira linha tracejada. */
+/** A label's line. It turns dashed when the part is behind the drawing. */
 export const CalloutLine = ({
   id,
   side,
   active = false,
+  className,
 }: {
   id: string;
   side: CalloutSide;
   active?: boolean;
+  className?: string;
 }) => (
   <g
     data-line={id}
     data-side={side}
     data-active={active || undefined}
     visibility="hidden"
-    className="group/line"
+    className={cn("group/line", className)}
   >
-    {/* Contorno na cor do papel, para a linha ler sobre o desenho. */}
+    {/* Outlined in the paper color so the line reads over the drawing. */}
     <path fill="none" className="stroke-background/70" strokeWidth={4} />
     <path
       fill="none"
@@ -188,7 +210,7 @@ export const CalloutLine = ({
   </g>
 );
 
-/** Número de posição dentro de um círculo, como na relação de peças. */
+/** A position number in a circle, as in a parts list. */
 export const Balloon = ({
   children,
   className,
@@ -206,7 +228,7 @@ export const Balloon = ({
   </span>
 );
 
-/** Etiqueta de uma peça, acesa quando `active`. */
+/** A part's label, lit while `active`. */
 export const CalloutLabel = ({
   id,
   side,

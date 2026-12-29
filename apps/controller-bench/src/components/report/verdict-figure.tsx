@@ -15,6 +15,7 @@ import { useCanvasSnapshot } from "@/hooks/use-canvas-snapshot";
 import {
   PARTS,
   VERDICT_TONES,
+  buttonName,
   countVerdicts,
   sceneVerdicts,
 } from "@/lib/parts";
@@ -96,7 +97,7 @@ export const VerdictFigure = ({
                 position={part.position}
                 reading={<ToneMark tone={VERDICT_TONES[verdict]} />}
               >
-                {part.name}
+                {buttonName(part.button)}
               </CalloutLabel>
             ))}
           </div>

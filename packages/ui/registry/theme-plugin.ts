@@ -1,6 +1,6 @@
 /**
- * Faz o app consumir o tema direto do registry.json, sem cópia.
- * Quem instala por `shadcn add` recebe as mesmas variáveis pelo CLI.
+ * Makes the app read the theme straight from registry.json, without a copy.
+ * Whoever installs with `shadcn add` gets the same variables from the CLI.
  */
 import plugin from "tailwindcss/plugin";
 
@@ -10,13 +10,13 @@ type CssRules = Record<string, Record<string, unknown>>;
 
 const theme = registry.items.find((item) => item.name === "manual-theme");
 if (!theme?.css) {
-  throw new Error("registry.json precisa do item manual-theme");
+  throw new Error("registry.json needs the manual-theme item");
 }
 
 const toVars = (vars: Record<string, string>) =>
   Object.fromEntries(Object.entries(vars).map(([k, v]) => [`--${k}`, v]));
 
-/** { "color-signal": "…" } com prefixo "color-" vira { signal: "…" }. */
+/** { "color-signal": "…" } with the prefix "color-" becomes { signal: "…" }. */
 const pick = (prefix: string) =>
   Object.fromEntries(
     Object.entries(theme.cssVars.theme)
@@ -45,7 +45,7 @@ export default plugin(
       } else if (rule.startsWith("@keyframes")) {
         addBase({ [rule]: body } as never);
       }
-      // Os @import de fonte ficam em src/styles.css: plugin não emite import.
+      // Font @imports live in src/styles/globals.css: a plugin cannot emit them.
     }
   },
   { theme: { extend: { colors: pick("color-"), fontFamily: fonts } } }

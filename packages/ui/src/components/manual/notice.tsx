@@ -6,7 +6,7 @@ const STRIPES = {
   danger: "text-fault",
 } as const;
 
-/** Quadro de aviso com faixa hachurada, para o que o leitor não pode pular. */
+/** A notice with a hatched stripe, for what the reader must not skip. */
 export const Notice = ({
   kind = "note",
   title,
