@@ -64,8 +64,8 @@
         "countPlural"
       ],
       "match": {
-        "countPlural=one": "{count} laudo não importado: {reason}",
-        "countPlural=*": "{count} laudos não importados: {reason}"
+        "countPlural=one": "{count} laudo não importado. {reason}",
+        "countPlural=*": "{count} laudos não importados. {reason}"
       }
     }
   ],
@@ -73,12 +73,12 @@
   "reports_problem_not_json": "Este não é um arquivo JSON.",
   "reports_problem_too_large": "O arquivo é grande demais para ser uma exportação de laudos.",
   "reports_problem_unreadable": "O navegador não conseguiu ler o arquivo.",
-  "reports_problem_invalid": "não está no formato de laudo.",
-  "reports_problem_conflict": "já existe aqui outro laudo com o mesmo número.",
-  "reports_problem_simulated": "vem de uma simulação, e simulações não são guardadas.",
-  "reports_problem_full": "o armazenamento do navegador está cheio. Exporte e apague laudos antigos e tente de novo.",
-  "reports_problem_blocked": "este navegador não está deixando o site guardar dados.",
-  "reports_problem_corrupted": "o histórico guardado não pode ser lido. Ele não foi alterado.",
+  "reports_problem_invalid": "Não está no formato de laudo.",
+  "reports_problem_conflict": "Já existe aqui outro laudo com o mesmo número.",
+  "reports_problem_simulated": "Vem de uma simulação, e simulações não são guardadas.",
+  "reports_problem_full": "O armazenamento do navegador está cheio. Exporte e apague laudos antigos e tente de novo.",
+  "reports_problem_blocked": "Este navegador não está deixando o site guardar dados.",
+  "reports_problem_corrupted": "O histórico guardado não pode ser lido. Ele não foi alterado.",
   "reports_storage_blocked_title": "Não dá para guardar laudos",
   "reports_storage_blocked_text": "Este navegador está bloqueando o armazenamento deste site. Permita os dados do site nas configurações, ou saia da navegação privada, e recarregue a página.",
   "reports_storage_corrupted_title": "O histórico guardado não pode ser lido",
@@ -88,11 +88,11 @@
   "reports_delete_question": "Apagar o laudo de {date}? Não dá para desfazer.",
   "reports_delete_confirm": "Apagar laudo",
   "reports_delete_cancel": "Manter",
-  "reports_delete_failed": "O laudo não foi apagado: {reason}",
+  "reports_delete_failed": "O laudo não foi apagado. {reason}",
   "reports_saved": "Laudo salvo neste navegador.",
   "reports_saving": "Salvando o laudo…",
   "reports_open_saved": "Abrir o laudo completo",
-  "reports_not_saved": "O laudo não foi salvo: {reason} O parecer abaixo existe só nesta tela.",
+  "reports_not_saved": "O laudo não foi salvo. {reason} O parecer abaixo existe só nesta tela.",
   "reports_save_again": "Tentar salvar de novo",
   "reports_export_unsaved": "Exportar este laudo",
   "reports_simulated_title": "Simulação",

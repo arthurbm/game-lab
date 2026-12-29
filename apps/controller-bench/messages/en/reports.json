@@ -64,8 +64,8 @@
         "countPlural"
       ],
       "match": {
-        "countPlural=one": "{count} report not imported: {reason}",
-        "countPlural=*": "{count} reports not imported: {reason}"
+        "countPlural=one": "{count} report not imported. {reason}",
+        "countPlural=*": "{count} reports not imported. {reason}"
       }
     }
   ],
@@ -73,12 +73,12 @@
   "reports_problem_not_json": "This is not a JSON file.",
   "reports_problem_too_large": "The file is too large to be a report export.",
   "reports_problem_unreadable": "The browser could not read the file.",
-  "reports_problem_invalid": "it is not in the report format.",
-  "reports_problem_conflict": "a different report with the same number is already here.",
-  "reports_problem_simulated": "it comes from a simulation, and simulations are not kept.",
-  "reports_problem_full": "the browser storage is full. Export and delete old reports, then try again.",
-  "reports_problem_blocked": "this browser is not letting the site store data.",
-  "reports_problem_corrupted": "the stored history cannot be read. It was left untouched.",
+  "reports_problem_invalid": "It is not in the report format.",
+  "reports_problem_conflict": "A different report with the same number is already here.",
+  "reports_problem_simulated": "It comes from a simulation, and simulations are not kept.",
+  "reports_problem_full": "The browser storage is full. Export and delete old reports, then try again.",
+  "reports_problem_blocked": "This browser is not letting the site store data.",
+  "reports_problem_corrupted": "The stored history cannot be read. It was left untouched.",
   "reports_storage_blocked_title": "Reports cannot be kept",
   "reports_storage_blocked_text": "This browser is blocking storage for this site. Allow site data in the browser settings, or leave private browsing, and reload the page.",
   "reports_storage_corrupted_title": "The stored history cannot be read",
@@ -88,11 +88,11 @@
   "reports_delete_question": "Delete the report from {date}? This cannot be undone.",
   "reports_delete_confirm": "Delete report",
   "reports_delete_cancel": "Keep",
-  "reports_delete_failed": "The report was not deleted: {reason}",
+  "reports_delete_failed": "The report was not deleted. {reason}",
   "reports_saved": "Report saved in this browser.",
   "reports_saving": "Saving the report…",
   "reports_open_saved": "Open the full report",
-  "reports_not_saved": "The report was not saved: {reason} The findings below exist only on this screen.",
+  "reports_not_saved": "The report was not saved. {reason} The findings below exist only on this screen.",
   "reports_save_again": "Try saving again",
   "reports_export_unsaved": "Export this report",
   "reports_simulated_title": "Simulation",
