@@ -25,16 +25,10 @@ import { AnchorProbe } from "./anchors";
 import type { BakedAnchor } from "./anchors";
 import type { Anchors, PartId } from "./contract";
 import { LiveInput, TRAIL_LENGTH } from "./live-input";
+import { KIND } from "./models/types";
+import type { NodeSpec, SceneModel } from "./models/types";
 import type { InkPalette } from "./palette";
-import {
-  KIND,
-  NODES,
-  PAD,
-  PART_IDS,
-  STICK_TRAVEL,
-  TRIGGER_TRAVEL,
-} from "./parts";
-import type { NodeSpec } from "./parts";
+import { PART_IDS } from "./parts";
 import { settle } from "./spring";
 import {
   Tint,
@@ -106,24 +100,6 @@ const bakeTransform = (mesh: Mesh) => {
   return geometry;
 };
 
-/** Where assembly lines start: one point per part, four on the shell. */
-const ASSEMBLY_POINTS: Record<string, [number, number, number][]> = {
-  "shell-bottom": [
-    [-0.839, -0.44, 0.563],
-    [0.837, -0.44, 0.562],
-    [-0.473, -0.15, -0.236],
-    [0.471, -0.15, -0.235],
-  ],
-  touchpad: [
-    [-0.3, 0.19, -0.13],
-    [0.3, 0.19, -0.13],
-    [-0.3, 0.19, -0.4],
-    [0.3, 0.19, -0.4],
-  ],
-  ports: [],
-  "light-strip": [],
-};
-
 /** Moves a part towards suspicion or towards the faded background. */
 const accuse = (
   piece: Piece,
@@ -137,17 +113,15 @@ const accuse = (
   piece.fade = instant ? fade : settle(piece.fade, fade, 9, dt, 0.004);
 };
 
-const padX = (v: number) => (v * 2 - 1) * PAD.halfWidth;
-const padZ = (v: number) => PAD.top + v * (PAD.bottom - PAD.top);
-
 export class ControllerModel {
+  readonly spec: SceneModel;
   readonly group = new Group();
   readonly shared = createSharedUniforms();
   readonly input = new LiveInput();
   readonly assembly: ShaderMaterial;
   private readonly pieces: Piece[] = [];
   private readonly probes: AnchorProbe[] = [];
-  private readonly stripProbe: AnchorProbe;
+  private readonly frontLight: AnchorProbe | null;
   private readonly lines: Mesh;
   private readonly paints = Object.fromEntries(
     PART_IDS.map((id) => [id, { tint: new Tint(), glow: 0 }])
@@ -155,9 +129,10 @@ export class ControllerModel {
   private readonly axis = new Vector3();
   private readonly turn = new Quaternion();
 
-  constructor(source: Object3D) {
+  constructor(source: Object3D, spec: SceneModel) {
+    this.spec = spec;
     const ends: { at: Vector3; offset: Vector3 }[] = [];
-    for (const [index, [name, spec]] of Object.entries(NODES).entries()) {
+    for (const [index, [name, part]] of Object.entries(spec.nodes).entries()) {
       const original = source.getObjectByName(name);
       if (!original) {
         throw new Error(`The model has no part "${name}"`);
@@ -186,9 +161,9 @@ export class ControllerModel {
             print.anisotropy = 8;
           }
         }
-        const material = createSurfaceMaterial(this.shared, {
+        const material = createSurfaceMaterial(this.shared, spec, {
           id: index + 1,
-          kind: spec.kind,
+          kind: part.kind,
           pivot: home,
           tint,
           innerTint,
@@ -206,44 +181,55 @@ export class ControllerModel {
         mark: 0,
         materials,
         node,
-        spec,
+        spec: part,
         tint,
       });
 
       const anchors = original.userData.anchors as
         | Partial<Record<PartId, BakedAnchor>>
         | undefined;
-      for (const [part, baked] of Object.entries(anchors ?? {})) {
+      for (const [id, baked] of Object.entries(anchors ?? {})) {
         this.probes.push(
-          new AnchorProbe(part as PartId, node, this.group, baked)
+          new AnchorProbe(id as PartId, node, this.group, baked)
         );
       }
 
-      const offset = new Vector3(...spec.explode);
+      const offset = new Vector3(...part.explode);
       if (offset.lengthSq() > 0) {
-        for (const at of ASSEMBLY_POINTS[name] ?? [home.toArray()]) {
+        for (const at of part.lines ?? [home.toArray()]) {
           ends.push({ at: new Vector3(...at), offset });
         }
       }
     }
 
-    // From the front, the visible light is the touchpad's strip, not the back bar.
-    const strip = this.pieces.find((p) => p.node.name === "light-strip");
-    const surface = source.getObjectByName("touchpad")?.userData.anchors[
-      "touch-surface"
-    ] as BakedAnchor;
-    if (!strip) {
-      throw new Error("The model has no light strip");
-    }
-    this.stripProbe = new AnchorProbe("lightbar", strip.node, this.group, {
-      ...surface,
-      position: [0.2, 0.012, 0],
-    });
-
+    this.frontLight = this.findFrontLight(source);
     this.assembly = createAssemblyMaterial(this.shared);
     this.lines = new Mesh(assemblyGeometry(ends), this.assembly);
     this.lines.frustumCulled = false;
     this.group.add(this.lines);
+  }
+
+  private findFrontLight(source: Object3D) {
+    const { frontLight, nodes } = this.spec;
+    if (!frontLight) {
+      return null;
+    }
+    const { at, node: name, visibleLike } = frontLight;
+    const light = this.pieces.find(({ node }) => node.name === name);
+    const [host] =
+      Object.entries(nodes).find(
+        ([, { part, inner }]) => part === visibleLike || inner === visibleLike
+      ) ?? [];
+    const baked = source.getObjectByName(host ?? "")?.userData.anchors[
+      visibleLike
+    ] as BakedAnchor | undefined;
+    if (!light || !baked) {
+      throw new Error("The model has no front light");
+    }
+    return new AnchorProbe("lightbar", light.node, this.group, {
+      ...baked,
+      position: at,
+    });
   }
 
   /** Applies input, verdicts and target to the parts. */
@@ -293,7 +279,7 @@ export class ControllerModel {
     }
     if (spec.kind === KIND.trigger) {
       node.rotation.x =
-        -input.triggers[spec.part as TriggerId] * TRIGGER_TRAVEL;
+        -input.triggers[spec.part as TriggerId] * this.spec.travel.trigger;
     }
     if (spec.kind === KIND.stick) {
       const lean = this.stickOf(spec);
@@ -301,7 +287,7 @@ export class ControllerModel {
       if (amount > 1e-4) {
         this.turn.setFromAxisAngle(
           this.axis.set(lean.y, 0, -lean.x).normalize(),
-          amount * STICK_TRAVEL
+          amount * this.spec.travel.stick
         );
       } else {
         this.turn.identity();
@@ -389,6 +375,12 @@ export class ControllerModel {
     const heads = material.uniforms.uFingers.value as {
       set: (x: number, y: number, z: number, w: number) => void;
     }[];
+    const { pad } = this.spec;
+    if (!pad) {
+      return;
+    }
+    const padX = (v: number) => (v * 2 - 1) * pad.halfWidth;
+    const padZ = (v: number) => pad.top + v * (pad.bottom - pad.top);
     for (const [f, finger] of this.input.fingers.entries()) {
       const head = finger.trail.at(0);
       heads[f].set(
@@ -423,7 +415,7 @@ export class ControllerModel {
       probe.project(into, camera, width, height);
     }
     if (!into.lightbar?.visible) {
-      this.stripProbe.project(into, camera, width, height);
+      this.frontLight?.project(into, camera, width, height);
     }
   }
 

@@ -1,5 +1,6 @@
 import type {
   ButtonId,
+  ControllerModel,
   StickId,
   TriggerId,
   Vec2,
@@ -51,6 +52,11 @@ export interface SceneGestures {
 
 export interface ControllerSceneProps extends SceneGestures {
   palette: ScenePalette;
+  /**
+   * Which controller to draw, from ControllerInfo.model. DualShock 4 by default.
+   * Check `hasModel` first: without a model there is nothing to draw.
+   */
+  model?: ControllerModel;
   /** Part the test is asking for now: it pulses in the `target` colour. */
   target?: PartId | null;
   /** Colours each part by its test result. */

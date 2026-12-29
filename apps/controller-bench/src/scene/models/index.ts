@@ -1,0 +1,18 @@
+import type { ControllerModel } from "@lab/controller/contract";
+
+import { dualshock4 } from "./dualshock4";
+import type { DrawnModel, SceneModel } from "./types";
+
+/** Only plain data: safe to import on the server and without Three.js. */
+const MODELS: Partial<Record<DrawnModel, SceneModel>> = {
+  dualshock4,
+};
+
+export const DRAWN_MODELS = Object.values(MODELS);
+
+/** The drawing of a controller, or null when there is none. */
+export const sceneModel = (model: ControllerModel): SceneModel | null =>
+  model === "unknown" ? null : (MODELS[model] ?? null);
+
+/** Whether a controller has a 3D drawing. Without one, show the readings alone. */
+export const hasModel = (model: ControllerModel) => sceneModel(model) !== null;

@@ -8,6 +8,7 @@ import type { ButtonId, ControllerFrame } from "@lab/controller/contract";
 import { useControllerStore } from "@lab/controller/store";
 import { createFileRoute } from "@tanstack/react-router";
 import { useCallback, useEffect, useRef, useState } from "react";
+import type { CSSProperties } from "react";
 
 import { VERDICT_LABELS } from "@/diagnosis/contract";
 import type { Verdict } from "@/diagnosis/contract";
@@ -18,6 +19,9 @@ import type {
   ScenePalette,
 } from "@/scene/contract";
 import { ControllerScene, recentreMotion } from "@/scene/controller-scene";
+import { ControllerStill } from "@/scene/controller-still";
+import { DRAWN_MODELS } from "@/scene/models";
+import type { DrawnModel } from "@/scene/models/types";
 import { PART_IDS } from "@/scene/parts";
 
 /**
@@ -28,6 +32,9 @@ import { PART_IDS } from "@/scene/parts";
 const VERDICTS = Object.keys(VERDICT_LABELS) as Verdict[];
 
 interface Bench {
+  model: DrawnModel;
+  /** Shows the static drawing instead of the scene. */
+  still: boolean;
   theme: "light" | "dark";
   view: "live" | "guided" | "static";
   target: PartId | null;
@@ -93,6 +100,20 @@ const INTERACTIVE: SceneGestures = {
     }),
 };
 
+const MODEL_OPTIONS = Object.fromEntries(
+  DRAWN_MODELS.map(({ id, name }) => [id, name])
+) as Partial<Record<DrawnModel, string>>;
+
+/** The bench's palettes are its own, not the theme's. */
+const stillColours = (palette: ScenePalette) =>
+  ({
+    "--still-body": palette.body,
+    "--still-ink": palette.ink,
+    "--still-part": palette.part,
+    "--still-shade": palette.bodyShade,
+    background: palette.paper,
+  }) as CSSProperties;
+
 const PART_OPTIONS = {
   "": "None",
   ...Object.fromEntries(PART_IDS.map((id) => [id, id])),
@@ -100,6 +121,8 @@ const PART_OPTIONS = {
 
 const SceneBench = () => {
   const [bench, setBench] = useState<Bench>({
+    model: "dualshock4",
+    still: false,
     theme: "light",
     view: "live",
     target: null,
@@ -120,7 +143,7 @@ const SceneBench = () => {
     []
   );
 
-  const { realController } = bench;
+  const { model, realController } = bench;
   useEffect(() => {
     if (realController) {
       return;
@@ -132,7 +155,7 @@ const SceneBench = () => {
       type: "connected",
       info: {
         name: "Scene bench",
-        model: "dualshock4",
+        model,
         source: "simulator",
         capabilities: FULL_DUALSHOCK4,
         hardwareVersion: null,
@@ -145,7 +168,7 @@ const SceneBench = () => {
     frame.motion.accel.y = 1;
     applyToStore({ type: "frame", frame });
     return () => useControllerStore.setState({ apply: applyToStore });
-  }, [realController]);
+  }, [model, realController]);
 
   useEffect(() => {
     window.sceneBench = {
@@ -197,6 +220,7 @@ const SceneBench = () => {
       <div className="relative min-w-0">
         <ControllerScene
           className="h-full w-full"
+          model={bench.model}
           palette={palette}
           view={bench.view}
           target={bench.target}
@@ -208,6 +232,13 @@ const SceneBench = () => {
           suspects={bench.suspects}
           {...(bench.interactive ? INTERACTIVE : {})}
         />
+        {bench.still && (
+          <ControllerStill
+            model={bench.model}
+            className="absolute inset-0 size-full"
+            style={stillColours(palette)}
+          />
+        )}
         {bench.anchors && (
           <div className="pointer-events-none absolute inset-0 overflow-hidden">
             {PART_IDS.map((id) => (
@@ -239,6 +270,17 @@ const SceneBench = () => {
         onSubmit={(e) => e.preventDefault()}
       >
         <h1 className="font-semibold">Scene bench</h1>
+        <Choice
+          label="Controller"
+          value={bench.model}
+          options={MODEL_OPTIONS}
+          onChange={(next) => patch({ model: next })}
+        />
+        <Toggle
+          label="Static drawing"
+          checked={bench.still}
+          onChange={(on) => patch({ still: on })}
+        />
         <Choice
           label="Paper"
           value={bench.theme}

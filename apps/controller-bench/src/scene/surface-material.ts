@@ -11,7 +11,8 @@ import {
 import type { IUniform, Texture } from "three";
 
 import { FINGERS, TRAIL_LENGTH } from "./live-input";
-import { KIND, PAD } from "./parts";
+import { KIND } from "./models/types";
+import type { SceneModel } from "./models/types";
 
 /**
  * First pass: flat colour in one target and normal + part number in the other.
@@ -99,6 +100,10 @@ const fragmentShader = `
   uniform vec3 uPivot;
   uniform vec3 uLean;
   uniform vec2 uFill;
+  // Rim height, cap radius and groove radius.
+  uniform vec3 uStick;
+  // Centre and half size, on x and z.
+  uniform vec4 uPad;
   uniform sampler2D uPrint;
   uniform bool uIsPrint;
   uniform vec3 uTrail[${TRAIL_LENGTH * FINGERS}];
@@ -153,8 +158,8 @@ const fragmentShader = `
 
     if (uKind == ${KIND.stick}) {
       float r = length(vLocal.xz);
-      bool cap = vLocal.y > 0.15;
-      if (cap && r < 0.078) {
+      bool cap = vLocal.y > uStick.x;
+      if (cap && r < uStick.y) {
         tint = uInnerTint;
         glow = uInnerGlow;
       } else if (cap) {
@@ -168,7 +173,7 @@ const fragmentShader = `
         glow = 0.0;
       }
       // The hollow for the finger is too shallow to become an edge.
-      if (cap) base = mix(base, uInk, max(stroke(r - 0.078, 0.7) * 0.75, stroke(r - 0.093, 0.6) * 0.35));
+      if (cap) base = mix(base, uInk, max(stroke(r - uStick.y, 0.7) * 0.75, stroke(r - uStick.z, 0.6) * 0.35));
     } else if (uKind == ${KIND.trigger}) {
       // Fill gauge: the ink rises with the trigger's travel.
       float level = (vLocal.y - uFill.x) / (uFill.y - uFill.x);
@@ -177,8 +182,8 @@ const fragmentShader = `
       glow = max(glow, filled * uInnerTint.a * 0.8);
     } else if (uKind == ${KIND.touchpad}) {
       vec2 p = vLocal.xz + uPivot.xz;
-      vec2 center = vec2(0.0, ${((PAD.top + PAD.bottom) / 2).toFixed(4)});
-      vec2 halfSize = vec2(${PAD.halfWidth.toFixed(4)}, ${((PAD.bottom - PAD.top) / 2).toFixed(4)});
+      vec2 center = uPad.xy;
+      vec2 halfSize = uPad.zw;
       vec2 q = abs(p - center) - halfSize + vec2(0.035);
       float edge = max(q.x, q.y);
       bool up = vLocal.y > 0.0;
@@ -236,8 +241,20 @@ const fragmentShader = `
   }
 `;
 
+/** Centre and half size of the touchpad's flat area, on the horizontal plane. */
+const padArea = ({ pad }: SceneModel) =>
+  pad
+    ? new Vector4(
+        0,
+        (pad.top + pad.bottom) / 2,
+        pad.halfWidth,
+        (pad.bottom - pad.top) / 2
+      )
+    : new Vector4();
+
 export const createSurfaceMaterial = (
   shared: SharedUniforms,
+  model: SceneModel,
   options: {
     id: number;
     kind: number;
@@ -260,6 +277,14 @@ export const createSurfaceMaterial = (
       ...shared,
       uId: { value: options.id },
       uKind: { value: options.kind },
+      uPad: { value: padArea(model) },
+      uStick: {
+        value: new Vector3(
+          model.stick.height,
+          model.stick.cap,
+          model.stick.groove
+        ),
+      },
       uPivot: { value: options.pivot },
       uTint: options.tint,
       uInnerTint: options.innerTint,

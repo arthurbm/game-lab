@@ -16,6 +16,7 @@ import type { Anchors, ControllerSceneProps, PartId } from "./contract";
 import { ControllerModel } from "./controller-model";
 import type { Picked } from "./controller-model";
 import { InkPipeline } from "./ink-pipeline";
+import type { SceneModel } from "./models/types";
 import { motionFusion } from "./motion-fusion";
 import type { InkPalette } from "./palette";
 import { settle } from "./spring";
@@ -26,7 +27,10 @@ const MAX_BUFFER_PIXELS = 7_000_000;
 /** Identical frames in a row before the loop goes to sleep. */
 const STILL_FRAMES = 12;
 
-export type LoopProps = Omit<ControllerSceneProps, "className" | "palette"> & {
+export type LoopProps = Omit<
+  ControllerSceneProps,
+  "className" | "model" | "palette"
+> & {
   hovered: PartId | null;
   palette: InkPalette;
   rig: CameraRig;
@@ -60,8 +64,8 @@ export class SceneLoop {
   private counted = 0;
   private still = 0;
 
-  constructor(source: Object3D, explode: number) {
-    this.model = new ControllerModel(source);
+  constructor(source: Object3D, spec: SceneModel, explode: number) {
+    this.model = new ControllerModel(source, spec);
     this.ink = new InkPipeline(this.model.shared);
     this.explode = explode;
   }
@@ -198,6 +202,7 @@ export class SceneLoop {
       framed,
       instant: props.reducedMotion,
       offset: this.offset,
+      poses: this.model.spec.camera,
     });
   }
 

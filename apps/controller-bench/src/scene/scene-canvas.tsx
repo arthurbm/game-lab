@@ -20,12 +20,12 @@ import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 
 import { CameraRig, FIELD_OF_VIEW } from "./camera-rig";
 import type { ControllerSceneProps, PartId, SceneGestures } from "./contract";
+import type { SceneModel } from "./models/types";
 import { OrbitGestures } from "./orbit-gestures";
 import { readPalette } from "./palette";
 import { PartGestures } from "./part-gestures";
 import { SceneLoop, pixelsPerUnit } from "./scene-loop";
 
-const MODEL_URL = "/models/dualshock4.glb";
 /** Callouts move with the page too: idle anchors are still sent this often. */
 const ANCHOR_HEARTBEAT_MS = 250;
 /** Drag that tilts a stick all the way, in units of the model. */
@@ -39,17 +39,17 @@ interface Running {
   root: () => RootState;
 }
 
-type StageProps = Omit<ControllerSceneProps, "className"> & {
+type StageProps = Omit<SceneCanvasProps, "spec"> & {
+  spec: SceneModel;
   rig: CameraRig;
   reducedMotion: boolean;
   hovered: PartId | null;
   connect: (running: Running | null) => void;
-  onReady?: () => void;
 };
 
 const Stage = (props: StageProps) => {
-  const { connect, onReady } = props;
-  const gltf = useLoader(GLTFLoader, MODEL_URL);
+  const { connect, onReady, spec } = props;
+  const gltf = useLoader(GLTFLoader, `/models/${spec.id}.glb`);
   const get = useThree((state) => state.get);
   const palette = useMemo(() => readPalette(props.palette), [props.palette]);
   const running = useRef<SceneLoop | null>(null);
@@ -59,7 +59,7 @@ const Stage = (props: StageProps) => {
   const explodeAtStart = useRef(props.explode ?? 0);
 
   useEffect(() => {
-    const loop = new SceneLoop(gltf.scene, explodeAtStart.current);
+    const loop = new SceneLoop(gltf.scene, spec, explodeAtStart.current);
     running.current = loop;
     connect({ loop, root: get });
     const { gl, scene } = get();
@@ -77,7 +77,7 @@ const Stage = (props: StageProps) => {
       scene.remove(loop.model.group);
       loop.dispose();
     };
-  }, [gltf, get, connect]);
+  }, [gltf, get, connect, spec]);
 
   // The canvas draws on demand. What asks for a frame: a new render of this
   // component, the controller, and movement that has not ended yet.
@@ -144,7 +144,8 @@ const useOnScreen = () => {
   return { ref, onScreen };
 };
 
-type SceneCanvasProps = Omit<ControllerSceneProps, "className"> & {
+type SceneCanvasProps = Omit<ControllerSceneProps, "className" | "model"> & {
+  spec: SceneModel;
   /** Called once, when the drawing first reaches the screen. */
   onReady?: () => void;
 };

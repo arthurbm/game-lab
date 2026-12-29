@@ -1,82 +1,13 @@
-import { MathUtils, Vector3 } from "three";
-import type { PerspectiveCamera } from "three";
+import { MathUtils } from "three";
+import type { PerspectiveCamera, Vector3 } from "three";
 
 import type { PartId } from "./contract";
+import type { PoseSpec, SceneModel } from "./models/types";
 import { Spring } from "./spring";
 
 export const FIELD_OF_VIEW = 20;
 
-/** Pose in spherical coordinates: going around the controller never crosses it. */
-interface Pose {
-  target: Vector3;
-  /** Around the vertical axis. 0 is the front; ±π, the triggers. */
-  azimuth: number;
-  /** From the vertical. 0 is from above. */
-  polar: number;
-  /** Half width and half height that must fit in the frame. */
-  frame: { width: number; height: number };
-}
-
 const DEG = MathUtils.DEG2RAD;
-
-const HOME: Pose = {
-  target: new Vector3(0, -0.02, 0.14),
-  azimuth: 0,
-  polar: 33 * DEG,
-  frame: { width: 1.18, height: 0.74 },
-};
-
-const EXPLODED: Pose = {
-  target: new Vector3(0, -0.11, 0.02),
-  azimuth: -24 * DEG,
-  polar: 62 * DEG,
-  frame: { width: 1.45, height: 1.42 },
-};
-
-const front = (
-  target: [number, number, number],
-  azimuth: number,
-  polar: number,
-  size: number
-): Pose => ({
-  target: new Vector3(...target),
-  azimuth: azimuth * DEG,
-  polar: polar * DEG,
-  frame: { width: size, height: size * 0.72 },
-});
-
-const LEFT_CLUSTER = front([-0.5, 0.1, -0.08], -16, 30, 0.62);
-const RIGHT_CLUSTER = front([0.5, 0.1, -0.08], 16, 30, 0.62);
-const CENTER = front([0, 0.1, -0.14], 0, 28, 0.62);
-const LEFT_STICK = front([-0.33, 0.14, 0.08], -20, 46, 0.56);
-const RIGHT_STICK = front([0.33, 0.14, 0.08], 20, 46, 0.56);
-const LEFT_SHOULDER = front([-0.52, 0, -0.35], -160, 66, 0.8);
-const RIGHT_SHOULDER = front([0.52, 0, -0.35], 160, 66, 0.8);
-
-const GUIDED: Record<PartId, Pose> = {
-  dpadUp: LEFT_CLUSTER,
-  dpadDown: LEFT_CLUSTER,
-  dpadLeft: LEFT_CLUSTER,
-  dpadRight: LEFT_CLUSTER,
-  share: LEFT_CLUSTER,
-  triangle: RIGHT_CLUSTER,
-  circle: RIGHT_CLUSTER,
-  cross: RIGHT_CLUSTER,
-  square: RIGHT_CLUSTER,
-  options: RIGHT_CLUSTER,
-  touchpad: CENTER,
-  "touch-surface": CENTER,
-  ps: CENTER,
-  l3: LEFT_STICK,
-  "stick-left": LEFT_STICK,
-  r3: RIGHT_STICK,
-  "stick-right": RIGHT_STICK,
-  l1: LEFT_SHOULDER,
-  l2: LEFT_SHOULDER,
-  r1: RIGHT_SHOULDER,
-  r2: RIGHT_SHOULDER,
-  lightbar: front([0, 0, -0.4], -176, 66, 0.72),
-};
 
 const mix = MathUtils.lerp;
 
@@ -87,11 +18,11 @@ const mix = MathUtils.lerp;
 export class CameraRig {
   private readonly orbit = { azimuth: 0, polar: 0, zoom: 1 };
   private readonly channels = {
-    x: new Spring(HOME.target.x),
-    y: new Spring(HOME.target.y),
-    z: new Spring(HOME.target.z),
-    azimuth: new Spring(HOME.azimuth),
-    polar: new Spring(HOME.polar),
+    azimuth: new Spring(0),
+    x: new Spring(0),
+    y: new Spring(0),
+    z: new Spring(0),
+    polar: new Spring(0),
     distance: new Spring(0),
   };
   private started = false;
@@ -137,6 +68,7 @@ export class CameraRig {
   update(
     camera: PerspectiveCamera,
     options: {
+      poses: SceneModel["camera"];
       /** Part to frame. null leaves the camera to the user. */
       framed: PartId | null;
       /** Where the exploded view took the framed part. */
@@ -147,28 +79,29 @@ export class CameraRig {
       dt: number;
     }
   ) {
-    const { framed, offset, explode, aspect, instant, dt } = options;
-    const base = framed ? GUIDED[framed] : HOME;
+    const { poses, framed, offset, explode, aspect, instant, dt } = options;
+    const { exploded, home } = poses;
+    const base: PoseSpec = (framed && poses.parts[framed]) || home;
     const spread = framed ? 0 : explode;
     if (framed && (this.orbit.azimuth || this.orbit.polar)) {
       this.reset();
     }
 
-    const azimuth = mix(base.azimuth, EXPLODED.azimuth, spread);
-    const polar = mix(base.polar, EXPLODED.polar, spread);
+    const azimuth = mix(base.azimuth, exploded.azimuth, spread) * DEG;
+    const polar = mix(base.polar, exploded.polar, spread) * DEG;
     this.orbit.polar =
       MathUtils.clamp(polar + this.orbit.polar, 0.04, Math.PI - 0.04) - polar;
 
-    const width = mix(base.frame.width, EXPLODED.frame.width, spread);
-    const height = mix(base.frame.height, EXPLODED.frame.height, spread);
+    const width = mix(base.frame.width, exploded.frame.width, spread);
+    const height = mix(base.frame.height, exploded.frame.height, spread);
     const slope = Math.tan((FIELD_OF_VIEW / 2) * DEG);
     const distance =
       Math.max(height / slope, width / (slope * aspect)) * this.orbit.zoom;
 
     const goals = {
-      x: mix(base.target.x, EXPLODED.target.x, spread) + offset.x,
-      y: mix(base.target.y, EXPLODED.target.y, spread) + offset.y,
-      z: mix(base.target.z, EXPLODED.target.z, spread) + offset.z,
+      x: mix(base.target[0], exploded.target[0], spread) + offset.x,
+      y: mix(base.target[1], exploded.target[1], spread) + offset.y,
+      z: mix(base.target[2], exploded.target[2], spread) + offset.z,
       azimuth: azimuth + this.orbit.azimuth,
       polar: polar + this.orbit.polar,
       distance,

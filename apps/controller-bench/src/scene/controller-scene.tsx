@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { m } from "@/paraglide/messages";
 
 import type { ControllerSceneProps } from "./contract";
+import { sceneModel } from "./models";
 
 /** Makes the controller's current pose the drawing's rest position. */
 export { recentreMotion } from "./motion-fusion";
@@ -26,17 +27,31 @@ const unsubscribe = () => {
 };
 const subscribe = () => unsubscribe;
 
+interface BoundaryProps {
+  fallback: ReactNode;
+  children: ReactNode;
+  /** Another drawing deserves its own chance, on the same canvas. */
+  drawing: string;
+}
+
 class DrawingBoundary extends Component<
-  { fallback: ReactNode; children: ReactNode },
-  { failed: boolean }
+  BoundaryProps,
+  { failed: boolean; drawing: string }
 > {
-  constructor(props: { fallback: ReactNode; children: ReactNode }) {
+  constructor(props: BoundaryProps) {
     super(props);
-    this.state = { failed: false };
+    this.state = { drawing: props.drawing, failed: false };
   }
 
   static getDerivedStateFromError() {
     return { failed: true };
+  }
+
+  static getDerivedStateFromProps(
+    { drawing }: BoundaryProps,
+    state: { drawing: string }
+  ) {
+    return drawing === state.drawing ? null : { drawing, failed: false };
   }
 
   render() {
@@ -44,47 +59,55 @@ class DrawingBoundary extends Component<
   }
 }
 
+/** Sits at the bottom: the static drawing stays in sight above it. */
+const Message = ({ children, color }: { children: string; color: string }) => (
+  <output
+    style={{
+      color,
+      inset: "auto 0 0",
+      margin: 0,
+      padding: "0.5rem 1.5rem",
+      position: "absolute",
+      textAlign: "center",
+      textWrap: "balance",
+    }}
+  >
+    {children}
+  </output>
+);
+
 export const ControllerScene = ({
   className,
+  model = "dualshock4",
   ...props
-}: ControllerSceneProps) => {
+}: ControllerSceneProps & {
+  /** Called once, when the drawing first reaches the screen. */
+  onReady?: () => void;
+}) => {
   const support = useSyncExternalStore(
     subscribe,
     () => (hasWebGL() ? "ready" : "missing"),
     () => "pending"
   );
-  const message = (text: string) => (
-    <output
-      style={{
-        position: "absolute",
-        inset: 0,
-        display: "grid",
-        placeItems: "center",
-        margin: 0,
-        padding: "1.5rem",
-        textAlign: "center",
-        color: props.palette.ink,
-      }}
-    >
-      {text}
-    </output>
-  );
+  const spec = sceneModel(model);
+  const { ink } = props.palette;
 
   return (
     <div
       className={className}
-      style={{ position: "relative", overflow: "hidden" }}
+      style={{ overflow: "hidden", position: "relative" }}
     >
-      {support === "missing" && message(m.scene_no_webgl())}
-      {support === "ready" && (
-        <DrawingBoundary fallback={message(m.scene_failed())}>
+      {!spec && <Message color={ink}>{m.scene_no_model()}</Message>}
+      {spec && support === "missing" && (
+        <Message color={ink}>{m.scene_no_webgl()}</Message>
+      )}
+      {spec && support === "ready" && (
+        <DrawingBoundary
+          drawing={spec.id}
+          fallback={<Message color={ink}>{m.scene_failed()}</Message>}
+        >
           <Suspense fallback={null}>
-            <figure
-              aria-label={m.scene_label({ model: "DualShock 4" })}
-              style={{ inset: 0, margin: 0, position: "absolute" }}
-            >
-              <SceneCanvas {...props} />
-            </figure>
+            <SceneCanvas {...props} spec={spec} />
           </Suspense>
         </DrawingBoundary>
       )}
