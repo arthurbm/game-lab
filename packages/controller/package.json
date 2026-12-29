@@ -1,0 +1,22 @@
+{
+  "name": "@lab/controller",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./*": "./src/*.ts"
+  },
+  "scripts": {
+    "check-types": "bun check",
+    "test": "bun test"
+  },
+  "dependencies": {
+    "react": "catalog:",
+    "zustand": "catalog:"
+  },
+  "devDependencies": {
+    "@lab/config": "workspace:*",
+    "@types/bun": "catalog:",
+    "@types/react": "catalog:"
+  }
+}

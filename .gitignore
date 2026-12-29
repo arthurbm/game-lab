@@ -1,4 +1,5 @@
 node_modules
+.turbo
 .DS_Store
 dist
 dist-ssr
@@ -15,8 +16,8 @@ todos.json
 # typescript
 *.tsbuildinfo
 
-# temporários do laboratório
+# lab scratch files
 .lab-tmp
 
-# laudos ficam só nesta máquina: o repositório é público
-/laudos/
+# diagnostic reports stay on this machine: the repository is public
+laudos/

@@ -23,3 +23,7 @@ _Avoid_: ligar (sem dizer o quê)
 **Laudo**:
 O parecer sobre o estado de cada entrada de um **Controle** em uma data, produzido por um teste guiado.
 _Avoid_: relatório, log, resultado
+
+**Bancada**:
+O app em que se testa um **Controle**: mostra cada entrada ao vivo, conduz o teste guiado e guarda o **Laudo**.
+_Avoid_: app, site, web
