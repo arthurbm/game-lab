@@ -8,26 +8,44 @@ import type { ButtonId, ControllerFrame } from "@lab/controller/contract";
 import { useControllerStore } from "@lab/controller/store";
 import { createFileRoute } from "@tanstack/react-router";
 import { useCallback, useEffect, useRef, useState } from "react";
+import type { CSSProperties } from "react";
 
 import { VERDICT_LABELS } from "@/diagnosis/contract";
 import type { Verdict } from "@/diagnosis/contract";
-import type { Anchors, PartId, ScenePalette } from "@/scene/contract";
+import type {
+  Anchors,
+  PartId,
+  SceneGestures,
+  ScenePalette,
+} from "@/scene/contract";
 import { ControllerScene, recentreMotion } from "@/scene/controller-scene";
+import { ControllerStill } from "@/scene/controller-still";
+import { DRAWN_MODELS } from "@/scene/models";
+import type { DrawnModel } from "@/scene/models/types";
 import { PART_IDS } from "@/scene/parts";
 
-/** Bancada da cena 3D: move o store à mão, sem controle conectado. */
+/**
+ * The 3D scene's workbench: moves the store by hand, with no controller. An
+ * internal tool, so its text stays here, in English.
+ */
 
 const VERDICTS = Object.keys(VERDICT_LABELS) as Verdict[];
 
 interface Bench {
+  model: DrawnModel;
+  /** Shows the static drawing instead of the scene. */
+  still: boolean;
   theme: "light" | "dark";
   view: "live" | "guided" | "static";
   target: PartId | null;
+  focus: PartId | null;
+  suspects: PartId[];
+  interactive: boolean;
   explode: number;
   followMotion: boolean;
   verdicts: boolean;
   anchors: boolean;
-  /** false: a bancada ignora o controle ligado e só os botões daqui valem. */
+  /** false: the bench ignores the connected controller; only its own buttons count. */
   realController: boolean;
 }
 
@@ -37,7 +55,7 @@ type FramePatch = Partial<
 
 declare global {
   interface Window {
-    /** Usado por quem automatiza a bancada em um navegador de teste. */
+    /** Used to automate the bench in a test browser. */
     sceneBench?: {
       set: (patch: Partial<Bench>) => void;
       frame: (patch: FramePatch) => void;
@@ -47,6 +65,10 @@ declare global {
     };
   }
 }
+
+const ignore = () => {
+  // The bench owns the store while it is open.
+};
 
 const applyToStore = useControllerStore.getState().apply;
 
@@ -64,11 +86,49 @@ const setPressed = (frame: ControllerFrame, id: ButtonId, down: boolean) => {
   frame.buttons[id] = down;
 };
 
+/** What a page has to do with the gestures: write them to the store. */
+const INTERACTIVE: SceneGestures = {
+  onPartPress: (part, down) =>
+    applyFrame((frame) => setPressed(frame, part, down)),
+  onStickMove: (stick, position) =>
+    applyFrame((frame) => {
+      frame.sticks[stick] = position ?? { x: 0, y: 0 };
+    }),
+  onTriggerMove: (trigger, value) =>
+    applyFrame((frame) => {
+      frame.triggers[trigger] = value;
+    }),
+};
+
+const MODEL_OPTIONS = Object.fromEntries(
+  DRAWN_MODELS.map(({ id, name }) => [id, name])
+) as Partial<Record<DrawnModel, string>>;
+
+/** The bench's palettes are its own, not the theme's. */
+const stillColours = (palette: ScenePalette) =>
+  ({
+    "--still-body": palette.body,
+    "--still-ink": palette.ink,
+    "--still-part": palette.part,
+    "--still-shade": palette.bodyShade,
+    background: palette.paper,
+  }) as CSSProperties;
+
+const PART_OPTIONS = {
+  "": "None",
+  ...Object.fromEntries(PART_IDS.map((id) => [id, id])),
+};
+
 const SceneBench = () => {
   const [bench, setBench] = useState<Bench>({
+    model: "dualshock4",
+    still: false,
     theme: "light",
     view: "live",
     target: null,
+    focus: null,
+    suspects: [],
+    interactive: false,
     explode: 0,
     followMotion: false,
     verdicts: false,
@@ -78,22 +138,24 @@ const SceneBench = () => {
   const palette = PALETTES[bench.theme];
   const anchors = useRef<Anchors>({});
   const marks = useRef(new Map<PartId, HTMLSpanElement>());
-  const patch = (change: Partial<Bench>) =>
-    setBench((now) => ({ ...now, ...change }));
+  const patch = useCallback(
+    (change: Partial<Bench>) => setBench((now) => ({ ...now, ...change })),
+    []
+  );
 
-  const { realController } = bench;
+  const { model, realController } = bench;
   useEffect(() => {
     if (realController) {
       return;
     }
-    // A leitura do controle vive na página inteira. Sem calá-la, ela apagaria
-    // na hora o que a bancada escreve no store.
-    useControllerStore.setState({ apply: () => {} });
+    // The controller reading lives on the whole page. Unless silenced, it would
+    // erase at once what the bench writes to the store.
+    useControllerStore.setState({ apply: ignore });
     applyToStore({
       type: "connected",
       info: {
-        name: "Bancada",
-        model: "dualshock4",
+        name: "Scene bench",
+        model,
         source: "simulator",
         capabilities: FULL_DUALSHOCK4,
         hardwareVersion: null,
@@ -106,7 +168,7 @@ const SceneBench = () => {
     frame.motion.accel.y = 1;
     applyToStore({ type: "frame", frame });
     return () => useControllerStore.setState({ apply: applyToStore });
-  }, [realController]);
+  }, [model, realController]);
 
   useEffect(() => {
     window.sceneBench = {
@@ -130,7 +192,7 @@ const SceneBench = () => {
     return () => {
       delete window.sceneBench;
     };
-  }, []);
+  }, [patch]);
 
   const onAnchors = useCallback((next: Anchors) => {
     anchors.current = next;
@@ -153,11 +215,12 @@ const SceneBench = () => {
   return (
     <main
       style={{ background: palette.paper, color: palette.ink }}
-      className="fixed inset-0 z-50 grid grid-cols-[1fr_17rem] text-sm"
+      className="fixed inset-0 z-50 grid grid-cols-1 grid-rows-2 text-sm md:grid-cols-[1fr_17rem] md:grid-rows-1"
     >
       <div className="relative min-w-0">
         <ControllerScene
           className="h-full w-full"
+          model={bench.model}
           palette={palette}
           view={bench.view}
           target={bench.target}
@@ -165,7 +228,17 @@ const SceneBench = () => {
           followMotion={bench.followMotion}
           verdicts={verdicts}
           onAnchors={onAnchors}
+          focus={bench.focus}
+          suspects={bench.suspects}
+          {...(bench.interactive ? INTERACTIVE : {})}
         />
+        {bench.still && (
+          <ControllerStill
+            model={bench.model}
+            className="absolute inset-0 size-full"
+            style={stillColours(palette)}
+          />
+        )}
         {bench.anchors && (
           <div className="pointer-events-none absolute inset-0 overflow-hidden">
             {PART_IDS.map((id) => (
@@ -196,51 +269,91 @@ const SceneBench = () => {
         style={{ borderColor: palette.bodyShade }}
         onSubmit={(e) => e.preventDefault()}
       >
-        <h1 className="font-semibold">Bancada da cena</h1>
+        <h1 className="font-semibold">Scene bench</h1>
         <Choice
-          label="Papel"
+          label="Controller"
+          value={bench.model}
+          options={MODEL_OPTIONS}
+          onChange={(next) => patch({ model: next })}
+        />
+        <Toggle
+          label="Static drawing"
+          checked={bench.still}
+          onChange={(on) => patch({ still: on })}
+        />
+        <Choice
+          label="Paper"
           value={bench.theme}
-          options={{ light: "Claro", dark: "Escuro" }}
+          options={{ light: "Light", dark: "Dark" }}
           onChange={(theme) => patch({ theme })}
         />
         <Choice
-          label="Vista"
+          label="View"
           value={bench.view}
-          options={{ live: "Ao vivo", guided: "Guiada", static: "Parada" }}
+          options={{ live: "Live", guided: "Guided", static: "Static" }}
           onChange={(view) => patch({ view })}
         />
         <Choice<PartId | "">
-          label="Peça pedida"
+          label="Requested part"
           value={bench.target ?? ""}
-          options={{
-            "": "Nenhuma",
-            ...Object.fromEntries(PART_IDS.map((id) => [id, id])),
-          }}
+          options={PART_OPTIONS}
           onChange={(id) => patch({ target: id || null })}
         />
+        <Choice<PartId | "">
+          label="Focus"
+          value={bench.focus ?? ""}
+          options={PART_OPTIONS}
+          onChange={(id) => patch({ focus: id || null })}
+        />
+        <label className="flex flex-col gap-1">
+          Suspects
+          <select
+            multiple
+            size={4}
+            className="rounded border bg-transparent px-2 py-1"
+            value={bench.suspects}
+            onChange={(e) => {
+              const chosen = new Set(
+                [...e.target.selectedOptions].map((o) => o.value)
+              );
+              patch({ suspects: PART_IDS.filter((id) => chosen.has(id)) });
+            }}
+          >
+            {PART_IDS.map((id) => (
+              <option key={id} value={id}>
+                {id}
+              </option>
+            ))}
+          </select>
+        </label>
+        <Toggle
+          label="Interactive"
+          checked={bench.interactive}
+          onChange={(on) => patch({ interactive: on })}
+        />
         <Range
-          label="Explodir"
+          label="Explode"
           min={0}
           value={bench.explode}
           onChange={(explode) => patch({ explode })}
         />
         <Toggle
-          label="Vereditos de exemplo"
+          label="Sample verdicts"
           checked={bench.verdicts}
           onChange={(on) => patch({ verdicts: on })}
         />
         <Toggle
-          label="Mostrar âncoras"
+          label="Show anchors"
           checked={bench.anchors}
           onChange={(on) => patch({ anchors: on })}
         />
         <Toggle
-          label="Usar o controle ligado"
+          label="Use the connected controller"
           checked={bench.realController}
           onChange={(on) => patch({ realController: on })}
         />
         <Toggle
-          label="Seguir inclinação"
+          label="Follow tilt"
           checked={bench.followMotion}
           onChange={(on) => patch({ followMotion: on })}
         />
@@ -252,14 +365,14 @@ const SceneBench = () => {
               className="underline"
               onClick={recentreMotion}
             >
-              Recentrar
+              Recentre
             </button>
           </>
         )}
         <hr style={{ borderColor: palette.bodyShade }} />
         <StickRanges />
         <fieldset className="grid grid-cols-2 gap-1">
-          <legend className="mb-1">Segure para pressionar</legend>
+          <legend className="mb-1">Hold to press</legend>
           {BUTTONS.map((id) => (
             <button
               key={id}
@@ -341,7 +454,7 @@ const Toggle = (props: {
 
 const TiltRange = () => (
   <Range
-    label="Inclinação lateral"
+    label="Sideways tilt"
     min={-1}
     onChange={(v) =>
       applyFrame((f) => {
@@ -357,7 +470,7 @@ const StickRanges = () => (
       (["x", "y"] as const).map((axis) => (
         <Range
           key={side + axis}
-          label={`Analógico ${side === "left" ? "esquerdo" : "direito"}, ${axis}`}
+          label={`${side} stick, ${axis}`}
           min={-1}
           onChange={(v) =>
             applyFrame((f) => {
@@ -370,7 +483,7 @@ const StickRanges = () => (
     {(["l2", "r2"] as const).map((id) => (
       <Range
         key={id}
-        label={`Gatilho ${id.toUpperCase()}`}
+        label={`${id.toUpperCase()} trigger`}
         min={0}
         onChange={(v) =>
           applyFrame((f) => {

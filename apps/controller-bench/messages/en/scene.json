@@ -1,0 +1,7 @@
+{
+  "$schema": "https://inlang.com/schema/inlang-message-format",
+  "scene_label": "Technical drawing of the {model} controller",
+  "scene_failed": "The controller drawing could not be loaded. The readings and the test work without it.",
+  "scene_no_webgl": "The 3D drawing needs WebGL 2, which is off in this browser. The readings and the test work without it.",
+  "scene_no_model": "There is no drawing of this controller yet. The readings and the test work without it."
+}

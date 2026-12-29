@@ -1,15 +1,21 @@
-import type { ButtonId, StickId, TriggerId } from "@lab/controller/contract";
+import type {
+  ButtonId,
+  ControllerModel,
+  StickId,
+  TriggerId,
+  Vec2,
+} from "@lab/controller/contract";
 
 import type { Verdict } from "@/diagnosis/contract";
 
-/** Peças que a cena sabe destacar, colorir e ancorar. */
+/** Parts the scene can highlight, colour and anchor. */
 export type PartId =
   | ButtonId
   | `stick-${StickId}`
   | "touch-surface"
   | "lightbar";
 
-/** Cores resolvidas (não variáveis CSS), porque o Three.js não lê CSS. */
+/** Resolved colours (not CSS variables), because Three.js does not read CSS. */
 export interface ScenePalette {
   paper: string;
   ink: string;
@@ -21,35 +27,58 @@ export interface ScenePalette {
   verdicts: Record<Verdict, string>;
 }
 
-/** Posição da peça em pixels, relativa ao canto superior esquerdo da cena. */
+/** The part's position in pixels, from the scene's top left corner. */
 export interface Anchor {
   x: number;
   y: number;
-  /** false quando a peça está virada para trás ou fora do quadro. */
+  /** false when the part faces away or is out of frame. */
   visible: boolean;
 }
 
 export type Anchors = Partial<Record<PartId, Anchor>>;
 
-export interface ControllerSceneProps {
+/**
+ * Makes the drawing respond to mouse and touch. The scene only reports: the
+ * caller writes to the controller store, and the drawing follows the store.
+ */
+export interface SceneGestures {
+  /** A tap on a stick arrives as `l3` or `r3`. */
+  onPartPress?: (part: ButtonId, down: boolean) => void;
+  /** Same axes as a frame's sticks. null when the stick is released. */
+  onStickMove?: (stick: StickId, position: Vec2 | null) => void;
+  /** 0 to 1. Arrives along with the trigger's `onPartPress`. */
+  onTriggerMove?: (trigger: TriggerId, value: number) => void;
+}
+
+export interface ControllerSceneProps extends SceneGestures {
   palette: ScenePalette;
-  /** Peça que o teste está pedindo agora: pulsa na cor `target`. */
+  /**
+   * Which controller to draw, from ControllerInfo.model. DualShock 4 by default.
+   * Check `hasModel` first: without a model there is nothing to draw.
+   */
+  model?: ControllerModel;
+  /** Part the test is asking for now: it pulses in the `target` colour. */
   target?: PartId | null;
-  /** Colore cada peça pelo resultado do teste. */
+  /** Colours each part by its test result. */
   verdicts?: Partial<Record<PartId, Verdict>>;
   /**
-   * "live": reage ao controle, inclusive à inclinação dele.
-   * "guided": câmera vai até a peça pedida, inclusive L1/L2/R1/R2 atrás.
-   * "static": parado, para o laudo.
+   * "live": reacts to the controller, including its tilt.
+   * "guided": the camera goes to the requested part, even L1/L2/R1/R2 at the back.
+   * "static": at rest, for the report.
    */
   view: "live" | "guided" | "static";
-  /** Gira o modelo junto com o controle físico. Só vale em "live". */
+  /** Turns the model along with the physical controller. Only in "live". */
   followMotion?: boolean;
-  /** Vista explodida: 0 montado, 1 com as peças afastadas. */
+  /** Exploded view: 0 is assembled, 1 has the parts pulled apart. */
   explode?: number;
-  /** Chamado a cada quadro. Não chame setState aqui: escreva em refs. */
+  /** Brings the camera to one part, in any view. Wins over `target`. */
+  focus?: PartId | null;
+  /**
+   * Parts under suspicion: outlined in the fault colour while the rest fades.
+   * Raise `explode` along with it to open the drawing.
+   */
+  suspects?: PartId[];
+  /** Called every frame. Do not call setState here: write to refs. */
   onAnchors?: (anchors: Anchors) => void;
   className?: string;
 }
-
-export type { StickId, TriggerId };

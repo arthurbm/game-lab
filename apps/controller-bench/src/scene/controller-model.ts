@@ -14,6 +14,7 @@ import {
 import type {
   Object3D,
   PerspectiveCamera,
+  Raycaster,
   ShaderMaterial,
   Texture,
 } from "three";
@@ -24,16 +25,11 @@ import { AnchorProbe } from "./anchors";
 import type { BakedAnchor } from "./anchors";
 import type { Anchors, PartId } from "./contract";
 import { LiveInput, TRAIL_LENGTH } from "./live-input";
+import { KIND } from "./models/types";
+import type { NodeSpec, SceneModel } from "./models/types";
 import type { InkPalette } from "./palette";
-import {
-  KIND,
-  NODES,
-  PAD,
-  PART_IDS,
-  STICK_TRAVEL,
-  TRIGGER_TRAVEL,
-} from "./parts";
-import type { NodeSpec } from "./parts";
+import { PART_IDS } from "./parts";
+import { settle } from "./spring";
 import {
   Tint,
   createAssemblyMaterial,
@@ -48,6 +44,15 @@ interface Piece {
   tint: Tint;
   innerTint: Tint;
   materials: ShaderMaterial[];
+  /** 0 to 1: how suspicious the part looks, and how faded. */
+  mark: number;
+  fade: number;
+}
+
+/** What lies under a point of the screen. */
+export interface Picked {
+  part: PartId;
+  button: ButtonId | null;
 }
 
 interface Paint {
@@ -58,15 +63,21 @@ interface Paint {
 export interface ModelState {
   palette: InkPalette;
   target: PartId | null;
-  /** 0 a 1: intensidade do pulso da peça pedida neste instante. */
+  /** 0 to 1: how strong the requested part's pulse is right now. */
   pulse: number;
   verdicts: Partial<Record<PartId, Verdict>>;
+  suspects: PartId[];
+  /** Part under the mouse. */
+  hovered: PartId | null;
+  dt: number;
+  /** Jump instead of easing. */
+  instant: boolean;
   explode: number;
-  /** 0 a 1: luz do controle acesa. */
+  /** 0 to 1: the controller's light is on. */
   power: number;
 }
 
-/** O GLB guarda inteiros quantizados; o shader quer medidas no pivô da peça. */
+/** The GLB holds quantized integers; the shader wants sizes from the part's pivot. */
 const bakeTransform = (mesh: Mesh) => {
   mesh.updateMatrix();
   const geometry = mesh.geometry.clone();
@@ -74,7 +85,7 @@ const bakeTransform = (mesh: Mesh) => {
   const positions = new Float32Array(position.count * 3);
   const normals = new Float32Array(position.count * 3);
   const v = new Vector3();
-  for (let i = 0; i < position.count; i++) {
+  for (let i = 0; i < position.count; i += 1) {
     v.fromBufferAttribute(position, i)
       .applyMatrix4(mesh.matrix)
       .toArray(positions, i * 3);
@@ -89,32 +100,28 @@ const bakeTransform = (mesh: Mesh) => {
   return geometry;
 };
 
-/** De onde saem as linhas de montagem: um ponto por peça, quatro na carcaça. */
-const ASSEMBLY_POINTS: Record<string, [number, number, number][]> = {
-  "shell-bottom": [
-    [-0.839, -0.44, 0.563],
-    [0.837, -0.44, 0.562],
-    [-0.473, -0.15, -0.236],
-    [0.471, -0.15, -0.235],
-  ],
-  touchpad: [
-    [-0.3, 0.19, -0.13],
-    [0.3, 0.19, -0.13],
-    [-0.3, 0.19, -0.4],
-    [0.3, 0.19, -0.4],
-  ],
-  ports: [],
-  "light-strip": [],
+/** Moves a part towards suspicion or towards the faded background. */
+const accuse = (
+  piece: Piece,
+  { suspects, dt, instant }: Pick<ModelState, "suspects" | "dt" | "instant">
+) => {
+  const { part, inner } = piece.spec;
+  const accused = suspects.some((id) => id === part || id === inner);
+  const mark = accused ? 1 : 0;
+  const fade = suspects.length > 0 && !accused ? 1 : 0;
+  piece.mark = instant ? mark : settle(piece.mark, mark, 9, dt, 0.004);
+  piece.fade = instant ? fade : settle(piece.fade, fade, 9, dt, 0.004);
 };
 
 export class ControllerModel {
+  readonly spec: SceneModel;
   readonly group = new Group();
   readonly shared = createSharedUniforms();
   readonly input = new LiveInput();
   readonly assembly: ShaderMaterial;
   private readonly pieces: Piece[] = [];
   private readonly probes: AnchorProbe[] = [];
-  private readonly stripProbe: AnchorProbe;
+  private readonly frontLight: AnchorProbe | null;
   private readonly lines: Mesh;
   private readonly paints = Object.fromEntries(
     PART_IDS.map((id) => [id, { tint: new Tint(), glow: 0 }])
@@ -122,12 +129,13 @@ export class ControllerModel {
   private readonly axis = new Vector3();
   private readonly turn = new Quaternion();
 
-  constructor(source: Object3D) {
+  constructor(source: Object3D, spec: SceneModel) {
+    this.spec = spec;
     const ends: { at: Vector3; offset: Vector3 }[] = [];
-    for (const [index, [name, spec]] of Object.entries(NODES).entries()) {
+    for (const [index, [name, part]] of Object.entries(spec.nodes).entries()) {
       const original = source.getObjectByName(name);
       if (!original) {
-        throw new Error(`O modelo não tem a peça "${name}"`);
+        throw new Error(`The model has no part "${name}"`);
       }
       const node = new Group();
       node.name = name;
@@ -153,9 +161,9 @@ export class ControllerModel {
             print.anisotropy = 8;
           }
         }
-        const material = createSurfaceMaterial(this.shared, {
+        const material = createSurfaceMaterial(this.shared, spec, {
           id: index + 1,
-          kind: spec.kind,
+          kind: part.kind,
           pivot: home,
           tint,
           innerTint,
@@ -166,45 +174,65 @@ export class ControllerModel {
         node.add(new Mesh(geometry, material));
       }
       this.group.add(node);
-      this.pieces.push({ spec, node, home, tint, innerTint, materials });
+      this.pieces.push({
+        fade: 0,
+        home,
+        innerTint,
+        mark: 0,
+        materials,
+        node,
+        spec: part,
+        tint,
+      });
 
       const anchors = original.userData.anchors as
         | Partial<Record<PartId, BakedAnchor>>
         | undefined;
-      for (const [part, baked] of Object.entries(anchors ?? {})) {
+      for (const [id, baked] of Object.entries(anchors ?? {})) {
         this.probes.push(
-          new AnchorProbe(part as PartId, node, this.group, baked)
+          new AnchorProbe(id as PartId, node, this.group, baked)
         );
       }
 
-      const offset = new Vector3(...spec.explode);
+      const offset = new Vector3(...part.explode);
       if (offset.lengthSq() > 0) {
-        for (const at of ASSEMBLY_POINTS[name] ?? [home.toArray()]) {
+        for (const at of part.lines ?? [home.toArray()]) {
           ends.push({ at: new Vector3(...at), offset });
         }
       }
     }
 
-    // De frente, a luz que se vê é a fresta do touchpad, não a barra de trás.
-    const strip = this.pieces.find((p) => p.node.name === "light-strip");
-    const surface = source.getObjectByName("touchpad")?.userData.anchors[
-      "touch-surface"
-    ] as BakedAnchor;
-    if (!strip) {
-      throw new Error("O modelo não tem a fresta de luz");
-    }
-    this.stripProbe = new AnchorProbe("lightbar", strip.node, this.group, {
-      ...surface,
-      position: [0.2, 0.012, 0],
-    });
-
+    this.frontLight = this.findFrontLight(source);
     this.assembly = createAssemblyMaterial(this.shared);
     this.lines = new Mesh(assemblyGeometry(ends), this.assembly);
     this.lines.frustumCulled = false;
     this.group.add(this.lines);
   }
 
-  /** Aplica entrada, vereditos e alvo às peças. */
+  private findFrontLight(source: Object3D) {
+    const { frontLight, nodes } = this.spec;
+    if (!frontLight) {
+      return null;
+    }
+    const { at, node: name, visibleLike } = frontLight;
+    const light = this.pieces.find(({ node }) => node.name === name);
+    const [host] =
+      Object.entries(nodes).find(
+        ([, { part, inner }]) => part === visibleLike || inner === visibleLike
+      ) ?? [];
+    const baked = source.getObjectByName(host ?? "")?.userData.anchors[
+      visibleLike
+    ] as BakedAnchor | undefined;
+    if (!light || !baked) {
+      throw new Error("The model has no front light");
+    }
+    return new AnchorProbe("lightbar", light.node, this.group, {
+      ...baked,
+      position: at,
+    });
+  }
+
+  /** Applies input, verdicts and target to the parts. */
   update(state: ModelState) {
     const { palette, explode } = state;
     for (const [key, color] of [
@@ -214,12 +242,15 @@ export class ControllerModel {
       ["uShade", palette.bodyShade],
       ["uPart", palette.part],
       ["uActive", palette.active],
+      ["uFault", palette.verdicts["no-response"]],
     ] as const) {
       this.shared[key].value.copy(color);
     }
     this.assembly.uniforms.uExplode.value = explode;
     this.lines.visible = explode > 0.01;
     this.mixPaints(state);
+    let suspicion = 0;
+    let faded = 0;
 
     for (const piece of this.pieces) {
       const { spec, node, home } = piece;
@@ -229,8 +260,13 @@ export class ControllerModel {
         home.z + spec.explode[2] * explode
       );
       this.pose(piece);
+      accuse(piece, state);
       this.paint(piece);
+      suspicion = Math.max(suspicion, piece.mark);
+      faded = Math.max(faded, piece.fade);
     }
+    this.shared.uSuspicion.value = suspicion;
+    this.assembly.uniforms.uFade.value = faded;
   }
 
   private pose({ spec, node }: Piece) {
@@ -243,7 +279,7 @@ export class ControllerModel {
     }
     if (spec.kind === KIND.trigger) {
       node.rotation.x =
-        -input.triggers[spec.part as TriggerId] * TRIGGER_TRAVEL;
+        -input.triggers[spec.part as TriggerId] * this.spec.travel.trigger;
     }
     if (spec.kind === KIND.stick) {
       const lean = this.stickOf(spec);
@@ -251,7 +287,7 @@ export class ControllerModel {
       if (amount > 1e-4) {
         this.turn.setFromAxisAngle(
           this.axis.set(lean.y, 0, -lean.x).normalize(),
-          amount * STICK_TRAVEL
+          amount * this.spec.travel.stick
         );
       } else {
         this.turn.identity();
@@ -264,7 +300,8 @@ export class ControllerModel {
     return this.input.sticks[spec.part?.slice("stick-".length) as StickId];
   }
 
-  private mixPaints({ palette, target, pulse, verdicts, power }: ModelState) {
+  private mixPaints(state: ModelState) {
+    const { palette, target, pulse, verdicts, power, hovered } = state;
     for (const id of PART_IDS) {
       const paint = this.paints[id];
       paint.tint.clear();
@@ -284,9 +321,12 @@ export class ControllerModel {
         paint.tint.layer(palette.target, 0.3 + pulse * 0.62);
         paint.glow = Math.max(paint.glow, pulse * 0.9);
       }
+      if (hovered === id) {
+        paint.tint.layer(palette.active, 0.22);
+      }
       if (id in this.input.buttons) {
         const { glow } = this.input.buttons[id as ButtonId];
-        // No gatilho a régua já mostra o curso; o clique digital só reforça.
+        // The trigger's gauge already shows its travel; the digital click only adds to it.
         const analog = id === "l2" || id === "r2";
         paint.tint.layer(palette.active, glow * (analog ? 0.4 : 0.95));
         paint.glow = Math.max(paint.glow * (1 - glow), glow);
@@ -296,6 +336,10 @@ export class ControllerModel {
 
   private paint(piece: Piece) {
     const { spec, tint, innerTint, materials } = piece;
+    for (const material of materials) {
+      material.uniforms.uMark.value = piece.mark;
+      material.uniforms.uFade.value = piece.fade;
+    }
     if (!spec.part) {
       return;
     }
@@ -331,26 +375,34 @@ export class ControllerModel {
     const heads = material.uniforms.uFingers.value as {
       set: (x: number, y: number, z: number, w: number) => void;
     }[];
-    const x = (v: number) => (v * 2 - 1) * PAD.halfWidth;
-    const z = (v: number) => PAD.top + v * (PAD.bottom - PAD.top);
-    this.input.fingers.forEach((finger, f) => {
+    const { pad } = this.spec;
+    if (!pad) {
+      return;
+    }
+    const padX = (v: number) => (v * 2 - 1) * pad.halfWidth;
+    const padZ = (v: number) => pad.top + v * (pad.bottom - pad.top);
+    for (const [f, finger] of this.input.fingers.entries()) {
       const head = finger.trail.at(0);
       heads[f].set(
-        x(head?.x ?? 0),
-        z(head?.y ?? 0),
+        padX(head?.x ?? 0),
+        padZ(head?.y ?? 0),
         head ? finger.strength : 0,
         0
       );
-      for (let i = 0; i < TRAIL_LENGTH; i++) {
+      for (let i = 0; i < TRAIL_LENGTH; i += 1) {
         const point = finger.trail.at(i);
         const slot = trail[f * TRAIL_LENGTH + i];
         if (i < finger.trail.length && point) {
-          slot.set(x(point.x), z(point.y), Math.max(0.001, 1 - point.age));
+          slot.set(
+            padX(point.x),
+            padZ(point.y),
+            Math.max(0.001, 1 - point.age)
+          );
         } else {
           slot.set(0, 0, 0);
         }
       }
-    });
+    }
   }
 
   projectAnchors(
@@ -363,16 +415,50 @@ export class ControllerModel {
       probe.project(into, camera, width, height);
     }
     if (!into.lightbar?.visible) {
-      this.stripProbe.project(into, camera, width, height);
+      this.frontLight?.project(into, camera, width, height);
     }
   }
 
-  /** Tudo que muda o desenho, para pular quadros idênticos. */
+  /** Where the exploded view takes a part. */
+  offsetOf(part: PartId, explode: number, into: Vector3) {
+    const piece = this.pieces.find(
+      ({ spec }) => spec.part === part || spec.inner === part
+    );
+    return into
+      .set(...(piece?.spec.explode ?? [0, 0, 0]))
+      .multiplyScalar(explode);
+  }
+
+  /** The nearest thing on the ray, if it is a part and not the shell. */
+  pick(raycaster: Raycaster): Picked | null {
+    const [hit] = raycaster.intersectObject(this.group, true);
+    const piece = this.pieces.find(({ node }) => node === hit?.object.parent);
+    if (!piece?.spec.part) {
+      return null;
+    }
+    const { part, inner, kind } = piece.spec;
+    const button = kind === KIND.stick ? inner : part;
+    return {
+      button:
+        button && button in this.input.buttons ? (button as ButtonId) : null,
+      part,
+    };
+  }
+
+  /** Everything that changes the drawing, to skip identical frames. */
   signature(into: number[]) {
-    for (const { node, tint, innerTint, materials } of this.pieces) {
-      into.push(...node.position.toArray(), node.quaternion.x);
-      into.push(node.quaternion.z, node.quaternion.w);
-      into.push(...tint.value.toArray(), ...innerTint.value.toArray());
+    for (const piece of this.pieces) {
+      const { node, tint, innerTint, materials } = piece;
+      into.push(
+        piece.mark,
+        piece.fade,
+        ...node.position.toArray(),
+        node.quaternion.x,
+        node.quaternion.z,
+        node.quaternion.w,
+        ...tint.value.toArray(),
+        ...innerTint.value.toArray()
+      );
       if (materials.length > 0) {
         const { uGlow, uInnerGlow } = materials[0].uniforms;
         into.push(uGlow.value, uInnerGlow.value);

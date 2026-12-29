@@ -16,7 +16,7 @@ const run = (
   gyro: Vec3
 ) => {
   const frames = Math.round(seconds * 100);
-  for (let i = 1; i <= frames; i++) {
+  for (let i = 1; i <= frames; i += 1) {
     fusion.update({ t: from + i * 10, motion: { accel, gyro } });
   }
   return from + frames * 10;
@@ -29,35 +29,35 @@ const angle = (fusion: MotionFusion) =>
   (new Quaternion().angleTo(fusion.read(new Quaternion())) * 180) / Math.PI;
 
 describe("MotionFusion", () => {
-  test("nivelado na mesa fica na posição de descanso", () => {
+  test("level on a table stays at the rest position", () => {
     const fusion = new MotionFusion();
     run(fusion, 0, 1, LEVEL, STILL);
     expect(angle(fusion)).toBeLessThan(0.1);
   });
 
-  test("a gravidade define a inclinação", () => {
+  test("gravity sets the tilt", () => {
     const fusion = new MotionFusion();
-    // Lado direito para baixo: a gravidade aparece em -x.
+    // Right side down: gravity shows up on -x.
     run(fusion, 0, 4, { x: -0.5, y: Math.sqrt(0.75), z: 0 }, STILL);
     expect(axis(fusion, 1, 0, 0).y).toBeCloseTo(-0.5, 2);
   });
 
-  test("o giroscópio responde na hora", () => {
+  test("the gyroscope responds at once", () => {
     const fusion = new MotionFusion();
     const t = run(fusion, 0, 0.1, LEVEL, STILL);
-    // 90 graus/s no eixo y por 0,2 s: a frente vira para a esquerda.
+    // 90 degrees/s on the y axis for 0.2 s: the front turns left.
     run(fusion, t, 0.2, LEVEL, { x: 0, y: 90, z: 0 });
     expect(angle(fusion)).toBeGreaterThan(15);
     expect(axis(fusion, 1, 0, 0).z).toBeLessThan(-0.2);
   });
 
-  test("o desvio do giroscópio não acumula giro horizontal", () => {
+  test("gyroscope bias does not build up horizontal turn", () => {
     const fusion = new MotionFusion();
     run(fusion, 0, 60, LEVEL, { x: 0.3, y: 1.5, z: -0.4 });
     expect(angle(fusion)).toBeLessThan(1);
   });
 
-  test("recentrar adota a pose atual como descanso", () => {
+  test("recentring adopts the current pose as rest", () => {
     const fusion = new MotionFusion();
     const tilted = { x: 0, y: Math.SQRT1_2, z: Math.SQRT1_2 };
     run(fusion, 0, 4, tilted, STILL);
@@ -66,7 +66,7 @@ describe("MotionFusion", () => {
     expect(angle(fusion)).toBeLessThan(0.1);
   });
 
-  test("aguenta relógio reiniciado e quadro sem leitura", () => {
+  test("survives a restarted clock and a frame with no reading", () => {
     const fusion = new MotionFusion();
     run(fusion, 1000, 1, LEVEL, STILL);
     fusion.update({ t: 0, motion: { accel: STILL, gyro: STILL } });
