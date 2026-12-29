@@ -31,3 +31,16 @@ export const shortName = (name: string) =>
   name
     .replace(/\s*\([^()]*Vendor:[^()]*\)$/u, "")
     .replace(/^[\da-f]{1,4}-[\da-f]{1,4}-/iu, "") || name;
+
+/** Milliseconds: a decimal only where it says something. */
+export const formatMs = (ms: number) =>
+  new Intl.NumberFormat(getLocale(), {
+    maximumFractionDigits: ms < 20 ? 1 : 0,
+    style: "unit",
+    unit: "millisecond",
+  }).format(ms);
+
+export const formatWhole = (value: number) =>
+  new Intl.NumberFormat(getLocale(), { maximumFractionDigits: 0 }).format(
+    value
+  );

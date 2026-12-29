@@ -12,8 +12,9 @@ import { LiveSourceTag } from "./source-tag";
 
 const SECTIONS = [
   { label: m.shell_section_bench, number: 1, to: "/bench" },
-  { label: m.shell_section_test, number: 2, to: "/test" },
-  { label: m.shell_section_reports, number: 3, to: "/reports" },
+  { label: m.tools_section, number: 2, to: "/checks" },
+  { label: m.shell_section_test, number: 3, to: "/test" },
+  { label: m.shell_section_reports, number: 4, to: "/reports" },
 ] as const;
 
 const STATUS = {
@@ -64,15 +65,15 @@ export const AppHeader = () => (
     </div>
     <nav
       aria-label={m.shell_sections()}
-      className="col-span-2 row-start-2 grid grid-cols-3 border-t border-rule lg:col-span-1 lg:col-start-2 lg:row-start-1 lg:flex lg:border-t-0 lg:border-l"
+      className="col-span-2 row-start-2 grid grid-cols-4 border-t border-rule lg:col-span-1 lg:col-start-2 lg:row-start-1 lg:flex lg:border-t-0 lg:border-l"
     >
       {SECTIONS.map(({ to, number, label }) => (
         <Link
           key={to}
           to={to}
-          className="flex min-h-11 items-center justify-center gap-2 px-1.5 text-sm font-semibold -outline-offset-2 not-last:border-r not-last:border-rule hover:bg-accent focus-visible:outline-3 focus-visible:outline-ring aria-[current=page]:bg-primary aria-[current=page]:text-primary-foreground sm:px-5 sm:text-base"
+          className="flex min-h-11 items-center justify-center gap-2 px-1 text-center text-sm leading-tight font-semibold -outline-offset-2 not-last:border-r not-last:border-rule hover:bg-accent focus-visible:outline-3 focus-visible:outline-ring aria-[current=page]:bg-primary aria-[current=page]:text-primary-foreground sm:px-5 sm:text-base"
         >
-          <span aria-hidden className="type-reading text-xs">
+          <span aria-hidden className="type-reading text-xs max-sm:hidden">
             {number}
           </span>
           {label()}
