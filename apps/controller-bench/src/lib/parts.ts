@@ -71,13 +71,16 @@ export const stepPart = (step: Step): PartId | null => {
 
 const STICK_NAMES = { left: "Analógico esquerdo", right: "Analógico direito" };
 
-export const stepName = (step: Step): string => {
+export const stepName = (
+  step: Step,
+  model: ControllerModel = "dualshock4"
+): string => {
   switch (step.kind) {
     case "rest": {
       return "Repouso";
     }
     case "button": {
-      return PART_BY_BUTTON[step.button].name;
+      return buttonName(step.button, model);
     }
     case "trigger": {
       return `Curso do ${step.trigger.toUpperCase()}`;

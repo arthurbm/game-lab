@@ -34,26 +34,26 @@ export const emptyRange = (): StickResult["range"] => ({
   maxY: 0,
 });
 
-export const emptyResults = (): Results => {
-  const stick = (): StickResult => ({
-    verdict: "untested",
-    rest: { x: 0, y: 0, noise: 0 },
-    range: emptyRange(),
-  });
-  const trigger = (): TriggerResult => ({
-    verdict: "untested",
-    rest: 0,
-    max: 0,
-  });
-  return {
-    buttons: Object.fromEntries(
-      BUTTONS.map((button) => [button, emptyButton()])
-    ) as Record<ButtonId, ButtonResult>,
-    triggers: { l2: trigger(), r2: trigger() },
-    sticks: { left: stick(), right: stick() },
-    touchpad: { verdict: "untested", coverage: 0 },
-  };
-};
+const emptyStick = (): StickResult => ({
+  verdict: "untested",
+  rest: { x: 0, y: 0, noise: 0 },
+  range: emptyRange(),
+});
+
+const emptyTrigger = (): TriggerResult => ({
+  verdict: "untested",
+  rest: 0,
+  max: 0,
+});
+
+export const emptyResults = (): Results => ({
+  buttons: Object.fromEntries(
+    BUTTONS.map((button) => [button, emptyButton()])
+  ) as Record<ButtonId, ButtonResult>,
+  triggers: { l2: emptyTrigger(), r2: emptyTrigger() },
+  sticks: { left: emptyStick(), right: emptyStick() },
+  touchpad: { verdict: "untested", coverage: 0 },
+});
 
 export const judgeButton = (result: Omit<ButtonResult, "verdict">): Verdict => {
   if (result.answered === 0) {
@@ -79,25 +79,35 @@ export const judgeTrigger = ({
   return max >= TRIGGER_FULL_MIN ? "approved" : "out-of-spec";
 };
 
-export const isOffCenter = ({ rest }: Pick<StickResult, "rest">) =>
-  Math.hypot(rest.x, rest.y) > STICK_CENTER_MAX;
+/** Distance from the center at rest, from 0 to 1. */
+export const centerOffset = ({ rest }: Pick<StickResult, "rest">) =>
+  Math.hypot(rest.x, rest.y);
+
+export const isOffCenter = (stick: Pick<StickResult, "rest">) =>
+  centerOffset(stick) > STICK_CENTER_MAX;
 
 export const isNoisy = ({ rest }: Pick<StickResult, "rest">) =>
   rest.noise > STICK_NOISE_MAX;
 
-/** Direções em que o analógico não chegou perto da borda. */
-export const shortDirections = ({
+export const DIRECTIONS = ["left", "right", "up", "down"] as const;
+export type Direction = (typeof DIRECTIONS)[number];
+
+/** How far the stick went in each direction, from 0 to 1. */
+export const reachOf = ({
   range,
-}: Pick<StickResult, "range">): string[] => {
-  const reach: [string, number][] = [
-    ["para a esquerda", -range.minX],
-    ["para a direita", range.maxX],
-    ["para cima", -range.minY],
-    ["para baixo", range.maxY],
-  ];
-  return reach
-    .filter(([, value]) => value < STICK_RANGE_MIN)
-    .map(([name]) => name);
+}: Pick<StickResult, "range">): Record<Direction, number> => ({
+  down: Math.max(0, range.maxY),
+  left: Math.max(0, -range.minX),
+  right: Math.max(0, range.maxX),
+  up: Math.max(0, -range.minY),
+});
+
+/** Directions in which the stick did not get close to the edge. */
+export const shortDirections = (
+  stick: Pick<StickResult, "range">
+): Direction[] => {
+  const reach = reachOf(stick);
+  return DIRECTIONS.filter((direction) => reach[direction] < STICK_RANGE_MIN);
 };
 
 export const judgeStick = (

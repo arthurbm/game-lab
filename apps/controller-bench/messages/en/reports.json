@@ -1,1 +1,226 @@
-{ "$schema": "https://inlang.com/schema/inlang-message-format" }
+{
+  "$schema": "https://inlang.com/schema/inlang-message-format",
+  "reports_title": "Reports",
+  "reports_title_one": "Report",
+  "reports_title_compare": "Compare reports",
+  "reports_intro": "Each row is one guided test, newest first.",
+  "reports_loading": "Opening the reports kept in this browser…",
+  "reports_empty_title": "No reports yet",
+  "reports_empty_text": "The guided test saves a diagnostic report here as soon as it ends. You can also import reports you exported before.",
+  "reports_start_test": "Run the guided test",
+  "reports_storage_note": "Reports stay in this browser only. Clearing the site data erases them, so export a copy as a backup.",
+  "reports_column_revision": "No.",
+  "reports_column_date": "Date",
+  "reports_column_controller": "Controller",
+  "reports_column_opinion": "Findings",
+  "reports_column_result": "Result",
+  "reports_column_actions": "Actions",
+  "reports_export_one": "Export",
+  "reports_export_all": "Export all",
+  "reports_import": "Import reports",
+  "reports_import_hint": "Or drop .json files here.",
+  "reports_import_drop": "Drop to import",
+  "reports_import_busy": "Reading the files…",
+  "reports_import_results": "Import result",
+  "reports_import_added": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{count} report added.",
+        "countPlural=*": "{count} reports added."
+      }
+    }
+  ],
+  "reports_import_known": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{count} report was already here.",
+        "countPlural=*": "{count} reports were already here."
+      }
+    }
+  ],
+  "reports_import_empty": "No report in this file.",
+  "reports_import_rejected": [
+    {
+      "declarations": [
+        "input count",
+        "input reason",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{count} report not imported: {reason}",
+        "countPlural=*": "{count} reports not imported: {reason}"
+      }
+    }
+  ],
+  "reports_import_dismiss": "Close",
+  "reports_problem_not_json": "This is not a JSON file.",
+  "reports_problem_too_large": "The file is too large to be a report export.",
+  "reports_problem_unreadable": "The browser could not read the file.",
+  "reports_problem_invalid": "it is not in the report format.",
+  "reports_problem_conflict": "a different report with the same number is already here.",
+  "reports_problem_simulated": "it comes from a simulation, and simulations are not kept.",
+  "reports_problem_full": "the browser storage is full. Export and delete old reports, then try again.",
+  "reports_problem_blocked": "this browser is not letting the site store data.",
+  "reports_problem_corrupted": "the stored history cannot be read. It was left untouched.",
+  "reports_storage_blocked_title": "Reports cannot be kept",
+  "reports_storage_blocked_text": "This browser is blocking storage for this site. Allow site data in the browser settings, or leave private browsing, and reload the page.",
+  "reports_storage_corrupted_title": "The stored history cannot be read",
+  "reports_storage_corrupted_text": "Nothing was changed or erased. To start over, clear the data of this site in the browser settings and import your backup.",
+  "reports_delete": "Delete",
+  "reports_delete_named": "Delete the report from {date}",
+  "reports_delete_question": "Delete the report from {date}? This cannot be undone.",
+  "reports_delete_confirm": "Delete report",
+  "reports_delete_cancel": "Keep",
+  "reports_delete_failed": "The report was not deleted: {reason}",
+  "reports_saved": "Report saved in this browser.",
+  "reports_saving": "Saving the report…",
+  "reports_open_saved": "Open the full report",
+  "reports_not_saved": "The report was not saved: {reason} The findings below exist only on this screen.",
+  "reports_save_again": "Try saving again",
+  "reports_export_unsaved": "Export this report",
+  "reports_simulated_title": "Simulation",
+  "reports_simulated_text": "This report comes from a simulated controller. It is not kept with your reports.",
+  "reports_retest_title": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Hold any button on the controller to redo {count} input that was not approved",
+        "countPlural=*": "Hold any button on the controller to redo {count} inputs that were not approved"
+      }
+    }
+  ],
+  "reports_retest_mouse": "Redo with the mouse",
+  "reports_new_test": "Start a new test",
+  "reports_approved_count": "{approved} of {total} approved",
+  "reports_missing_title": "This report is not here",
+  "reports_missing_text": "The address may be incomplete, or the report was deleted. Reports stay in the browser where they were made, so check whether it is in another one.",
+  "reports_all": "All reports",
+  "reports_compare_previous": "Compare with the previous one",
+  "reports_compare_open": "Compare two reports",
+  "reports_print": "Print",
+  "reports_number": "Report number",
+  "reports_measured_title": "What was measured",
+  "reports_causes_title": "Probable cause",
+  "reports_next_title": "What to do now",
+  "reports_severity_ok": "Good",
+  "reports_severity_attention": "Attention",
+  "reports_severity_fault": "Fault",
+  "reports_severity_info": "Note",
+  "reports_inputs_title": "List of inputs",
+  "reports_column_number": "No.",
+  "reports_column_input": "Input",
+  "reports_column_measurement": "Measurement",
+  "reports_column_verdict": "Verdict",
+  "reports_measure_none": "No measurement",
+  "reports_measure_button": "{answered} of {asked} requests",
+  "reports_measure_bounces": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{count} bounce",
+        "countPlural=*": "{count} bounces"
+      }
+    }
+  ],
+  "reports_measure_stuck": "pressed at rest",
+  "reports_measure_trigger": "Released {rest}, fully pressed {max}",
+  "reports_measure_stick": "Center {x} {y}, wavering {noise}, X {minX} to {maxX}, Y {minY} to {maxY}",
+  "reports_measure_touchpad": "{coverage} of the area",
+  "reports_figure_result": "Result on each part",
+  "reports_figure_suspect": "The suspect parts",
+  "reports_figure_suspect_title": "See the suspect part",
+  "reports_figure_reference": "The drawing shows a DualShock 4. Positions on this controller may differ.",
+  "reports_explode": "Take apart",
+  "reports_assemble": "Put together",
+  "reports_compare_before": "Before",
+  "reports_compare_after": "After",
+  "reports_compare_change": "Change",
+  "reports_compare_none_title": "Not enough reports to compare",
+  "reports_compare_none_text": "A comparison needs two reports of the same controller model. Run the guided test again, or import an older report.",
+  "reports_compare_unit_note": "Reports do not identify the individual controller. Check that both come from the same one.",
+  "reports_compare_summary": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{count} input changed.",
+        "countPlural=*": "{count} inputs changed."
+      }
+    }
+  ],
+  "reports_compare_same": "No input changed between these two reports.",
+  "reports_compare_unchanged": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{count} input has no measurable change.",
+        "countPlural=*": "{count} inputs have no measurable change."
+      }
+    }
+  ],
+  "reports_compare_changes_title": "What changed",
+  "reports_compare_sticks_title": "Rest position of the sticks",
+  "reports_compare_plot_caption": "{stick} with nobody touching it",
+  "reports_compare_plot_scale": "Outer ring: {outer} of the travel. Dashed ring: center limit, {limit}.",
+  "reports_compare_plot_reading": "{distance} off center",
+  "reports_compare_better": "Better",
+  "reports_compare_worse": "Worse",
+  "reports_compare_different": "Different",
+  "reports_compare_same_verdict": "Same verdict",
+  "reports_points": "{value} pp",
+  "reports_points_label": "percentage points",
+  "reports_metric_answered": "Requests answered",
+  "reports_metric_bounces": "Contact bounces",
+  "reports_metric_stuck": "Pressed at rest",
+  "reports_metric_rest": "Released",
+  "reports_metric_max": "Fully pressed",
+  "reports_metric_off_center": "Off center",
+  "reports_metric_noise": "Wavering at rest",
+  "reports_metric_reach_left": "Reach left",
+  "reports_metric_reach_right": "Reach right",
+  "reports_metric_reach_up": "Reach up",
+  "reports_metric_reach_down": "Reach down",
+  "reports_metric_coverage": "Area read",
+  "reports_yes": "Yes",
+  "reports_no": "No"
+}

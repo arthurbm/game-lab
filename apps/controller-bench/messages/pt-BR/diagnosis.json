@@ -1,1 +1,160 @@
-{ "$schema": "https://inlang.com/schema/inlang-message-format" }
+{
+  "$schema": "https://inlang.com/schema/inlang-message-format",
+  "diagnosis_verdict_approved": "Aprovado",
+  "diagnosis_verdict_intermittent": "Intermitente",
+  "diagnosis_verdict_no_response": "Sem resposta",
+  "diagnosis_verdict_out_of_spec": "Fora do padrão",
+  "diagnosis_verdict_untested": "Não testado",
+  "diagnosis_headline_none_tested": "Nenhuma entrada foi testada.",
+  "diagnosis_headline_ok": "Todas as entradas aprovadas.",
+  "diagnosis_headline_ok_readable": "Nenhuma falha no que esta conexão consegue ler.",
+  "diagnosis_headline_ok_partial": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Nenhuma falha no que foi testado. {count} entrada ficou sem teste.",
+        "countPlural=*": "Nenhuma falha no que foi testado. {count} entradas ficaram sem teste."
+      }
+    }
+  ],
+  "diagnosis_headline_isolated": "Falha isolada: {name}. Todo o resto foi aprovado.",
+  "diagnosis_headline_single": "Falha encontrada: {name}. O teste não cobriu o controle inteiro.",
+  "diagnosis_headline_several": "{count} entradas com falha: {names}.",
+  "diagnosis_headline_many": "{count} entradas com falha.",
+  "diagnosis_headline_reference_ok": "Tudo o que foi testado está dentro dos limites de referência.",
+  "diagnosis_headline_reference_several": [
+    {
+      "declarations": [
+        "input count",
+        "input names",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{count} entrada fora dos limites de referência: {names}.",
+        "countPlural=*": "{count} entradas fora dos limites de referência: {names}."
+      }
+    }
+  ],
+  "diagnosis_headline_reference_many": "{count} entradas fora dos limites de referência.",
+  "diagnosis_note_reference": "Os limites deste teste foram definidos para o DualShock 4. Neste controle, leia as medidas como referência, não como veredito final.",
+  "diagnosis_overall_approved": "Aprovado",
+  "diagnosis_overall_fault": "Com falha",
+  "diagnosis_overall_incomplete": "Incompleto",
+  "diagnosis_overall_reference_ok": "Dentro da referência",
+  "diagnosis_overall_reference_off": "Fora da referência",
+  "diagnosis_button_no_response": [
+    {
+      "declarations": [
+        "input asked",
+        "input name",
+        "local askedPlural = asked: plural"
+      ],
+      "selectors": [
+        "askedPlural"
+      ],
+      "match": {
+        "askedPlural=one": "{name}: não respondeu ao único pedido feito.",
+        "askedPlural=*": "{name}: não respondeu a nenhum dos {asked} pedidos."
+      }
+    }
+  ],
+  "diagnosis_button_answered": "{name}: respondeu a {answered} de {asked} pedidos.",
+  "diagnosis_button_bounced": [
+    {
+      "declarations": [
+        "input count",
+        "input name",
+        "input answered",
+        "input asked",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{name}: respondeu a {answered} de {asked} pedidos, com {count} repique.",
+        "countPlural=*": "{name}: respondeu a {answered} de {asked} pedidos, com {count} repiques."
+      }
+    }
+  ],
+  "diagnosis_button_stuck": "Apareceu pressionado sem ninguém tocar.",
+  "diagnosis_buttons_all_ok": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "O único botão testado respondeu a todos os pedidos, sem repique.",
+        "countPlural=*": "Todos os {count} botões responderam a todos os pedidos, sem repique."
+      }
+    }
+  ],
+  "diagnosis_buttons_some_ok": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{count} botão respondeu a todos os pedidos, sem repique.",
+        "countPlural=*": "{count} botões responderam a todos os pedidos, sem repique."
+      }
+    }
+  ],
+  "diagnosis_stick_ok": "{name}: centro, estabilidade e alcance dentro dos limites.",
+  "diagnosis_no_movement": "{name}: nenhum movimento foi lido.",
+  "diagnosis_stick_off_center": "em repouso fica a {percent} do centro, o bastante para um jogo ler como movimento",
+  "diagnosis_stick_noisy": "treme {percent} sem ninguém tocar",
+  "diagnosis_stick_short": "não chega ao fim do curso {directions}",
+  "diagnosis_stick_no_circle": "não completou o círculo junto à borda",
+  "diagnosis_direction_left": "para a esquerda",
+  "diagnosis_direction_right": "para a direita",
+  "diagnosis_direction_up": "para cima",
+  "diagnosis_direction_down": "para baixo",
+  "diagnosis_trigger_ok": "{name}: vai do solto ao fundo.",
+  "diagnosis_trigger_rest": "solto, ainda marca {percent}",
+  "diagnosis_trigger_short": "no fundo, só chega a {percent}",
+  "diagnosis_touchpad_ok": "{name}: leu o dedo em {percent} da área.",
+  "diagnosis_touchpad_no_response": "{name}: nenhum toque foi lido.",
+  "diagnosis_touchpad_partial": "{name}: leu o dedo em só {percent} da área. O dedo pode não ter passado por tudo.",
+  "diagnosis_untested": "Sem teste: {names}.",
+  "diagnosis_unreadable": "Esta conexão não consegue ler: {names}.",
+  "diagnosis_cause_film_isolated": "Os outros botões ligados à mesma película condutiva responderam bem. Com a falha isolada em {name}, a causa provável é o contato de borracha ou o trecho da película embaixo dele. A placa é menos provável.",
+  "diagnosis_cause_film_all": "Quase todos os botões da película condutiva falharam juntos. O mais provável é a película mal encaixada na placa, ou danificada perto do conector.",
+  "diagnosis_cause_film_left": "As falhas de botão se concentram no lado esquerdo da película condutiva. Isso sugere uma causa comum: sujeira, líquido ou uma trilha rompida nessa região.",
+  "diagnosis_cause_film_right": "As falhas de botão se concentram no lado direito da película condutiva. Isso sugere uma causa comum: sujeira, líquido ou uma trilha rompida nessa região.",
+  "diagnosis_cause_film_shared": "Os {count} botões com falha dividem a mesma película condutiva. Uma película gasta ou mal encaixada explica todos de uma vez, melhor do que defeitos separados.",
+  "diagnosis_cause_stuck": "{names}: aparecer pressionado em repouso sugere botão preso ou contato em curto.",
+  "diagnosis_cause_stick_module": "{stick} e {click} falharam juntos. Os dois ficam no mesmo módulo, então o módulo é a causa provável.",
+  "diagnosis_cause_stick_wear": "{stick}: desgaste ou sujeira dentro do módulo do analógico é a causa provável.",
+  "diagnosis_cause_touchpad_cable": "A superfície e o clique do touchpad falharam juntos, o que aponta para o cabo do touchpad.",
+  "diagnosis_cause_touchpad_board": "O touchpad tem uma placa própria. A causa provável está nela, não na película condutiva.",
+  "diagnosis_next_retest": "Refaça só o teste do que falhou, para descartar um pedido perdido.",
+  "diagnosis_next_ps": "No PS4, o cabo USB não contorna esta falha: o console também espera o Botão PS para aceitar o controle. No computador, o controle funciona pelo cabo.",
+  "diagnosis_next_open_one": "Abra o controle com a bateria desconectada e inspecione o contato de borracha e a película embaixo de {name}. Limpe com álcool isopropílico e deixe secar.",
+  "diagnosis_next_open_many": "Abra o controle com a bateria desconectada e inspecione os contatos de borracha, a película condutiva e o encaixe dela na placa. Limpe com álcool isopropílico e deixe secar.",
+  "diagnosis_next_film": "Se a limpeza não resolver, a próxima peça a trocar é a película condutiva. Confira antes o código da placa (JDM-…), porque a película muda entre versões.",
+  "diagnosis_next_stick": "{names}: limpe em volta da base. Se a falha continuar, o próximo passo é trocar o módulo, que é soldado na placa.",
+  "diagnosis_next_touchpad": "Limpe a superfície do touchpad e, com o controle aberto, confira o encaixe do cabo na placa.",
+  "diagnosis_next_other_clean": "Limpe em volta dessas entradas com o controle desligado e teste de novo.",
+  "diagnosis_next_other_connection": "Repita o teste por outra conexão, como o cabo, para descartar o sinal.",
+  "diagnosis_next_other_guide": "Se o resultado se repetir, procure um guia de reparo deste modelo exato antes de abrir.",
+  "diagnosis_next_untested": "Teste o que ficou de fora para fechar o laudo.",
+  "diagnosis_next_none": "Nada a fazer por enquanto. Guarde este laudo para comparar com os próximos."
+}

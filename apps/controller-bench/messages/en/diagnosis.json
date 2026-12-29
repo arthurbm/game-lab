@@ -1,1 +1,160 @@
-{ "$schema": "https://inlang.com/schema/inlang-message-format" }
+{
+  "$schema": "https://inlang.com/schema/inlang-message-format",
+  "diagnosis_verdict_approved": "Approved",
+  "diagnosis_verdict_intermittent": "Intermittent",
+  "diagnosis_verdict_no_response": "No response",
+  "diagnosis_verdict_out_of_spec": "Out of spec",
+  "diagnosis_verdict_untested": "Untested",
+  "diagnosis_headline_none_tested": "No input was tested.",
+  "diagnosis_headline_ok": "Every input approved.",
+  "diagnosis_headline_ok_readable": "No fault in what this connection can read.",
+  "diagnosis_headline_ok_partial": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "No fault in what was tested. {count} input was left untested.",
+        "countPlural=*": "No fault in what was tested. {count} inputs were left untested."
+      }
+    }
+  ],
+  "diagnosis_headline_isolated": "Isolated fault: {name}. Everything else was approved.",
+  "diagnosis_headline_single": "Fault found: {name}. The test did not cover the whole controller.",
+  "diagnosis_headline_several": "{count} inputs with a fault: {names}.",
+  "diagnosis_headline_many": "{count} inputs with a fault.",
+  "diagnosis_headline_reference_ok": "Everything tested is within the reference limits.",
+  "diagnosis_headline_reference_several": [
+    {
+      "declarations": [
+        "input count",
+        "input names",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{count} input outside the reference limits: {names}.",
+        "countPlural=*": "{count} inputs outside the reference limits: {names}."
+      }
+    }
+  ],
+  "diagnosis_headline_reference_many": "{count} inputs outside the reference limits.",
+  "diagnosis_note_reference": "The limits in this test were set for the DualShock 4. For this controller, read the measurements as a reference, not as a final verdict.",
+  "diagnosis_overall_approved": "Approved",
+  "diagnosis_overall_fault": "Fault found",
+  "diagnosis_overall_incomplete": "Incomplete",
+  "diagnosis_overall_reference_ok": "Within reference",
+  "diagnosis_overall_reference_off": "Outside reference",
+  "diagnosis_button_no_response": [
+    {
+      "declarations": [
+        "input asked",
+        "input name",
+        "local askedPlural = asked: plural"
+      ],
+      "selectors": [
+        "askedPlural"
+      ],
+      "match": {
+        "askedPlural=one": "{name}: did not answer the {asked} request made.",
+        "askedPlural=*": "{name}: did not answer any of the {asked} requests."
+      }
+    }
+  ],
+  "diagnosis_button_answered": "{name}: answered {answered} of {asked} requests.",
+  "diagnosis_button_bounced": [
+    {
+      "declarations": [
+        "input count",
+        "input name",
+        "input answered",
+        "input asked",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{name}: answered {answered} of {asked} requests, with {count} contact bounce.",
+        "countPlural=*": "{name}: answered {answered} of {asked} requests, with {count} contact bounces."
+      }
+    }
+  ],
+  "diagnosis_button_stuck": "It read as pressed with nobody touching it.",
+  "diagnosis_buttons_all_ok": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "The only button tested answered every request, with no bounce.",
+        "countPlural=*": "All {count} buttons answered every request, with no bounce."
+      }
+    }
+  ],
+  "diagnosis_buttons_some_ok": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{count} button answered every request, with no bounce.",
+        "countPlural=*": "{count} buttons answered every request, with no bounce."
+      }
+    }
+  ],
+  "diagnosis_stick_ok": "{name}: center, steadiness and range within the limits.",
+  "diagnosis_no_movement": "{name}: no movement was read.",
+  "diagnosis_stick_off_center": "rests {percent} away from center, enough for a game to read as movement",
+  "diagnosis_stick_noisy": "wavers by {percent} with nobody touching it",
+  "diagnosis_stick_short": "does not reach the end of its travel {directions}",
+  "diagnosis_stick_no_circle": "did not complete the circle along the edge",
+  "diagnosis_direction_left": "to the left",
+  "diagnosis_direction_right": "to the right",
+  "diagnosis_direction_up": "upward",
+  "diagnosis_direction_down": "downward",
+  "diagnosis_trigger_ok": "{name}: goes from fully released to fully pressed.",
+  "diagnosis_trigger_rest": "still reads {percent} when released",
+  "diagnosis_trigger_short": "only reaches {percent} when fully pressed",
+  "diagnosis_touchpad_ok": "{name}: read the finger over {percent} of the area.",
+  "diagnosis_touchpad_no_response": "{name}: no touch was read.",
+  "diagnosis_touchpad_partial": "{name}: read the finger over only {percent} of the area. The finger may not have covered all of it.",
+  "diagnosis_untested": "Not tested: {names}.",
+  "diagnosis_unreadable": "This connection cannot read: {names}.",
+  "diagnosis_cause_film_isolated": "The other buttons on the same conductive film answered well. With the fault isolated at {name}, the rubber contact or the stretch of film under it is the likely cause. The board is less likely.",
+  "diagnosis_cause_film_all": "Almost every button on the conductive film failed together. The film is probably loose on the board, or damaged near the connector.",
+  "diagnosis_cause_film_left": "The button faults are on the left side of the conductive film. This suggests a common cause: dirt, liquid or a broken trace in that area.",
+  "diagnosis_cause_film_right": "The button faults are on the right side of the conductive film. This suggests a common cause: dirt, liquid or a broken trace in that area.",
+  "diagnosis_cause_film_shared": "The {count} buttons with a fault share the same conductive film. A worn or loose film explains all of them at once, better than separate defects.",
+  "diagnosis_cause_stuck": "{names}: reading as pressed at rest suggests a stuck button or a shorted contact.",
+  "diagnosis_cause_stick_module": "{stick} and {click} failed together. Both sit in the same module, so the module is the likely cause.",
+  "diagnosis_cause_stick_wear": "{stick}: wear or dirt inside the stick module is the likely cause.",
+  "diagnosis_cause_touchpad_cable": "The touchpad surface and its click failed together, which points to the touchpad cable.",
+  "diagnosis_cause_touchpad_board": "The touchpad has its own board. The likely cause is there, not in the conductive film.",
+  "diagnosis_next_retest": "Test only the failed inputs again, to rule out a missed request.",
+  "diagnosis_next_ps": "On the PS4, a USB cable does not get around this fault: the console also waits for the PS button before it accepts the controller. On a computer, the controller works over the cable.",
+  "diagnosis_next_open_one": "Open the controller with the battery disconnected and inspect the rubber contact and the film under {name}. Clean with isopropyl alcohol and let it dry.",
+  "diagnosis_next_open_many": "Open the controller with the battery disconnected and inspect the rubber contacts, the conductive film and how it sits on the board. Clean with isopropyl alcohol and let it dry.",
+  "diagnosis_next_film": "If cleaning does not help, the next part to replace is the conductive film. Check the board code (JDM-…) first, because the film changes between versions.",
+  "diagnosis_next_stick": "{names}: clean around the base. If the fault stays, the next step is replacing the module, which is soldered to the board.",
+  "diagnosis_next_touchpad": "Clean the touchpad surface and, with the controller open, check that its cable is seated on the board.",
+  "diagnosis_next_other_clean": "Clean around these inputs with the controller turned off, then test again.",
+  "diagnosis_next_other_connection": "Repeat the test over another connection, such as a cable, to rule out the signal.",
+  "diagnosis_next_other_guide": "If the result repeats, look for a repair guide for this exact model before opening it.",
+  "diagnosis_next_untested": "Test what was left out to complete the report.",
+  "diagnosis_next_none": "Nothing to do now. Keep this report to compare with later ones."
+}
