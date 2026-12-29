@@ -19,9 +19,9 @@ import { LiveSourceTag } from "@/components/source-tag";
 import type { Session, Step } from "@/diagnosis/contract";
 import { useControllerFrame } from "@/hooks/use-controller-frame";
 import { decimalMark } from "@/lib/format";
-import { hasModel } from "@/lib/has-model";
 import { VERDICT_TONES, stepName, verdictName } from "@/lib/parts";
 import { m } from "@/paraglide/messages.js";
+import { hasModel } from "@/scene/models";
 import { useTestStore } from "@/stores/test-session";
 
 import { Checklist } from "./checklist";

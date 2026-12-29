@@ -24,6 +24,11 @@ const STATUS = {
 
 const ConnectionLamp = () => {
   const status = useControllerStore((state) => state.connection.status);
+  const simulated = useControllerStore(
+    ({ connection }) =>
+      connection.status === "connected" &&
+      connection.info.source === "simulator"
+  );
   return (
     <output className="flex items-center gap-2 text-sm whitespace-nowrap">
       <span
@@ -35,7 +40,7 @@ const ConnectionLamp = () => {
           status === "connecting" && "bg-rule/40 motion-safe:animate-pulse"
         )}
       />
-      {STATUS[status]()}
+      {simulated ? m.shell_status_simulated() : STATUS[status]()}
       <LiveSourceTag />
     </output>
   );

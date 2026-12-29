@@ -18,9 +18,9 @@ import type { SessionView } from "@/components/guided/running";
 import { SourceNote } from "@/components/source-note";
 import { usePressed } from "@/hooks/use-button-state";
 import { useLastController } from "@/hooks/use-last-controller";
-import { hasModel } from "@/lib/has-model";
 import { pageHead } from "@/lib/page-head";
 import { m } from "@/paraglide/messages.js";
+import { hasModel } from "@/scene/models";
 import { useTestStore } from "@/stores/test-session";
 
 /** Feeds the readings to the test. Every frame passes here, not just one per screen refresh. */

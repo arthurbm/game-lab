@@ -1,42 +1,37 @@
 import type { ControllerModel, SourceId } from "@lab/controller/contract";
+import type { SimulatedFault } from "@lab/controller/sources/faults";
+import type { HidRequestResult } from "@lab/controller/sources/webhid";
 import { useControllerStore } from "@lab/controller/store";
+import { useControllerSource } from "@lab/controller/use-controller-source";
 
 import { useHydrated } from "./use-hydrated";
 
-/**
- * The page's only door to the controller source. Placeholder: replace the body
- * with `useControllerSource()` from @lab/controller and keep this interface.
- */
+/** How the page sees the controller source, with its idle and hydration rules. */
 export interface ConnectionActions {
   /** The source in use, also while no controller is connected. */
   source: SourceId;
   /** This browser has WebHID. */
   canUseWebHid: boolean;
-  /** Opens the browser's device list. Rejects when nothing is chosen. */
-  connectHid: () => Promise<void>;
+  /** Opens the browser's device list. Call it straight from a click. */
+  connectHid: () => Promise<HidRequestResult>;
   /** Without a fault, every input of the simulated controller works. */
-  simulate: (fault?: string) => void;
-  /** null when the page did not start the simulation, as with LAB_SIMULADOR. */
+  simulate: (fault?: SimulatedFault) => void;
+  /** null when the page did not start the simulation, as with LAB_SIMULATOR. */
   stopSimulating: (() => void) | null;
 }
 
 /** Until a controller connects, only local development reads through Linux. */
 const IDLE_SOURCE: SourceId = import.meta.env.DEV ? "linux" : "gamepad";
 
-const notWired = () => {
-  throw new Error("The browser controller source is not wired yet.");
-};
-
 export const useConnectionActions = (): ConnectionActions => {
-  const connection = useControllerStore((state) => state.connection);
-  const hydrated = useHydrated();
+  const { canUseWebHid, connectHid, mode, simulate, source, stopSimulating } =
+    useControllerSource();
   return {
-    canUseWebHid: hydrated && "hid" in navigator,
-    connectHid: () => Promise.reject(new Error("WebHID is not wired yet.")),
-    simulate: notWired,
-    source:
-      connection.status === "connected" ? connection.info.source : IDLE_SOURCE,
-    stopSimulating: null,
+    canUseWebHid,
+    connectHid,
+    simulate,
+    source: source ?? IDLE_SOURCE,
+    stopSimulating: mode === "auto" ? null : stopSimulating,
   };
 };
 

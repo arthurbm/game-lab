@@ -52,5 +52,6 @@
   "shell_not_found_back": "Ir para a bancada",
   "shell_error_title": "Esta página não abriu",
   "shell_error_how": "Tente de novo. Se continuar falhando, foi isto que a página informou:",
-  "shell_error_retry": "Tentar de novo"
+  "shell_error_retry": "Tentar de novo",
+  "shell_status_simulated": "Sem controle real"
 }

@@ -1,0 +1,209 @@
+import { simulate } from "@lab/controller/browser-manager";
+import { SIMULATED_FAULTS } from "@lab/controller/sources/faults";
+import type { SimulatedFault } from "@lab/controller/sources/faults";
+import { buttonVariants } from "@lab/ui/components/button";
+import { Stamp, ToneMark } from "@lab/ui/components/manual/stamp";
+import { Link } from "@tanstack/react-router";
+import { cn } from "cn";
+import { useEffect, useState } from "react";
+
+import type { Report } from "@/diagnosis/contract";
+import { describeReport } from "@/diagnosis/describe";
+import { overallVerdict, readableSteps } from "@/diagnosis/steps";
+import { VERDICT_TONES, stepKey, stepName, stepVerdict } from "@/lib/parts";
+import { m } from "@/paraglide/messages.js";
+
+import { LandingSection } from "./landing-section";
+import { runSimulatedTest } from "./simulated-test";
+
+const FAULTS: Record<SimulatedFault, () => string> = {
+  "bouncing-button": m.landing_fault_bouncing_button,
+  "dead-ps-button": m.landing_fault_dead_ps_button,
+  none: m.landing_fault_none,
+  "stick-drift": m.landing_fault_stick_drift,
+  "sticky-trigger": m.landing_fault_sticky_trigger,
+};
+
+/** One input gets its mark at a time, fast enough not to be waited for. */
+const MARK_MS = 55;
+
+const prefersStill = () =>
+  window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/** How many inputs already have their mark. */
+const useMarks = (report: Report | null, total: number) => {
+  const [marks, setMarks] = useState({ count: 0, report });
+  // A new report starts from a blank sheet, in the same render.
+  const count = marks.report === report ? marks.count : 0;
+  useEffect(() => {
+    if (!report) {
+      return;
+    }
+    // By the clock, so a slow device skips marks instead of falling behind.
+    const start = performance.now() - (prefersStill() ? total * MARK_MS : 0);
+    const timer = setInterval(() => {
+      const elapsed = performance.now() - start;
+      const marked = Math.min(total, Math.floor(elapsed / MARK_MS));
+      setMarks({ count: marked, report });
+      if (marked >= total) {
+        clearInterval(timer);
+      }
+    }, MARK_MS);
+    return () => clearInterval(timer);
+  }, [report, total]);
+  return count;
+};
+
+const Findings = ({
+  report,
+  fault,
+}: {
+  report: Report;
+  fault: SimulatedFault;
+}) => {
+  const { causes, findings, headline } = describeReport(report);
+  const { label, tone } = overallVerdict(report);
+  return (
+    <div className="flex flex-col items-start gap-5 border-t-2 border-rule p-4 sm:p-6">
+      <Stamp hit size="lg" tone={tone} className="m-1">
+        {label}
+      </Stamp>
+      <p className="type-plate text-xl text-balance sm:text-2xl">{headline}</p>
+      <ul className="flex flex-col gap-2 text-base">
+        {findings.map(({ severity, text }) => (
+          <li key={text} className="flex gap-2">
+            <ToneMark
+              tone={severity === "info" ? "untested" : severity}
+              className="mt-1"
+            />
+            {text}
+          </li>
+        ))}
+      </ul>
+      {causes.length > 0 ? (
+        <div>
+          <h3 className="type-plate text-base">{m.landing_fault_cause()}</h3>
+          <p className="mt-1 max-w-prose text-base">{causes[0]}</p>
+        </div>
+      ) : null}
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+        <Link
+          to="/test"
+          onClick={() => simulate(fault)}
+          className={cn(buttonVariants({ size: "lg", variant: "outline" }))}
+        >
+          {m.landing_fault_step()}
+        </Link>
+        {fault === "none" ? null : (
+          <p className="text-base">{m.landing_fault_try()}</p>
+        )}
+      </div>
+    </div>
+  );
+};
+
+/** The visitor picks a fault and the real engine finds it. */
+export const FaultSection = ({
+  ref,
+  onDiagnosed,
+  onPick,
+  className,
+}: {
+  ref?: React.Ref<HTMLElement>;
+  /** The finished report, or null while it is being written. */
+  onDiagnosed: (report: Report | null) => void;
+  onPick: (fault: SimulatedFault) => void;
+  className?: string;
+}) => {
+  const [picked, setPicked] = useState<{
+    fault: SimulatedFault;
+    report: Report;
+  } | null>(null);
+  const report = picked?.report ?? null;
+  const steps = report ? readableSteps(report.controller) : [];
+  const marks = useMarks(report, steps.length);
+  const finished = report !== null && marks >= steps.length;
+
+  useEffect(() => {
+    onDiagnosed(finished ? report : null);
+  }, [finished, onDiagnosed, report]);
+
+  const pick = (fault: SimulatedFault) => {
+    setPicked({ fault, report: runSimulatedTest(fault) });
+    onPick(fault);
+  };
+
+  return (
+    <LandingSection
+      ref={ref}
+      id="fault"
+      figure="3"
+      caption={m.landing_fault_sheet()}
+      title={m.landing_fault_title()}
+      className={className}
+    >
+      <p className="max-w-prose text-lg leading-relaxed">
+        {m.landing_fault_text()}
+      </p>
+      <fieldset className="flex flex-wrap gap-2">
+        <legend className="mb-2 text-sm font-semibold">
+          {m.landing_fault_pick()}
+        </legend>
+        {SIMULATED_FAULTS.map((fault) => (
+          <label
+            key={fault}
+            className="flex min-h-11 cursor-pointer items-center border-2 border-rule bg-card px-3 text-base font-semibold hover:bg-accent has-checked:bg-primary has-checked:text-primary-foreground has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring"
+          >
+            <input
+              type="radio"
+              name="fault"
+              value={fault}
+              checked={picked?.fault === fault}
+              onChange={() => pick(fault)}
+              className="sr-only"
+            />
+            {FAULTS[fault]()}
+          </label>
+        ))}
+      </fieldset>
+      <div className="border-2 border-rule bg-card">
+        {report ? (
+          <ol className="grid grid-cols-2 gap-x-4 p-4 text-sm sm:grid-cols-3 sm:p-6">
+            {steps.map((step, index) => {
+              const verdict = stepVerdict(step, report.results);
+              return (
+                <li
+                  key={stepKey(step)}
+                  className="flex min-h-8 items-center gap-2 border-b border-border"
+                >
+                  <span className="flex size-4 shrink-0">
+                    {index < marks ? (
+                      <ToneMark tone={VERDICT_TONES[verdict]} />
+                    ) : null}
+                  </span>
+                  <span
+                    className={cn(
+                      "min-w-0 truncate",
+                      index < marks && verdict !== "approved" && "font-bold"
+                    )}
+                  >
+                    {stepName(step)}
+                  </span>
+                </li>
+              );
+            })}
+          </ol>
+        ) : (
+          <p className="flex min-h-40 items-center justify-center paper-grid p-6 text-center text-base">
+            {m.landing_fault_empty()}
+          </p>
+        )}
+        <div aria-live="polite">
+          {finished && picked ? (
+            <Findings report={picked.report} fault={picked.fault} />
+          ) : null}
+        </div>
+      </div>
+    </LandingSection>
+  );
+};

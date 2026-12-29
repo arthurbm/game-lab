@@ -21,9 +21,9 @@ import { ConnectionNotice } from "@/components/connection-notice";
 import { ControllerTitleBlock } from "@/components/controller-title-block";
 import { SourceNote } from "@/components/source-note";
 import { useLastController } from "@/hooks/use-last-controller";
-import { hasModel } from "@/lib/has-model";
 import { pageHead } from "@/lib/page-head";
 import { m } from "@/paraglide/messages.js";
+import { hasModel } from "@/scene/models";
 import { useUiStore } from "@/stores/ui";
 
 /** On demand: the module loads Three.js, which does not go to the server. */
