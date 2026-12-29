@@ -9,6 +9,7 @@
     "pathPattern": [
       "./messages/{locale}/shell.json",
       "./messages/{locale}/bench.json",
+      "./messages/{locale}/scene.json",
       "./messages/{locale}/diagnosis.json",
       "./messages/{locale}/reports.json",
       "./messages/{locale}/landing.json",

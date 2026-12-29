@@ -3,17 +3,20 @@ import type { Object3D, PerspectiveCamera } from "three";
 
 import type { Anchors, PartId } from "./contract";
 
-/** Lado do mapa octaédrico gravado por scripts/build-model.ts. */
+/** Side of the octahedral map baked by scripts/build-model.ts. */
 const OCTA = 24;
 
 export interface BakedAnchor {
   position: [number, number, number];
   normal: [number, number, number];
-  /** Um bit por direção: 1 quando nada cobre a peça vista dali. */
+  /** One bit per direction: 1 when nothing covers the part seen from there. */
   visibility: string;
 }
 
 export class AnchorProbe {
+  readonly part: PartId;
+  private readonly node: Object3D;
+  private readonly model: Object3D;
   private readonly position: Vector3;
   private readonly normal: Vector3;
   private readonly bits: Uint8Array;
@@ -24,14 +27,20 @@ export class AnchorProbe {
   private wasVisible = false;
 
   constructor(
-    readonly part: PartId,
-    private readonly node: Object3D,
-    private readonly model: Object3D,
+    part: PartId,
+    node: Object3D,
+    model: Object3D,
     baked: BakedAnchor
   ) {
+    this.part = part;
+    this.node = node;
+    this.model = model;
     this.position = new Vector3(...baked.position);
     this.normal = new Vector3(...baked.normal);
-    this.bits = Uint8Array.from(atob(baked.visibility), (c) => c.charCodeAt(0));
+    this.bits = Uint8Array.from(
+      atob(baked.visibility),
+      (c) => c.codePointAt(0) ?? 0
+    );
   }
 
   project(
@@ -54,7 +63,7 @@ export class AnchorProbe {
     world.project(camera);
     const x = (world.x * 0.5 + 0.5) * width;
     const y = (0.5 - world.y * 0.5) * height;
-    // Margem diferente para entrar e sair, senão a linha pisca no limite.
+    // Different thresholds to enter and leave, or the line flickers at the limit.
     const slack = this.wasVisible ? 0.12 : 0;
     const visible =
       facing > 0.12 - slack / 2 &&
@@ -64,13 +73,17 @@ export class AnchorProbe {
       x <= width &&
       y <= height;
     this.wasVisible = visible;
-    const slot = (into[this.part] ??= { x, y, visible });
+    const slot = into[this.part];
+    if (!slot) {
+      into[this.part] = { visible, x, y };
+      return;
+    }
     slot.x = x;
     slot.y = y;
     slot.visible = visible;
   }
 
-  /** Média dos quatro texels vizinhos do mapa, de 0 a 1. */
+  /** Average of the map's four neighbouring texels, from 0 to 1. */
   private openness(d: Vector3) {
     const sum = Math.abs(d.x) + Math.abs(d.y) + Math.abs(d.z);
     let u = d.x / sum;
@@ -96,6 +109,7 @@ export class AnchorProbe {
     const cx = Math.min(OCTA - 1, Math.max(0, x));
     const cy = Math.min(OCTA - 1, Math.max(0, y));
     const i = cy * OCTA + cx;
+    // oxlint-disable-next-line no-bitwise -- this is a bit mask
     return (this.bits[i >> 3] >> (i & 7)) & 1;
   }
 }

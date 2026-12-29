@@ -58,15 +58,15 @@ interface Paint {
 export interface ModelState {
   palette: InkPalette;
   target: PartId | null;
-  /** 0 a 1: intensidade do pulso da peça pedida neste instante. */
+  /** 0 to 1: how strong the requested part's pulse is right now. */
   pulse: number;
   verdicts: Partial<Record<PartId, Verdict>>;
   explode: number;
-  /** 0 a 1: luz do controle acesa. */
+  /** 0 to 1: the controller's light is on. */
   power: number;
 }
 
-/** O GLB guarda inteiros quantizados; o shader quer medidas no pivô da peça. */
+/** The GLB holds quantized integers; the shader wants sizes from the part's pivot. */
 const bakeTransform = (mesh: Mesh) => {
   mesh.updateMatrix();
   const geometry = mesh.geometry.clone();
@@ -74,7 +74,7 @@ const bakeTransform = (mesh: Mesh) => {
   const positions = new Float32Array(position.count * 3);
   const normals = new Float32Array(position.count * 3);
   const v = new Vector3();
-  for (let i = 0; i < position.count; i++) {
+  for (let i = 0; i < position.count; i += 1) {
     v.fromBufferAttribute(position, i)
       .applyMatrix4(mesh.matrix)
       .toArray(positions, i * 3);
@@ -89,7 +89,7 @@ const bakeTransform = (mesh: Mesh) => {
   return geometry;
 };
 
-/** De onde saem as linhas de montagem: um ponto por peça, quatro na carcaça. */
+/** Where assembly lines start: one point per part, four on the shell. */
 const ASSEMBLY_POINTS: Record<string, [number, number, number][]> = {
   "shell-bottom": [
     [-0.839, -0.44, 0.563],
@@ -106,6 +106,9 @@ const ASSEMBLY_POINTS: Record<string, [number, number, number][]> = {
   ports: [],
   "light-strip": [],
 };
+
+const padX = (v: number) => (v * 2 - 1) * PAD.halfWidth;
+const padZ = (v: number) => PAD.top + v * (PAD.bottom - PAD.top);
 
 export class ControllerModel {
   readonly group = new Group();
@@ -127,7 +130,7 @@ export class ControllerModel {
     for (const [index, [name, spec]] of Object.entries(NODES).entries()) {
       const original = source.getObjectByName(name);
       if (!original) {
-        throw new Error(`O modelo não tem a peça "${name}"`);
+        throw new Error(`The model has no part "${name}"`);
       }
       const node = new Group();
       node.name = name;
@@ -185,13 +188,13 @@ export class ControllerModel {
       }
     }
 
-    // De frente, a luz que se vê é a fresta do touchpad, não a barra de trás.
+    // From the front, the visible light is the touchpad's strip, not the back bar.
     const strip = this.pieces.find((p) => p.node.name === "light-strip");
     const surface = source.getObjectByName("touchpad")?.userData.anchors[
       "touch-surface"
     ] as BakedAnchor;
     if (!strip) {
-      throw new Error("O modelo não tem a fresta de luz");
+      throw new Error("The model has no light strip");
     }
     this.stripProbe = new AnchorProbe("lightbar", strip.node, this.group, {
       ...surface,
@@ -204,7 +207,7 @@ export class ControllerModel {
     this.group.add(this.lines);
   }
 
-  /** Aplica entrada, vereditos e alvo às peças. */
+  /** Applies input, verdicts and target to the parts. */
   update(state: ModelState) {
     const { palette, explode } = state;
     for (const [key, color] of [
@@ -286,7 +289,7 @@ export class ControllerModel {
       }
       if (id in this.input.buttons) {
         const { glow } = this.input.buttons[id as ButtonId];
-        // No gatilho a régua já mostra o curso; o clique digital só reforça.
+        // The trigger's gauge already shows its travel; the digital click only adds to it.
         const analog = id === "l2" || id === "r2";
         paint.tint.layer(palette.active, glow * (analog ? 0.4 : 0.95));
         paint.glow = Math.max(paint.glow * (1 - glow), glow);
@@ -331,26 +334,28 @@ export class ControllerModel {
     const heads = material.uniforms.uFingers.value as {
       set: (x: number, y: number, z: number, w: number) => void;
     }[];
-    const x = (v: number) => (v * 2 - 1) * PAD.halfWidth;
-    const z = (v: number) => PAD.top + v * (PAD.bottom - PAD.top);
-    this.input.fingers.forEach((finger, f) => {
+    for (const [f, finger] of this.input.fingers.entries()) {
       const head = finger.trail.at(0);
       heads[f].set(
-        x(head?.x ?? 0),
-        z(head?.y ?? 0),
+        padX(head?.x ?? 0),
+        padZ(head?.y ?? 0),
         head ? finger.strength : 0,
         0
       );
-      for (let i = 0; i < TRAIL_LENGTH; i++) {
+      for (let i = 0; i < TRAIL_LENGTH; i += 1) {
         const point = finger.trail.at(i);
         const slot = trail[f * TRAIL_LENGTH + i];
         if (i < finger.trail.length && point) {
-          slot.set(x(point.x), z(point.y), Math.max(0.001, 1 - point.age));
+          slot.set(
+            padX(point.x),
+            padZ(point.y),
+            Math.max(0.001, 1 - point.age)
+          );
         } else {
           slot.set(0, 0, 0);
         }
       }
-    });
+    }
   }
 
   projectAnchors(
@@ -367,12 +372,17 @@ export class ControllerModel {
     }
   }
 
-  /** Tudo que muda o desenho, para pular quadros idênticos. */
+  /** Everything that changes the drawing, to skip identical frames. */
   signature(into: number[]) {
     for (const { node, tint, innerTint, materials } of this.pieces) {
-      into.push(...node.position.toArray(), node.quaternion.x);
-      into.push(node.quaternion.z, node.quaternion.w);
-      into.push(...tint.value.toArray(), ...innerTint.value.toArray());
+      into.push(
+        ...node.position.toArray(),
+        node.quaternion.x,
+        node.quaternion.z,
+        node.quaternion.w,
+        ...tint.value.toArray(),
+        ...innerTint.value.toArray()
+      );
       if (materials.length > 0) {
         const { uGlow, uInnerGlow } = materials[0].uniforms;
         into.push(uGlow.value, uInnerGlow.value);

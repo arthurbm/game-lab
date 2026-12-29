@@ -3,24 +3,24 @@ import { MathUtils, Quaternion, Vector3 } from "three";
 
 const WORLD_UP = new Vector3(0, 1, 0);
 
-/** Constantes de tempo, em segundos. */
+/** Time constants, in seconds. */
 const GRAVITY_PULL = 0.6;
 const YAW_RETURN = 4;
 const BIAS_LEARNING = 1.5;
-/** Parado de verdade: gira menos que isto (graus/s) e sente só a gravidade. */
+/** Truly still: turns less than this (degrees/s) and feels only gravity. */
 const STILL_RATE = 4;
 const STILL_ACCEL = 0.04;
 
 /**
- * Filtro complementar. O giroscópio dá a resposta rápida, a gravidade corrige
- * a inclinação e o giro horizontal, que nenhum sensor ancora, volta devagar
- * para a frente em vez de derivar.
+ * Complementary filter. The gyroscope gives the fast response, gravity corrects
+ * the tilt, and the horizontal turn, which no sensor anchors, slowly returns to
+ * the front instead of drifting.
  *
- * Eixos do DualShock 4 no evdev, iguais aos do modelo: x para a direita, y
- * para cima, z na direção de quem joga; repouso na mesa lê (0, 1, 0) g.
+ * DualShock 4 axes in evdev, the same as the model's: x to the right, y up, z
+ * towards the player; at rest on a table it reads (0, 1, 0) g.
  */
 export class MotionFusion {
-  /** Do corpo do controle para o mundo. */
+  /** From the controller's body to the world. */
   private readonly attitude = new Quaternion();
   private readonly neutral = new Quaternion();
   private readonly bias = new Vector3();
@@ -41,7 +41,7 @@ export class MotionFusion {
     const magnitude = Math.hypot(accel.x, accel.y, accel.z);
     const hasGravity = magnitude > 0.5 && magnitude < 1.5;
 
-    // Primeiro quadro, relógio reiniciado ou pausa longa: parte da gravidade.
+    // First frame, restarted clock or long pause: start from gravity.
     if (elapsed <= 0 || elapsed > 0.5) {
       if (hasGravity) {
         this.up.set(accel.x, accel.y, accel.z).normalize();
@@ -67,7 +67,7 @@ export class MotionFusion {
     }
 
     if (hasGravity) {
-      // Sacudir o controle soma aceleração à gravidade: aí ela vale menos.
+      // Shaking the controller adds acceleration to gravity: trust it less.
       const trust = Math.max(0, 1 - Math.abs(magnitude - 1) * 4);
       const amount = 1 - Math.exp((-elapsed * trust) / GRAVITY_PULL);
       this.up
@@ -81,13 +81,13 @@ export class MotionFusion {
     this.attitude.normalize();
   }
 
-  /** A pose de agora passa a ser a posição de descanso do desenho. */
+  /** The current pose becomes the drawing's rest position. */
   recentre() {
     this.removeYaw(1);
     this.neutral.copy(this.attitude);
   }
 
-  /** Rotação em relação à posição de descanso, nos eixos do controle. */
+  /** Rotation from the rest position, in the controller's axes. */
   read(into: Quaternion) {
     return into.copy(this.neutral).invert().multiply(this.attitude);
   }
@@ -95,7 +95,7 @@ export class MotionFusion {
   private removeYaw(amount: number) {
     this.right.set(1, 0, 0).applyQuaternion(this.attitude);
     const level = Math.hypot(this.right.x, this.right.z);
-    // De lado, a frente do controle deixa de ter direção horizontal.
+    // On its side, the controller's front no longer has a horizontal direction.
     if (level < 0.2) {
       return;
     }
@@ -105,7 +105,7 @@ export class MotionFusion {
   }
 }
 
-/** Uma fusão para a página inteira: só existe um controle. */
+/** One fusion for the whole page: there is only one controller. */
 export const motionFusion = new MotionFusion();
 
 export const recentreMotion = () => {

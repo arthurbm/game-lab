@@ -13,7 +13,7 @@ export const PART_IDS: PartId[] = [
 
 type Triple = [number, number, number];
 
-/** Como a tinta se distribui na peça. Os números espelham os do shader. */
+/** How ink spreads over the part. The numbers mirror the shader's. */
 export const KIND = {
   plain: 0,
   shell: 1,
@@ -25,12 +25,12 @@ export const KIND = {
 
 export interface NodeSpec {
   kind: number;
-  /** Peça principal da malha e, quando há, a peça da região interna. */
+  /** The mesh's main part and, when there is one, its inner region's part. */
   part?: PartId;
   inner?: PartId;
-  /** Deslocamento na vista explodida. */
+  /** Offset in the exploded view. */
   explode: Triple;
-  /** Quanto a peça se move quando o botão está fundo. */
+  /** How far the part moves when the button is fully down. */
   press?: Triple;
 }
 
@@ -49,7 +49,7 @@ const stick = (side: StickId): NodeSpec => ({
   press: [0, -0.024, 0],
 });
 
-/** Um item por nó do GLB (ver scripts/build-model.ts). */
+/** One entry per GLB node (see scripts/build-model.ts). */
 export const NODES: Record<string, NodeSpec> = {
   "shell-top": { kind: KIND.shell, explode: [0, 0, 0] },
   "shell-bottom": { kind: KIND.shell, explode: [0, -0.62, 0] },
@@ -86,9 +86,9 @@ export const NODES: Record<string, NodeSpec> = {
   lightbar: { kind: KIND.light, part: "lightbar", explode: [0, -0.34, -0.4] },
 };
 
-/** Curso do modelo original (info.txt), em radianos. */
+/** Travel from the original model (info.txt), in radians. */
 export const TRIGGER_TRAVEL = 0.575959;
 export const STICK_TRAVEL = 0.436332;
 
-/** Área plana do touchpad no espaço do modelo. */
+/** The touchpad's flat area, in model space. */
 export const PAD = { halfWidth: 0.33, top: -0.432, bottom: -0.1 };

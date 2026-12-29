@@ -1,12 +1,12 @@
 /**
- * Transforma os OBJ do DualShock 4 (albertolicea00 / larf, CC BY 4.0) em um
- * único GLB, com um nó por peça.
+ * Turns the DualShock 4 OBJ files (albertolicea00 / larf, CC BY 4.0) into a
+ * single GLB, with one node per part.
  *
- *   bun scripts/build-model.ts <pasta com os .obj> [saída.glb]
+ *   bun scripts/build-model.ts <folder with the .obj files> [output.glb]
  *
- * As texturas originais não são usadas: elas traziam marcas registradas e
- * resolução baixa de perto. No lugar delas, os símbolos e marcações são
- * desenhados aqui em um atlas próprio e projetados sobre a malha.
+ * The original textures are not used: they carried trademarks and were blurry
+ * up close. Instead, the symbols and markings are drawn here in an atlas of
+ * our own and projected onto the mesh.
  */
 import { Document, NodeIO } from "@gltf-transform/core";
 import type { Material, Node } from "@gltf-transform/core";
@@ -31,11 +31,13 @@ interface Surface {
 
 const [source, output = "public/models/dualshock4.glb"] = process.argv.slice(2);
 if (!source) {
-  console.error("Uso: bun scripts/build-model.ts <pasta com os .obj> [saída]");
+  console.error(
+    "Usage: bun scripts/build-model.ts <folder with the .obj files> [output]"
+  );
   process.exit(1);
 }
 
-// --- Vetores ---------------------------------------------------------------
+// --- Vectors ---------------------------------------------------------------
 
 const add = (a: V3, b: V3): V3 => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
 const sub = (a: V3, b: V3): V3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
@@ -52,9 +54,9 @@ const normalize = (a: V3): V3 => {
 };
 const lerp3 = (a: V3, b: V3, t: number): V3 => add(a, scale(sub(b, a), t));
 
-// --- Leitura e normais ------------------------------------------------------
+// --- Reading and normals ------------------------------------------------------
 
-/** Lê só posições e faces, soldando os vértices duplicados pelas costuras. */
+/** Reads only positions and faces, welding the vertices duplicated by seams. */
 const readObj = async (name: string): Promise<Mesh> => {
   const text = await Bun.file(`${source}/${name}.obj`).text();
   const positions: V3[] = [];
@@ -62,11 +64,11 @@ const readObj = async (name: string): Promise<Mesh> => {
   const remap: number[] = [];
   const seen = new Map<string, number>();
   for (const line of text.split("\n")) {
-    const fields = line.trim().split(/\s+/);
+    const fields = line.trim().split(/\s+/u);
     if (fields[0] === "v") {
       const p = fields.slice(1, 4).map(Number) as V3;
       if (!p.every(Number.isFinite)) {
-        throw new Error(`${name}: vértice ruim`);
+        throw new Error(`${name}: bad vertex`);
       }
       const key = p.map((c) => Math.round(c * 1e5)).join(",");
       let index = seen.get(key);
@@ -76,8 +78,10 @@ const readObj = async (name: string): Promise<Mesh> => {
       }
       remap.push(index);
     } else if (fields[0] === "f") {
-      const f = fields.slice(1).map((s) => remap[Number.parseInt(s, 10) - 1]);
-      for (let i = 2; i < f.length; i++) {
+      const f = fields
+        .slice(1)
+        .map((s) => remap[Number(s.split("/", 1)[0]) - 1]);
+      for (let i = 2; i < f.length; i += 1) {
         const tri: Tri = [f[0], f[i - 1], f[i]];
         if (new Set(tri).size === 3) {
           triangles.push(tri);
@@ -89,8 +93,8 @@ const readObj = async (name: string): Promise<Mesh> => {
 };
 
 /**
- * Normais suaves, ponderadas pelo ângulo, quebradas onde a dobra passa de
- * `crease` graus. Vértices só se dividem onde há quebra.
+ * Smooth normals, weighted by angle, broken where the fold exceeds `crease`
+ * degrees. Vertices split only where there is a break.
  */
 const shade = ({ positions, triangles }: Mesh, crease: number): Surface => {
   const limit = Math.cos((crease * Math.PI) / 180);
@@ -100,18 +104,18 @@ const shade = ({ positions, triangles }: Mesh, crease: number): Surface => {
     )
   );
   const around: { face: number; angle: number }[][] = positions.map(() => []);
-  triangles.forEach((tri, face) => {
-    for (let k = 0; k < 3; k++) {
+  for (const [face, tri] of triangles.entries()) {
+    for (let k = 0; k < 3; k += 1) {
       const p = positions[tri[k]];
       const u = normalize(sub(positions[tri[(k + 1) % 3]], p));
       const v = normalize(sub(positions[tri[(k + 2) % 3]], p));
       const angle = Math.acos(Math.min(1, Math.max(-1, dot(u, v))));
       around[tri[k]].push({ face, angle });
     }
-  });
+  }
   const surface: Surface = { positions: [], normals: [], indices: [] };
   const seen = new Map<string, number>();
-  triangles.forEach((tri, face) => {
+  for (const [face, tri] of triangles.entries()) {
     for (const vertex of tri) {
       let sum: V3 = [0, 0, 0];
       for (const other of around[vertex]) {
@@ -130,11 +134,11 @@ const shade = ({ positions, triangles }: Mesh, crease: number): Surface => {
       }
       surface.indices.push(index);
     }
-  });
+  }
   return surface;
 };
 
-// --- Raios ------------------------------------------------------------------
+// --- Rays ------------------------------------------------------------------
 
 interface Hit {
   distance: number;
@@ -146,7 +150,7 @@ const CHUNK = 48 * 9;
 
 class RayMesh {
   private readonly data: Float64Array;
-  /** Esfera envolvente de cada bloco de triângulos: x, y, z, raio². */
+  /** Bounding sphere of each block of triangles: x, y, z, radius². */
   private readonly bounds: [number, number, number, number][] = [];
 
   constructor(meshes: Mesh[]) {
@@ -171,10 +175,11 @@ class RayMesh {
           add(a, [flat[i + 6], flat[i + 7], flat[i + 8]])
         );
       }
-      const center = scale(
-        corners.reduce((sum, c) => add(sum, c)),
-        1 / corners.length
-      );
+      let sum: V3 = [0, 0, 0];
+      for (const corner of corners) {
+        sum = add(sum, corner);
+      }
+      const center = scale(sum, 1 / corners.length);
       const radius = Math.max(
         ...corners.map((c) => Math.hypot(...sub(c, center)))
       );
@@ -254,11 +259,11 @@ class RayMesh {
   }
 }
 
-// --- Atlas de marcações -------------------------------------------------------
+// --- Atlas of markings -------------------------------------------------------
 
 const ATLAS = { width: 2048, height: 1024 };
 
-/** Letras de traço único, em grade 4 x 6, no estilo de letreiro técnico. */
+/** Single-stroke letters on a 4 x 6 grid, in technical lettering style. */
 const LETTERS: Record<string, string> = {
   A: "M0 6L2 0L4 6M.8 4H3.2",
   E: "M4 0H0V6H4M0 3H3.2",
@@ -296,7 +301,7 @@ const lettering = (
 };
 
 interface Art {
-  /** x, y, largura e altura no atlas, em pixels. */
+  /** x, y, width and height in the atlas, in pixels. */
   box: [number, number, number, number];
   svg: string;
 }
@@ -371,7 +376,7 @@ const ART = {
 
 type ArtName = keyof typeof ART;
 
-const renderAtlas = async () => {
+const renderAtlas = () => {
   const body = Object.values(ART)
     .map(
       ({ box: [x, y], svg }: Art) =>
@@ -385,36 +390,68 @@ const renderAtlas = async () => {
     .toBuffer();
 };
 
-// --- Projeção de marcações sobre a malha ----------------------------------------
+// --- Projecting markings onto the mesh ----------------------------------------
 
 interface Decal {
   art: ArtName;
   center: V3;
-  /** Para onde a face aponta. */
+  /** Where the face points. */
   facing: V3;
-  /** Para onde fica o topo do desenho. */
+  /** Where the top of the drawing is. */
   up: V3;
   size: [number, number];
 }
 
-/** Recorta a superfície dentro da caixa do desenho e lhe dá coordenadas UV. */
+interface Corner {
+  p: V3;
+  n: V3;
+  u: number;
+  v: number;
+}
+
+const at = (list: number[], i: number): V3 => [
+  list[i * 3],
+  list[i * 3 + 1],
+  list[i * 3 + 2],
+];
+
+/** The planes that bound the drawing's box: positive is inside. */
+const BOX_PLANES: ((c: Corner) => number)[] = [
+  (c) => c.u,
+  (c) => 1 - c.u,
+  (c) => c.v,
+  (c) => 1 - c.v,
+];
+
+const clip = (polygon: Corner[], inside: (c: Corner) => number) => {
+  const next: Corner[] = [];
+  for (const [i, a] of polygon.entries()) {
+    const b = polygon[(i + 1) % polygon.length];
+    const da = inside(a);
+    const db = inside(b);
+    if (da >= 0) {
+      next.push(a);
+    }
+    if (da >= 0 !== db >= 0) {
+      const s = da / (da - db);
+      next.push({
+        n: normalize(lerp3(a.n, b.n, s)),
+        p: lerp3(a.p, b.p, s),
+        u: a.u + (b.u - a.u) * s,
+        v: a.v + (b.v - a.v) * s,
+      });
+    }
+  }
+  return next;
+};
+
+/** Clips the surface to the drawing's box and gives it UV coordinates. */
 const project = (surface: Surface, decal: Decal, into: Surface) => {
   const facing = normalize(decal.facing);
   const right = normalize(cross(decal.up, facing));
   const up = cross(facing, right);
   const [width, height] = decal.size;
   const [bx, by, bw, bh] = ART[decal.art].box;
-  const at = (list: number[], i: number): V3 => [
-    list[i * 3],
-    list[i * 3 + 1],
-    list[i * 3 + 2],
-  ];
-  interface Corner {
-    p: V3;
-    n: V3;
-    u: number;
-    v: number;
-  }
   const before = into.indices.length;
   for (let t = 0; t < surface.indices.length; t += 3) {
     let polygon: Corner[] = [0, 1, 2].map((k) => {
@@ -435,32 +472,8 @@ const project = (surface: Surface, decal: Decal, into: Surface) => {
     ) {
       continue;
     }
-    const planes: ((c: Corner) => number)[] = [
-      (c) => c.u,
-      (c) => 1 - c.u,
-      (c) => c.v,
-      (c) => 1 - c.v,
-    ];
-    for (const inside of planes) {
-      const next: Corner[] = [];
-      polygon.forEach((a, i) => {
-        const b = polygon[(i + 1) % polygon.length];
-        const da = inside(a);
-        const db = inside(b);
-        if (da >= 0) {
-          next.push(a);
-        }
-        if (da >= 0 !== db >= 0) {
-          const s = da / (da - db);
-          next.push({
-            p: lerp3(a.p, b.p, s),
-            n: normalize(lerp3(a.n, b.n, s)),
-            u: a.u + (b.u - a.u) * s,
-            v: a.v + (b.v - a.v) * s,
-          });
-        }
-      });
-      polygon = next;
+    for (const inside of BOX_PLANES) {
+      polygon = clip(polygon, inside);
     }
     if (polygon.length < 3) {
       continue;
@@ -474,16 +487,16 @@ const project = (surface: Surface, decal: Decal, into: Surface) => {
         Math.min(1, Math.max(0, (by + c.v * bh) / ATLAS.height))
       );
     }
-    for (let i = 2; i < polygon.length; i++) {
+    for (let i = 2; i < polygon.length; i += 1) {
       into.indices.push(base, base + i - 1, base + i);
     }
   }
   if (into.indices.length === before) {
-    throw new Error(`Marcação "${decal.art}" não encontrou superfície`);
+    throw new Error(`Marking "${decal.art}" found no surface`);
   }
 };
 
-// --- Peças --------------------------------------------------------------------
+// --- Parts --------------------------------------------------------------------
 
 const UP: V3 = [0, 1, 0];
 const AWAY: V3 = [0, 0, -1];
@@ -492,10 +505,10 @@ const BACK: V3 = [0, 0.1, -1];
 interface PartSpec {
   file: string;
   pivot?: V3;
-  /** O OBJ já vem com a origem no pivô. */
+  /** The OBJ already comes with its origin at the pivot. */
   local?: boolean;
   crease?: number;
-  /** Onde a linha de chamada toca a peça: ponto e direção de saída. */
+  /** Where the callout line touches the part: point and outgoing direction. */
   anchors?: Record<string, { from: V3; facing: V3 }>;
   decals?: Decal[];
 }
@@ -731,33 +744,48 @@ const PARTS: Record<string, PartSpec> = {
   },
 };
 
-// --- Montagem ------------------------------------------------------------------
+// --- Assembly ------------------------------------------------------------------
 
-const meshes = new Map<string, Mesh>();
-for (const [name, spec] of Object.entries(PARTS)) {
+const readPart = async (spec: PartSpec) => {
   const mesh = await readObj(spec.file);
   if (spec.local && spec.pivot) {
     const { pivot } = spec;
     mesh.positions = mesh.positions.map((p) => add(p, pivot));
   }
-  meshes.set(name, mesh);
-}
+  return mesh;
+};
 
-/** A v2 tem uma fresta de luz no alto do touchpad, que o modelo não traz. */
+const meshes = new Map(
+  await Promise.all(
+    Object.entries(PARTS).map(
+      async ([name, spec]) => [name, await readPart(spec)] as const
+    )
+  )
+);
+
+const meshOf = (name: string) => {
+  const mesh = meshes.get(name);
+  if (!mesh) {
+    throw new Error(`No mesh for "${name}"`);
+  }
+  return mesh;
+};
+
+/** The v2 has a light strip at the top of the touchpad, missing in the model. */
 const buildLightStrip = (): Mesh => {
-  const pad = new RayMesh([meshes.get("touchpad")!]);
+  const pad = new RayMesh([meshOf("touchpad")]);
   const columns = 48;
   const rows = [-0.4205, -0.4125, -0.4045];
   const half = 0.262;
   const mesh: Mesh = { positions: [], triangles: [] };
   for (const [row, z] of rows.entries()) {
-    for (let i = 0; i <= columns; i++) {
-      // Pontas arredondadas: as linhas de fora são um pouco mais curtas.
+    for (let i = 0; i <= columns; i += 1) {
+      // Rounded ends: the outer rows are slightly shorter.
       const reach = row === 1 ? half : half - 0.006;
       const x = -reach + (2 * reach * i) / columns;
       const hit = pad.cast([x, 1, z], [0, -1, 0]);
       if (!hit) {
-        throw new Error("A fresta de luz saiu do touchpad");
+        throw new Error("The light strip left the touchpad");
       }
       mesh.positions.push([x, hit.point[1] + 0.0025, z]);
       if (row > 0 && i > 0) {
@@ -770,7 +798,7 @@ const buildLightStrip = (): Mesh => {
   return mesh;
 };
 
-/** Direção de um texel do mapa octaédrico, igual ao decodificador da cena. */
+/** Direction of a texel in the octahedral map, matching the scene's decoder. */
 const OCTA = 24;
 const octaDirection = (x: number, y: number): V3 => {
   let u = ((x + 0.5) / OCTA) * 2 - 1;
@@ -787,18 +815,19 @@ const octaDirection = (x: number, y: number): V3 => {
 const everything = new RayMesh([...meshes.values()]);
 
 /**
- * De quais direções a âncora é vista sem outra peça na frente. Calculado
- * aqui para a cena não precisar lançar raios a cada quadro.
+ * From which directions the anchor is seen with no other part in front.
+ * Computed here so the scene does not have to cast rays every frame.
  */
 const bakeVisibility = (point: V3, normal: V3) => {
   const bits = new Uint8Array((OCTA * OCTA) / 8);
   const origin = add(point, scale(normal, 0.012));
-  for (let i = 0; i < OCTA * OCTA; i++) {
+  for (let i = 0; i < OCTA * OCTA; i += 1) {
     const direction = octaDirection(i % OCTA, Math.floor(i / OCTA));
     if (dot(direction, normal) < 0.02) {
       continue;
     }
     if (!everything.cast(origin, direction, true)) {
+      // oxlint-disable-next-line no-bitwise -- this is a bit mask
       bits[i >> 3] |= 1 << (i & 7);
     }
   }
@@ -843,7 +872,7 @@ const addMesh = (
   material: Material
 ) => {
   const positions = new Float32Array(surface.positions);
-  for (let i = 0; i < positions.length; i++) {
+  for (let i = 0; i < positions.length; i += 1) {
     positions[i] -= pivot[i % 3];
   }
   const primitive = document
@@ -886,8 +915,8 @@ const addMesh = (
         .setBuffer(buffer)
     );
   }
-  // A malha fica em um nó filho: a quantização mexe na transformação dele e o
-  // pivô da peça continua intacto.
+  // The mesh sits in a child node: quantization changes that node's transform
+  // and the part's pivot stays intact.
   parent.addChild(
     document
       .createNode(name)
@@ -897,7 +926,7 @@ const addMesh = (
 
 let triangleCount = 0;
 for (const [name, spec] of Object.entries(PARTS)) {
-  const mesh = meshes.get(name)!;
+  const mesh = meshOf(name);
   const pivot = spec.pivot ?? [0, 0, 0];
   const surface = shade(mesh, spec.crease ?? 38);
   triangleCount += surface.indices.length / 3;
@@ -915,7 +944,7 @@ for (const [name, spec] of Object.entries(PARTS)) {
     const marks: Surface = { positions: [], normals: [], uvs: [], indices: [] };
     const own = new RayMesh([mesh]);
     for (const decal of spec.decals) {
-      // Recentra na superfície, para a caixa de projeção ficar rasa.
+      // Recentre on the surface, to keep the projection box shallow.
       const facing = normalize(decal.facing);
       const hit = own.cast(
         add(decal.center, scale(facing, 0.3)),
@@ -933,7 +962,7 @@ for (const [name, spec] of Object.entries(PARTS)) {
       const out = normalize(facing);
       const hit = own.cast(add(from, scale(out, 0.3)), scale(out, -1));
       if (!hit) {
-        throw new Error(`Âncora de "${id}" não encontrou a peça`);
+        throw new Error(`The anchor of "${id}" missed the part`);
       }
       anchors[id] = {
         position: sub(hit.point, pivot).map((c) => +c.toFixed(5)),
@@ -952,7 +981,7 @@ root.addChild(stripNode);
 addMesh(stripNode, "light-strip-mesh", strip, stripPivot, light);
 
 document.getRoot().getAsset().copyright =
-  "albertolicea00 e larf, CC BY 4.0. Modificado; ver ATTRIBUTION.txt";
+  "albertolicea00 and larf, CC BY 4.0. Modified; see ATTRIBUTION.txt";
 await document.transform(
   quantize({
     quantizePosition: 14,
@@ -965,7 +994,7 @@ await document.transform(
 const io = new NodeIO().registerExtensions([KHRMeshQuantization]);
 await io.write(output, document);
 console.log(
-  `${output}: ${(Bun.file(output).size / 1024).toFixed(0)} KB, ${triangleCount} triângulos, atlas ${(atlas.length / 1024).toFixed(0)} KB`
+  `${output}: ${(Bun.file(output).size / 1024).toFixed(0)} KB, ${triangleCount} triangles, atlas ${(atlas.length / 1024).toFixed(0)} KB`
 );
 console.log(
   root

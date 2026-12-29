@@ -2,47 +2,45 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { RefObject } from "react";
 
 const SETTLE_MS = 1200;
-/** Abertura imperceptível, só para a cena ter o que redesenhar. */
+/** An imperceptible opening, only so the scene has something to redraw. */
 const NUDGE = 0.004;
 
 /**
- * Imagem da cena para a impressão. O WebGL descarta o quadro depois de
- * exibi-lo, então a cópia sai na mesma tarefa em que ele é desenhado: um
- * empurrão em `explode` força um quadro novo, e `onFrame` o copia.
+ * An image of the scene for printing. WebGL discards a frame once it is shown,
+ * so the copy happens in the same task that draws it: a nudge on `explode`
+ * forces a new frame, and `onFrame` copies it.
  */
 export const useCanvasSnapshot = (
   container: RefObject<HTMLElement | null>,
-  /** Muda quando o desenho muda: a imagem antiga deixa de valer. */
+  /** Changes when the drawing changes: the old image is no longer valid. */
   key: string
 ) => {
   const [image, setImage] = useState<{ key: string; url: string } | null>(null);
-  const [explode, setExplode] = useState(0);
+  const [nudge, setNudge] = useState<{ explode: number; key: string | null }>({
+    explode: 0,
+    key: null,
+  });
   const pending = useRef<string | null>(null);
 
   useEffect(() => {
     const timer = setTimeout(() => {
-      setExplode((value) => (value === 0 ? NUDGE : 0));
+      setNudge((now) => ({ explode: now.explode === 0 ? NUDGE : 0, key }));
     }, SETTLE_MS);
     return () => clearTimeout(timer);
   }, [key]);
 
-  // Só o empurrão arma a cópia, e não a montagem: antes dele o modelo pode não
-  // ter carregado, e um quadro sem mudança já foi descartado.
-  const armedBy = useRef(explode);
+  // Only the nudge arms the copy, not mounting: before it the model may not
+  // have loaded, and a frame with no change has already been discarded.
   useEffect(() => {
-    if (armedBy.current === explode) {
-      return;
-    }
-    armedBy.current = explode;
-    pending.current = key;
-  }, [explode, key]);
+    pending.current = nudge.key;
+  }, [nudge]);
 
   const onFrame = useCallback(() => {
     const armed = pending.current;
     if (armed === null) {
       return;
     }
-    // Microtarefa: roda logo depois do desenho, antes de o quadro ser exibido.
+    // Microtask: runs right after the draw, before the frame is shown.
     queueMicrotask(() => {
       const canvas = container.current?.querySelector("canvas");
       if (!canvas || pending.current !== armed) {
@@ -53,5 +51,9 @@ export const useCanvasSnapshot = (
     });
   }, [container]);
 
-  return { url: image?.key === key ? image.url : null, explode, onFrame };
+  return {
+    explode: nudge.explode,
+    onFrame,
+    url: image?.key === key ? image.url : null,
+  };
 };

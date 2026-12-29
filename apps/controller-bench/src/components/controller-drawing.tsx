@@ -3,9 +3,10 @@ import { cn } from "cn";
 import { Suspense, lazy } from "react";
 
 import { useScenePalette } from "@/hooks/use-scene-palette";
+import { m } from "@/paraglide/messages";
 import type { ControllerSceneProps } from "@/scene/contract";
 
-// Só no navegador: a cena traz o Three.js.
+// Browser only: the scene brings Three.js.
 const ControllerScene = lazy(() =>
   import("@/scene/controller-scene").then((module) => ({
     default: module.ControllerScene,
@@ -22,11 +23,11 @@ const ThemedScene = (props: DrawingProps) => (
   />
 );
 
-/** A cena 3D nas cores do tema. Preenche o elemento pai, que deve ser relative. */
+/** The 3D scene in the theme's colours. Fills its parent, which must be relative. */
 export const ControllerDrawing = ({ className, ...props }: DrawingProps) => {
   const loading = (
     <p className="flex size-full items-center justify-center p-6 text-base text-muted-foreground">
-      Preparando o desenho…
+      {m.scene_loading()}
     </p>
   );
   return (

@@ -1,12 +1,14 @@
 import { Component, Suspense, lazy, useSyncExternalStore } from "react";
 import type { ReactNode } from "react";
 
+import { m } from "@/paraglide/messages";
+
 import type { ControllerSceneProps } from "./contract";
 
-/** Faz da pose atual do controle a posição de descanso do desenho. */
+/** Makes the controller's current pose the drawing's rest position. */
 export { recentreMotion } from "./motion-fusion";
 
-// O renderizador só carrega no navegador; no servidor sai apenas a moldura.
+// The renderer loads only in the browser; the server sends just the frame.
 const SceneCanvas = lazy(() => import("./scene-canvas"));
 
 let webgl: boolean | null = null;
@@ -19,13 +21,19 @@ const hasWebGL = () => {
   return webgl;
 };
 
-const subscribe = () => () => {};
+const unsubscribe = () => {
+  // WebGL support never changes, so there is nothing to stop listening to.
+};
+const subscribe = () => unsubscribe;
 
 class DrawingBoundary extends Component<
   { fallback: ReactNode; children: ReactNode },
   { failed: boolean }
 > {
-  state = { failed: false };
+  constructor(props: { fallback: ReactNode; children: ReactNode }) {
+    super(props);
+    this.state = { failed: false };
+  }
 
   static getDerivedStateFromError() {
     return { failed: true };
@@ -46,8 +54,7 @@ export const ControllerScene = ({
     () => "pending"
   );
   const message = (text: string) => (
-    <p
-      role="status"
+    <output
       style={{
         position: "absolute",
         inset: 0,
@@ -60,7 +67,7 @@ export const ControllerScene = ({
       }}
     >
       {text}
-    </p>
+    </output>
   );
 
   return (
@@ -68,24 +75,16 @@ export const ControllerScene = ({
       className={className}
       style={{ position: "relative", overflow: "hidden" }}
     >
-      {support === "missing" &&
-        message(
-          "O desenho 3D precisa de WebGL 2, que está desligado neste navegador. As leituras e o teste funcionam sem ele."
-        )}
+      {support === "missing" && message(m.scene_no_webgl())}
       {support === "ready" && (
-        <DrawingBoundary
-          fallback={message(
-            "Não foi possível carregar o desenho do controle. As leituras e o teste funcionam sem ele."
-          )}
-        >
+        <DrawingBoundary fallback={message(m.scene_failed())}>
           <Suspense fallback={null}>
-            <div
-              role="img"
-              aria-label="Desenho técnico do controle DualShock 4"
-              style={{ position: "absolute", inset: 0 }}
+            <figure
+              aria-label={m.scene_label({ model: "DualShock 4" })}
+              style={{ inset: 0, margin: 0, position: "absolute" }}
             >
               <SceneCanvas {...props} />
-            </div>
+            </figure>
           </Suspense>
         </DrawingBoundary>
       )}

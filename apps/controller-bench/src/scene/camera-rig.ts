@@ -2,17 +2,18 @@ import { MathUtils, Vector3 } from "three";
 import type { PerspectiveCamera } from "three";
 
 import type { PartId } from "./contract";
+import { Spring } from "./spring";
 
 export const FIELD_OF_VIEW = 20;
 
-/** Pose em coordenadas esféricas: dar a volta no controle nunca o atravessa. */
+/** Pose in spherical coordinates: going around the controller never crosses it. */
 interface Pose {
   target: Vector3;
-  /** Ao redor do eixo vertical. 0 é a frente; ±π, os gatilhos. */
+  /** Around the vertical axis. 0 is the front; ±π, the triggers. */
   azimuth: number;
-  /** A partir da vertical. 0 é de cima. */
+  /** From the vertical. 0 is from above. */
   polar: number;
-  /** Meia largura e meia altura que precisam caber no quadro. */
+  /** Half width and half height that must fit in the frame. */
   frame: { width: number; height: number };
 }
 
@@ -79,30 +80,9 @@ const GUIDED: Record<PartId, Pose> = {
 
 const mix = MathUtils.lerp;
 
-/** Mola com amortecimento crítico, estável com qualquer duração de quadro. */
-class Spring {
-  velocity = 0;
-  constructor(public value: number) {}
-
-  step(goal: number, smoothTime: number, dt: number) {
-    const omega = 2 / smoothTime;
-    const x = omega * dt;
-    const decay = 1 / (1 + x + 0.48 * x * x + 0.235 * x * x * x);
-    const change = this.value - goal;
-    const temp = (this.velocity + omega * change) * dt;
-    this.velocity = (this.velocity - omega * temp) * decay;
-    this.value = goal + (change + temp) * decay;
-  }
-
-  jump(goal: number) {
-    this.value = goal;
-    this.velocity = 0;
-  }
-}
-
 /**
- * Única dona da câmera. O arrasto do usuário soma um desvio à pose de repouso
- * e o modo guiado ignora esse desvio, então os dois nunca disputam a câmera.
+ * The camera's only owner. The user's drag adds an offset to the rest pose and
+ * guided mode ignores that offset, so the two never fight over the camera.
  */
 export class CameraRig {
   private readonly orbit = { azimuth: 0, polar: 0, zoom: 1 };
@@ -131,7 +111,7 @@ export class CameraRig {
     this.orbit.zoom = MathUtils.clamp(this.orbit.zoom * factor, 0.45, 1.5);
   }
 
-  /** Volta à pose de repouso pelo caminho mais curto. */
+  /** Back to the rest pose by the shortest way. */
   reset() {
     this.orbit.azimuth = 0;
     this.orbit.polar = 0;

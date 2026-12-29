@@ -21,7 +21,8 @@ import type { PerspectiveCamera, WebGLRenderer } from "three";
 import { LINE_ID } from "./surface-material";
 import type { SharedUniforms } from "./surface-material";
 
-const fullscreen = /* glsl */ `
+/* glsl */
+const fullscreen = `
   out vec2 vUv;
   void main() {
     vUv = uv;
@@ -29,7 +30,8 @@ const fullscreen = /* glsl */ `
   }
 `;
 
-const haloShader = /* glsl */ `
+/* glsl */
+const haloShader = `
   in vec2 vUv;
   out vec4 outColor;
   uniform sampler2D uSource;
@@ -50,17 +52,18 @@ const haloShader = /* glsl */ `
   }
 `;
 
-const inkShader = /* glsl */ `
+/* glsl */
+const inkShader = `
   in vec2 vUv;
   out vec4 outColor;
 
   uniform sampler2D uColor, uData, uDepth, uHalo;
-  uniform vec2 uTexel;     // uma amostra do alvo
-  uniform vec2 uPixel;     // um pixel da tela
-  uniform float uThin;     // alcance do traço fino, em amostras
-  uniform float uBold;     // alcance do contorno externo
+  uniform vec2 uTexel;     // one target sample
+  uniform vec2 uPixel;     // one screen pixel
+  uniform float uThin;     // reach of the thin stroke, in samples
+  uniform float uBold;     // reach of the outer outline
   uniform float uNear, uFar;
-  uniform vec2 uSlope;     // tangente do meio ângulo, por eixo
+  uniform vec2 uSlope;     // tangent of the half angle, per axis
   uniform vec3 uInk;
 
   float viewZ(float depth) {
@@ -76,7 +79,7 @@ const inkShader = /* glsl */ `
     return vec3(xy, sqrt(max(0.0, 1.0 - dot(xy, xy))));
   }
 
-  // x: contorno da silhueta, y: divisa entre peças, z: aresta na mesma peça.
+  // x: silhouette outline, y: border between parts, z: edge within a part.
   vec3 edgesAt(vec2 uv, vec4 data, float depth) {
     bool empty = depth >= 1.0;
     vec3 edges = vec3(0.0);
@@ -86,11 +89,11 @@ const inkShader = /* glsl */ `
       vec2 at = uv + vec2(cos(a), sin(a)) * uTexel * uBold;
       bool otherEmpty = texture(uDepth, at).r >= 1.0;
       if (otherEmpty == empty) continue;
-      // Linha de montagem não é peça: não ganha contorno.
+      // An assembly line is not a part: it gets no outline.
       if (empty && texture(uData, at).z == ${LINE_ID.toFixed(1)}) continue;
       edges.x += 0.4;
     }
-    // Quanto mais perto da borda, mais vizinhos diferem: daí a borda macia.
+    // The closer to the border, the more neighbours differ: hence the soft edge.
     edges.x = min(1.0, edges.x);
     if (empty) return edges;
     if (data.z == ${LINE_ID.toFixed(1)} || data.w > 1.5) return vec3(0.0);
@@ -130,7 +133,7 @@ const inkShader = /* glsl */ `
     }
     total *= 0.25;
 
-    // O brilho é uma aguada de cor: funciona no papel claro e no azul.
+    // The glow is a colour wash: it works on light paper and on blueprint.
     vec4 halo = texture(uHalo, vUv);
     float strength = min(1.0, halo.a * 1.15) * 0.62;
     vec3 wash = halo.rgb / max(halo.a, 1e-4);
@@ -147,7 +150,7 @@ const halo = () =>
     depthBuffer: false,
   });
 
-/** Desenha a cena em dados (cor, normal, peça) e depois passa a nanquim. */
+/** Draws the scene as data (colour, normal, part), then inks it. */
 export class InkPipeline {
   readonly bufferSize = new Vector2(1, 1);
   private readonly data: WebGLRenderTarget;
@@ -168,7 +171,7 @@ export class InkPipeline {
       magFilter: NearestFilter,
       depthTexture: new DepthTexture(1, 1, UnsignedIntType),
     });
-    // Peça e normal precisam de sinal e de valores acima de 1.
+    // Part and normal need a sign and values above 1.
     this.data.textures[1].type = HalfFloatType;
     const common = {
       glslVersion: GLSL3,
@@ -208,7 +211,7 @@ export class InkPipeline {
     this.stage.add(this.quad);
   }
 
-  /** `samples` é a densidade do alvo em relação ao pixel do dispositivo. */
+  /** `samples` is the target's density relative to the device pixel. */
   resize(gl: WebGLRenderer, samples: number) {
     gl.getDrawingBufferSize(this.screen);
     const width = Math.max(1, Math.round(this.screen.x * samples));
@@ -218,7 +221,7 @@ export class InkPipeline {
     }
     this.bufferSize.set(width, height);
     this.data.setSize(width, height);
-    // O brilho é medido em pixels CSS para ter o mesmo raio em toda tela.
+    // The glow is measured in CSS pixels to have the same radius on any screen.
     const css = gl.getPixelRatio() * 4;
     for (const target of [this.haloA, this.haloB]) {
       target.setSize(
@@ -254,13 +257,13 @@ export class InkPipeline {
       [this.haloA, this.haloB.texture, 2, 0],
       [this.haloB, this.haloA.texture, 0, 2],
     ];
-    passes.forEach(([target, source, x, y], i) => {
+    for (const [i, [target, source, x, y]] of passes.entries()) {
       blur.uSource.value = source;
       blur.uExtract.value = i === 0;
       blur.uStep.value.set(x / width, y / height);
       gl.setRenderTarget(target);
       gl.render(this.stage, this.camera);
-    });
+    }
 
     const slope = Math.tan((camera.fov * Math.PI) / 360);
     const ink = this.ink.uniforms;

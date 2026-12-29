@@ -11,16 +11,16 @@ import { MathUtils } from "three";
 export const TRAIL_LENGTH = 14;
 export const FINGERS = 2;
 const TRAIL_SECONDS = 0.45;
-/** Um toque mais curto que um quadro ainda aparece por este tempo. */
+/** A tap shorter than one frame still shows for this long. */
 const HOLD_SECONDS = 0.07;
 const AFTERGLOW_SECONDS = 0.16;
 
 interface ButtonState {
   count: number;
   hold: number;
-  /** 0 a 1: quanto a tecla está afundada. */
+  /** 0 to 1: how far down the button is. */
   depth: number;
-  /** 0 a 1: quanto ela está acesa, com persistência depois de soltar. */
+  /** 0 to 1: how lit it is, lingering after release. */
   glow: number;
 }
 
@@ -30,7 +30,7 @@ interface Finger {
   trail: { x: number; y: number; age: number }[];
 }
 
-/** Valores suavizados do controle, prontos para virar pose e tinta. */
+/** The controller's smoothed values, ready to become pose and ink. */
 export class LiveInput {
   readonly buttons = Object.fromEntries(
     BUTTONS.map((b) => [b, { count: -1, hold: 0, depth: 0, glow: 0 }])
@@ -46,7 +46,7 @@ export class LiveInput {
     trail: [],
   }));
 
-  /** `frame` nulo leva tudo de volta ao repouso. */
+  /** A null `frame` takes everything back to rest. */
   update(frame: ControllerFrame | null, dt: number) {
     for (const id of BUTTONS) {
       this.updateButton(id, frame, dt);
@@ -75,7 +75,7 @@ export class LiveInput {
     const state = this.buttons[id];
     const down = frame?.buttons[id] ?? false;
     const count = frame?.presses[id] ?? state.count;
-    // O contador só vale como toque quando sobe; ele zera ao reconectar.
+    // The counter only means a tap when it rises; reconnecting resets it.
     if (state.count >= 0 && count > state.count) {
       state.hold = HOLD_SECONDS;
     }
@@ -83,11 +83,12 @@ export class LiveInput {
     state.hold = Math.max(0, state.hold - dt);
     const pressed = down || state.hold > 0;
     state.depth = MathUtils.damp(state.depth, pressed ? 1 : 0, 38, dt);
-    state.glow = pressed
-      ? 1
-      : state.glow < 0.004
-        ? 0
-        : state.glow * Math.exp(-dt / AFTERGLOW_SECONDS);
+    if (pressed) {
+      state.glow = 1;
+    } else {
+      const fading = state.glow * Math.exp(-dt / AFTERGLOW_SECONDS);
+      state.glow = state.glow < 0.004 ? 0 : fading;
+    }
   }
 
   private updateFingers(frame: ControllerFrame | null, dt: number) {

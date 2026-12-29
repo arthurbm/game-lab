@@ -18,8 +18,8 @@ export interface InkPalette {
 let probe: CanvasRenderingContext2D | null = null;
 
 /**
- * O navegador converte a cor, então qualquer formato CSS serve, inclusive
- * oklch. O desenho é chapado: usamos os valores sRGB direto, sem luz linear.
+ * The browser converts the colour, so any CSS format works, even oklch. The
+ * drawing is flat: we use the sRGB values as they are, with no linear light.
  */
 const readColor = (css: string) => {
   probe ??= Object.assign(document.createElement("canvas"), {

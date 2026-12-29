@@ -14,14 +14,14 @@ import { FINGERS, TRAIL_LENGTH } from "./live-input";
 import { KIND, PAD } from "./parts";
 
 /**
- * Primeira passada: cor chapada em um alvo e normal + número da peça no
- * outro. Os contornos saem da segunda passada (ink-pipeline.ts), comparando
- * vizinhos desses dados.
+ * First pass: flat colour in one target and normal + part number in the other.
+ * The outlines come from the second pass (ink-pipeline.ts), which compares
+ * neighbours in that data.
  */
 
 export const LINE_ID = 200;
 
-/** Tinta acumulada sobre a peça: cor pré-multiplicada e opacidade. */
+/** Ink built up over the part: premultiplied colour and opacity. */
 export class Tint {
   readonly value = new Vector4(0, 0, 0, 0);
 
@@ -60,7 +60,8 @@ export const createSharedUniforms = (): SharedUniforms => ({
   uActive: { value: new Color() },
 });
 
-const vertexShader = /* glsl */ `
+/* glsl */
+const vertexShader = `
   out vec3 vNormalView;
   out vec3 vLocal;
   out vec3 vHatch;
@@ -75,7 +76,8 @@ const vertexShader = /* glsl */ `
   }
 `;
 
-const fragmentShader = /* glsl */ `
+/* glsl */
+const fragmentShader = `
   layout(location = 0) out vec4 outColor;
   layout(location = 1) out vec4 outData;
 
@@ -97,7 +99,7 @@ const fragmentShader = /* glsl */ `
   uniform vec3 uTrail[${TRAIL_LENGTH * FINGERS}];
   uniform vec4 uFingers[${FINGERS}];
 
-  // Traço de largura constante na tela, em amostras do alvo.
+  // Stroke of constant width on screen, in target samples.
   float stroke(float distance, float halfWidth) {
     float px = max(fwidth(distance), 1e-6);
     return 1.0 - smoothstep(halfWidth - 0.5, halfWidth + 0.5, abs(distance) / px);
@@ -115,9 +117,9 @@ const fragmentShader = /* glsl */ `
     if (inside) n = -n;
 
     if (uIsPrint) {
-      // De raspão as letras viram farelo sobre o contorno.
+      // At grazing angles the letters turn to crumbs over the outline.
       if (n.z < 0.2 || texture(uPrint, vMapUv).r < 0.45) discard;
-      // Sobre a tecla acesa, a marca troca de cor assim que a outra ler melhor.
+      // Over a lit button, the mark swaps colour once the other reads better.
       vec3 under = uPart * (1.0 - uTint.a) + uTint.rgb;
       const vec3 luma = vec3(0.3, 0.59, 0.11);
       float gain = abs(dot(uPaper - under, luma)) - abs(dot(uInk - under, luma));
@@ -126,7 +128,7 @@ const fragmentShader = /* glsl */ `
       return;
     }
 
-    // Três tons chapados, com a luz presa ao papel e não ao modelo.
+    // Three flat tones, with the light fixed to the paper, not the model.
     float light = dot(n, normalize(vec3(-0.42, 0.62, 0.72)));
     vec3 lit = uKind == ${KIND.shell} ? uBody : uPart;
     float soft = fwidth(light) + 0.005;
@@ -145,7 +147,7 @@ const fragmentShader = /* glsl */ `
         tint = uInnerTint;
         glow = uInnerGlow;
       } else if (cap) {
-        // A borda acende para o lado em que o analógico está inclinado.
+        // The rim lights up on the side the stick leans to.
         float side = dot(normalize(vLocal.xz + 1e-5), uLean.xy);
         float wedge = smoothstep(0.55, 0.8, side) * uLean.z;
         tint = mix(tint, vec4(uActive, 1.0), wedge);
@@ -154,10 +156,10 @@ const fragmentShader = /* glsl */ `
         tint *= 0.35;
         glow = 0.0;
       }
-      // A cavidade onde o dedo encaixa é rasa demais para virar aresta.
+      // The hollow for the finger is too shallow to become an edge.
       if (cap) base = mix(base, uInk, max(stroke(r - 0.078, 0.7) * 0.75, stroke(r - 0.093, 0.6) * 0.35));
     } else if (uKind == ${KIND.trigger}) {
-      // Régua de preenchimento: a tinta sobe com o curso do gatilho.
+      // Fill gauge: the ink rises with the trigger's travel.
       float level = (vLocal.y - uFill.x) / (uFill.y - uFill.x);
       float filled = step(1.0 - uInnerTint.a, 1.0 - level) * step(0.004, uInnerTint.a);
       tint = mix(tint, vec4(uActive, 1.0), filled * 0.82);
@@ -174,7 +176,7 @@ const fragmentShader = /* glsl */ `
         glow = max(uGlow, uInnerGlow);
       }
       if (up) {
-        // Retícula do touchpad, que some quando fica fina demais para ler.
+        // Touchpad dot screen, which fades once too fine to read.
         vec2 grid = p / 0.0165;
         float density = max(fwidth(grid.x), fwidth(grid.y));
         float d = length(fract(grid) - 0.5);
@@ -207,7 +209,7 @@ const fragmentShader = /* glsl */ `
 
     vec3 color = base * (1.0 - tint.a) + tint.rgb;
 
-    // Hachura presa ao objeto: acompanha a peça quando ela se move.
+    // Hatching fixed to the object: it follows the part when it moves.
     float spread = dot(vHatch, vec3(1.0, 1.0, -1.0)) / 0.019;
     float px = fwidth(spread);
     float hatch = 1.0 - smoothstep(0.7, 1.5, abs(fract(spread) - 0.5) / max(px, 1e-5));
@@ -215,8 +217,8 @@ const fragmentShader = /* glsl */ `
     color = mix(color, uInk, hatch * shadow * 0.32 * (1.0 - smoothstep(0.16, 0.4, px)));
 
     outColor = vec4(color, glow);
-    // A carcaça é toda curva: só dobra forte vira aresta nela.
-    // 2.0 marca luz: fina demais para dividir espaço com o próprio contorno.
+    // The shell is all curves: only a sharp fold becomes an edge on it.
+    // 2.0 marks lights: too thin to share space with their own outline.
     outData = vec4(n.xy, uId, uKind == ${KIND.shell} ? 0.4 : uKind == ${KIND.light} ? 2.0 : 1.0);
   }
 `;
@@ -266,12 +268,13 @@ export const createSurfaceMaterial = (
     },
   });
 
-/** Linhas de montagem da vista explodida, em traço e ponto. */
+/** Assembly lines of the exploded view, dash and dot. */
 export const createAssemblyMaterial = (shared: SharedUniforms) =>
   new ShaderMaterial({
     glslVersion: GLSL3,
     side: DoubleSide,
-    vertexShader: /* glsl */ `
+    /* glsl */
+    vertexShader: `
       in vec3 offset;
       in vec2 corner;
       uniform float uExplode;
@@ -290,7 +293,8 @@ export const createAssemblyMaterial = (shared: SharedUniforms) =>
         gl_Position = p;
       }
     `,
-    fragmentShader: /* glsl */ `
+    /* glsl */
+    fragmentShader: `
       layout(location = 0) out vec4 outColor;
       layout(location = 1) out vec4 outData;
       in float vAlong;
