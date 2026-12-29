@@ -1,47 +1,50 @@
-import { Component, Suspense, lazy, useSyncExternalStore } from "react"
-import type { ReactNode } from "react"
+import { Component, Suspense, lazy, useSyncExternalStore } from "react";
+import type { ReactNode } from "react";
 
-import type { ControllerSceneProps } from "./contract"
+import type { ControllerSceneProps } from "./contract";
 
 /** Faz da pose atual do controle a posição de descanso do desenho. */
-export { recentreMotion } from "./motion-fusion"
+export { recentreMotion } from "./motion-fusion";
 
 // O renderizador só carrega no navegador; no servidor sai apenas a moldura.
-const SceneCanvas = lazy(() => import("./scene-canvas"))
+const SceneCanvas = lazy(() => import("./scene-canvas"));
 
-let webgl: boolean | null = null
-function hasWebGL() {
+let webgl: boolean | null = null;
+const hasWebGL = () => {
   if (webgl === null) {
-    const context = document.createElement("canvas").getContext("webgl2")
-    webgl = context !== null
-    context?.getExtension("WEBGL_lose_context")?.loseContext()
+    const context = document.createElement("canvas").getContext("webgl2");
+    webgl = context !== null;
+    context?.getExtension("WEBGL_lose_context")?.loseContext();
   }
-  return webgl
-}
+  return webgl;
+};
 
-const subscribe = () => () => {}
+const subscribe = () => () => {};
 
 class DrawingBoundary extends Component<
   { fallback: ReactNode; children: ReactNode },
   { failed: boolean }
 > {
-  state = { failed: false }
+  state = { failed: false };
 
   static getDerivedStateFromError() {
-    return { failed: true }
+    return { failed: true };
   }
 
   render() {
-    return this.state.failed ? this.props.fallback : this.props.children
+    return this.state.failed ? this.props.fallback : this.props.children;
   }
 }
 
-export function ControllerScene({ className, ...props }: ControllerSceneProps) {
+export const ControllerScene = ({
+  className,
+  ...props
+}: ControllerSceneProps) => {
   const support = useSyncExternalStore(
     subscribe,
     () => (hasWebGL() ? "ready" : "missing"),
     () => "pending"
-  )
+  );
   const message = (text: string) => (
     <p
       role="status"
@@ -58,7 +61,7 @@ export function ControllerScene({ className, ...props }: ControllerSceneProps) {
     >
       {text}
     </p>
-  )
+  );
 
   return (
     <div
@@ -87,5 +90,5 @@ export function ControllerScene({ className, ...props }: ControllerSceneProps) {
         </DrawingBoundary>
       )}
     </div>
-  )
-}
+  );
+};

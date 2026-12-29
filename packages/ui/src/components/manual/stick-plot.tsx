@@ -1,85 +1,90 @@
-import { useImperativeHandle, useRef } from "react"
-import type { Ref } from "react"
-
-import { cn } from "cn"
+import { cn } from "cn";
+import { useImperativeHandle, useRef } from "react";
+import type { Ref } from "react";
 
 export interface StickPlotHandle {
   /** Eixos de -1 a 1. Escreve direto no DOM, sem re-render. */
-  push: (x: number, y: number) => void
+  push: (x: number, y: number) => void;
   /** Apaga rastro e contorno. */
-  reset: () => void
+  reset: () => void;
 }
 
-const R = 50
-const TRAIL = 48
-const SECTORS = 48
+const R = 50;
+const TRAIL = 48;
+const SECTORS = 48;
 
 /** Sinal sempre presente, para o número não dançar. */
-export function formatAxis(value: number) {
-  const abs = Math.abs(value).toFixed(2).replace(".", ",")
-  return `${value < 0 && abs !== "0,00" ? "−" : "+"}${abs}`
-}
+export const formatAxis = (value: number) => {
+  const abs = Math.abs(value).toFixed(2).replace(".", ",");
+  return `${value < 0 && abs !== "0,00" ? "−" : "+"}${abs}`;
+};
 
 /**
  * Posição do analógico em um alvo graduado. O rastro mostra o caminho recente
  * e o contorno, até onde o analógico já chegou em cada direção.
  */
-export function StickPlot({
+export const StickPlot = ({
   ref,
   label,
   className,
 }: {
-  ref?: Ref<StickPlotHandle>
-  label: string
-  className?: string
-}) {
-  const dot = useRef<SVGGElement>(null)
-  const older = useRef<SVGPolylineElement>(null)
-  const recent = useRef<SVGPolylineElement>(null)
-  const envelope = useRef<SVGPolygonElement>(null)
-  const readX = useRef<HTMLSpanElement>(null)
-  const readY = useRef<HTMLSpanElement>(null)
-  const trail = useRef<Array<string>>([])
-  const reach = useRef(new Float32Array(SECTORS))
+  ref?: Ref<StickPlotHandle>;
+  label: string;
+  className?: string;
+}) => {
+  const dot = useRef<SVGGElement>(null);
+  const older = useRef<SVGPolylineElement>(null);
+  const recent = useRef<SVGPolylineElement>(null);
+  const envelope = useRef<SVGPolygonElement>(null);
+  const readX = useRef<HTMLSpanElement>(null);
+  const readY = useRef<HTMLSpanElement>(null);
+  const trail = useRef<string[]>([]);
+  const reach = useRef(new Float32Array(SECTORS));
 
   useImperativeHandle(ref, () => ({
     push: (x, y) => {
-      const px = (x * R).toFixed(1)
-      const py = (y * R).toFixed(1)
-      dot.current?.setAttribute("transform", `translate(${px} ${py})`)
+      const px = (x * R).toFixed(1);
+      const py = (y * R).toFixed(1);
+      dot.current?.setAttribute("transform", `translate(${px} ${py})`);
 
-      const points = trail.current
-      points.push(`${px},${py}`)
-      if (points.length > TRAIL) points.shift()
-      const half = Math.max(0, points.length - TRAIL / 3)
-      older.current?.setAttribute("points", points.join(" "))
-      recent.current?.setAttribute("points", points.slice(half).join(" "))
+      const points = trail.current;
+      points.push(`${px},${py}`);
+      if (points.length > TRAIL) {
+        points.shift();
+      }
+      const half = Math.max(0, points.length - TRAIL / 3);
+      older.current?.setAttribute("points", points.join(" "));
+      recent.current?.setAttribute("points", points.slice(half).join(" "));
 
-      const distance = Math.hypot(x, y)
-      const turn = (Math.atan2(y, x) / (2 * Math.PI) + 1) % 1
-      const sector = Math.round(turn * SECTORS) % SECTORS
+      const distance = Math.hypot(x, y);
+      const turn = (Math.atan2(y, x) / (2 * Math.PI) + 1) % 1;
+      const sector = Math.round(turn * SECTORS) % SECTORS;
       if (distance > reach.current[sector]) {
-        reach.current[sector] = distance
-        const outline: Array<string> = []
+        reach.current[sector] = distance;
+        const outline: string[] = [];
         reach.current.forEach((r, i) => {
-          const a = (i / SECTORS) * 2 * Math.PI
+          const a = (i / SECTORS) * 2 * Math.PI;
           outline.push(
             `${(Math.cos(a) * r * R).toFixed(1)},${(Math.sin(a) * r * R).toFixed(1)}`
-          )
-        })
-        envelope.current?.setAttribute("points", outline.join(" "))
+          );
+        });
+        envelope.current?.setAttribute("points", outline.join(" "));
       }
-      if (readX.current) readX.current.textContent = formatAxis(x)
-      if (readY.current) readY.current.textContent = formatAxis(y)
+      if (readX.current) {
+        readX.current.textContent = formatAxis(x);
+      }
+      if (readY.current) {
+        readY.current.textContent = formatAxis(y);
+      }
     },
     reset: () => {
-      trail.current = []
-      reach.current.fill(0)
-      older.current?.setAttribute("points", "")
-      recent.current?.setAttribute("points", "")
-      envelope.current?.setAttribute("points", "")
+      trail.current = [];
+      reach.current.fill(0);
+      older.current?.setAttribute("points", "");
+      recent.current?.setAttribute("points", "");
+      envelope.current?.setAttribute("points", "");
     },
-  }))
+  }));
 
   return (
     <div
@@ -138,5 +143,5 @@ export function StickPlot({
         </span>
       </div>
     </div>
-  )
-}
+  );
+};

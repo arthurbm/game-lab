@@ -1,16 +1,17 @@
-import { BUTTONS } from "@lab/controller/contract"
-import type { ButtonId, StickId } from "@lab/controller/contract"
-import type { PartId } from "./contract"
+import { BUTTONS } from "@lab/controller/contract";
+import type { ButtonId, StickId } from "@lab/controller/contract";
 
-export const PART_IDS: Array<PartId> = [
+import type { PartId } from "./contract";
+
+export const PART_IDS: PartId[] = [
   ...BUTTONS,
   "stick-left",
   "stick-right",
   "touch-surface",
   "lightbar",
-]
+];
 
-type Triple = [number, number, number]
+type Triple = [number, number, number];
 
 /** Como a tinta se distribui na peça. Os números espelham os do shader. */
 export const KIND = {
@@ -20,17 +21,17 @@ export const KIND = {
   touchpad: 3,
   light: 4,
   trigger: 5,
-} as const
+} as const;
 
 export interface NodeSpec {
-  kind: number
+  kind: number;
   /** Peça principal da malha e, quando há, a peça da região interna. */
-  part?: PartId
-  inner?: PartId
+  part?: PartId;
+  inner?: PartId;
   /** Deslocamento na vista explodida. */
-  explode: Triple
+  explode: Triple;
   /** Quanto a peça se move quando o botão está fundo. */
-  press?: Triple
+  press?: Triple;
 }
 
 const button = (part: ButtonId, explode: Triple, press: Triple): NodeSpec => ({
@@ -38,7 +39,7 @@ const button = (part: ButtonId, explode: Triple, press: Triple): NodeSpec => ({
   part,
   explode,
   press,
-})
+});
 
 const stick = (side: StickId): NodeSpec => ({
   kind: KIND.stick,
@@ -46,7 +47,7 @@ const stick = (side: StickId): NodeSpec => ({
   inner: side === "left" ? "l3" : "r3",
   explode: [0, 0.34, 0],
   press: [0, -0.024, 0],
-})
+});
 
 /** Um item por nó do GLB (ver scripts/build-model.ts). */
 export const NODES: Record<string, NodeSpec> = {
@@ -83,11 +84,11 @@ export const NODES: Record<string, NodeSpec> = {
   "stick-left": stick("left"),
   "stick-right": stick("right"),
   lightbar: { kind: KIND.light, part: "lightbar", explode: [0, -0.34, -0.4] },
-}
+};
 
 /** Curso do modelo original (info.txt), em radianos. */
-export const TRIGGER_TRAVEL = 0.575959
-export const STICK_TRAVEL = 0.436332
+export const TRIGGER_TRAVEL = 0.575959;
+export const STICK_TRAVEL = 0.436332;
 
 /** Área plana do touchpad no espaço do modelo. */
-export const PAD = { halfWidth: 0.33, top: -0.432, bottom: -0.1 }
+export const PAD = { halfWidth: 0.33, top: -0.432, bottom: -0.1 };

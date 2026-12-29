@@ -1,30 +1,31 @@
-import { useImperativeHandle, useRef } from "react"
-import type { Ref } from "react"
-
-import { cn } from "cn"
+import { cn } from "cn";
+import { useImperativeHandle, useRef } from "react";
+import type { Ref } from "react";
 
 export interface TickRulerHandle {
   /** 0 a 1. Escreve direto no DOM, sem re-render. */
-  set: (fraction: number) => void
+  set: (fraction: number) => void;
 }
 
 /** Barra graduada. Atualize por `ref` quando o valor muda a cada quadro. */
-export function TickRuler({
+export const TickRuler = ({
   ref,
   initial = 0,
   className,
 }: {
-  ref?: Ref<TickRulerHandle>
-  initial?: number
-  className?: string
-}) {
-  const bar = useRef<HTMLDivElement>(null)
+  ref?: Ref<TickRulerHandle>;
+  initial?: number;
+  className?: string;
+}) => {
+  const bar = useRef<HTMLDivElement>(null);
   useImperativeHandle(ref, () => ({
     set: (fraction) => {
-      const clamped = Math.min(1, Math.max(0, fraction))
-      if (bar.current) bar.current.style.transform = `scaleX(${clamped})`
+      const clamped = Math.min(1, Math.max(0, fraction));
+      if (bar.current) {
+        bar.current.style.transform = `scaleX(${clamped})`;
+      }
     },
-  }))
+  }));
   return (
     <div
       aria-hidden
@@ -54,5 +55,5 @@ export function TickRuler({
         ))}
       </svg>
     </div>
-  )
-}
+  );
+};

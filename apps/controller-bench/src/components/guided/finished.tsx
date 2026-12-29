@@ -1,22 +1,22 @@
-import { Link } from "@tanstack/react-router"
-import { useEffect, useRef } from "react"
+import { useControllerStore } from "@lab/controller/store";
+import { Button, buttonVariants } from "@lab/ui/components/button";
+import { Stamp } from "@lab/ui/components/manual/stamp";
+import { TickRuler } from "@lab/ui/components/manual/tick-ruler";
+import type { TickRulerHandle } from "@lab/ui/components/manual/tick-ruler";
+import { Link } from "@tanstack/react-router";
+import { cn } from "cn";
+import { useEffect, useRef } from "react";
 
-import { OpinionBody } from "@/components/report/opinion"
-import { ConnectionNotice } from "@/components/connection-notice"
-import { Stamp } from "@lab/ui/components/manual/stamp"
-import { TickRuler } from "@lab/ui/components/manual/tick-ruler"
-import type { TickRulerHandle } from "@lab/ui/components/manual/tick-ruler"
-import { Button, buttonVariants } from "@lab/ui/components/button"
-import { useControllerStore } from "@lab/controller/store"
-import type { Report } from "@/diagnosis/contract"
-import { plural } from "@/lib/format"
-import { countVerdicts, failedSteps, overallStamp } from "@/lib/parts"
-import { useTestStore } from "@/stores/test-session"
-import { cn } from "cn"
+import { ConnectionNotice } from "@/components/connection-notice";
+import { OpinionBody } from "@/components/report/opinion";
+import type { Report } from "@/diagnosis/contract";
+import { plural } from "@/lib/format";
+import { countVerdicts, failedSteps, overallStamp } from "@/lib/parts";
+import { useTestStore } from "@/stores/test-session";
 
-function SaveStatus({ report }: { report: Report }) {
-  const saving = useTestStore((state) => state.saving)
-  const save = useTestStore((state) => state.save)
+const SaveStatus = ({ report }: { report: Report }) => {
+  const saving = useTestStore((state) => state.saving);
+  const save = useTestStore((state) => state.save);
   return (
     <div role="status" className="flex flex-wrap items-center gap-3 text-base">
       {saving === "saved" ? (
@@ -43,24 +43,26 @@ function SaveStatus({ report }: { report: Report }) {
         <p>Salvando o laudo…</p>
       )}
     </div>
-  )
-}
+  );
+};
 
 /** Refazer pelo próprio controle: segurar qualquer botão. */
-function Retest({ count }: { count: number }) {
-  const ruler = useRef<TickRulerHandle>(null)
-  const run = useTestStore((state) => state.run)
+const Retest = ({ count }: { count: number }) => {
+  const ruler = useRef<TickRulerHandle>(null);
+  const run = useTestStore((state) => state.run);
   const connected = useControllerStore(
     (state) => state.connection.status === "connected"
-  )
+  );
   useEffect(
     () =>
       useTestStore.subscribe(({ hold, stage }) =>
         ruler.current?.set(stage === "armed" ? 1 : (hold?.progress ?? 0))
       ),
     []
-  )
-  if (!connected) return <ConnectionNotice />
+  );
+  if (!connected) {
+    return <ConnectionNotice />;
+  }
   return (
     <section className="flex flex-col gap-3 border-2 border-rule bg-card p-4">
       <h2 className="type-plate text-lg text-balance sm:text-xl">
@@ -74,18 +76,18 @@ function Retest({ count }: { count: number }) {
         </Button>
       </div>
     </section>
-  )
-}
+  );
+};
 
-export function Finished({ report }: { report: Report }) {
-  const reset = useTestStore((state) => state.reset)
-  const heading = useRef<HTMLHeadingElement>(null)
-  useEffect(() => heading.current?.focus(), [])
+export const Finished = ({ report }: { report: Report }) => {
+  const reset = useTestStore((state) => state.reset);
+  const heading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => heading.current?.focus(), []);
 
-  const overall = overallStamp(report.results)
-  const counts = countVerdicts(report.results)
-  const failed = failedSteps(report.results).filter((s) => s.kind !== "rest")
-  const total = Object.values(counts).reduce((sum, n) => sum + n, 0)
+  const overall = overallStamp(report.results);
+  const counts = countVerdicts(report.results);
+  const failed = failedSteps(report.results).filter((s) => s.kind !== "rest");
+  const total = Object.values(counts).reduce((sum, n) => sum + n, 0);
 
   return (
     <main className="flex flex-1 flex-col">
@@ -123,5 +125,5 @@ export function Finished({ report }: { report: Report }) {
         <OpinionBody opinion={report.opinion} />
       </div>
     </main>
-  )
-}
+  );
+};

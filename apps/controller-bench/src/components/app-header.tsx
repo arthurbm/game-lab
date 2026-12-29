@@ -1,25 +1,25 @@
-import { Link } from "@tanstack/react-router"
-import { ContrastIcon } from "lucide-react"
+import { useControllerStore } from "@lab/controller/store";
+import { Button } from "@lab/ui/components/button";
+import { Link } from "@tanstack/react-router";
+import { cn } from "cn";
+import { ContrastIcon } from "lucide-react";
 
-import { Button } from "@lab/ui/components/button"
-import { useControllerStore } from "@lab/controller/store"
-import { cn } from "cn"
-import { useUiStore } from "@/stores/ui"
+import { useUiStore } from "@/stores/ui";
 
 const SECTIONS = [
   { to: "/bench", number: 1, label: "Bancada" },
   { to: "/test", number: 2, label: "Teste guiado" },
   { to: "/reports", number: 3, label: "Laudos" },
-] as const
+] as const;
 
 const STATUS = {
   connecting: "Procurando controle",
   connected: "Controle ligado",
   disconnected: "Sem controle",
-}
+};
 
-function ConnectionLamp() {
-  const status = useControllerStore((state) => state.connection.status)
+const ConnectionLamp = () => {
+  const status = useControllerStore((state) => state.connection.status);
   return (
     <p
       role="status"
@@ -36,13 +36,13 @@ function ConnectionLamp() {
       />
       {STATUS[status]}
     </p>
-  )
-}
+  );
+};
 
-export function AppHeader() {
-  const setTheme = useUiStore((state) => state.setTheme)
+export const AppHeader = () => {
+  const setTheme = useUiStore((state) => state.setTheme);
   const toggle = () =>
-    setTheme(useUiStore.getState().theme === "dark" ? "light" : "dark")
+    setTheme(useUiStore.getState().theme === "dark" ? "light" : "dark");
   return (
     <header className="grid grid-cols-[minmax(0,1fr)_auto] border-b-2 border-rule lg:grid-cols-[minmax(0,1fr)_auto_auto] print:hidden">
       <div className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-0.5 px-3 py-2 sm:px-4">
@@ -78,5 +78,5 @@ export function AppHeader() {
         </Button>
       </div>
     </header>
-  )
-}
+  );
+};

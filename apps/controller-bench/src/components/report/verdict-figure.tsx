@@ -1,50 +1,56 @@
-import { ControllerDrawing } from "@/components/controller-drawing"
 import {
   CalloutLabel,
   CalloutLine,
   CalloutLines,
   useCallouts,
-} from "@lab/ui/components/manual/callout"
-import { FigureCaption } from "@lab/ui/components/manual/figure-caption"
-import { InlineStamp, ToneMark } from "@lab/ui/components/manual/stamp"
-import { useCanvasSnapshot } from "@/hooks/use-canvas-snapshot"
-import { VERDICT_LABELS } from "@/diagnosis/contract"
-import type { Results, Verdict } from "@/diagnosis/contract"
-import { PARTS, VERDICT_TONES, countVerdicts, sceneVerdicts } from "@/lib/parts"
-import { cn } from "cn"
-import { useUiStore } from "@/stores/ui"
+} from "@lab/ui/components/manual/callout";
+import { FigureCaption } from "@lab/ui/components/manual/figure-caption";
+import { InlineStamp, ToneMark } from "@lab/ui/components/manual/stamp";
+import { cn } from "cn";
+
+import { ControllerDrawing } from "@/components/controller-drawing";
+import { VERDICT_LABELS } from "@/diagnosis/contract";
+import type { Results, Verdict } from "@/diagnosis/contract";
+import { useCanvasSnapshot } from "@/hooks/use-canvas-snapshot";
+import {
+  PARTS,
+  VERDICT_TONES,
+  countVerdicts,
+  sceneVerdicts,
+} from "@/lib/parts";
+import { useUiStore } from "@/stores/ui";
 
 /** Acima disto as linhas se cruzam: a relação de entradas conta melhor. */
-const MAX_CALLOUTS = 5
+const MAX_CALLOUTS = 5;
 /** Da esquerda para a direita, na ordem em que aparecem no desenho. */
-const ORDER = { left: 0, top: 1, bottom: 1, right: 2 }
+const ORDER = { left: 0, top: 1, bottom: 1, right: 2 };
 
 /** O controle colorido pelo resultado, com chamada em cada peça que falhou. */
-export function VerdictFigure({
+export const VerdictFigure = ({
   results,
   className,
 }: {
-  results: Results
-  className?: string
-}) {
-  const callouts = useCallouts()
-  const verdicts = sceneVerdicts(results)
-  const counts = countVerdicts(results)
+  results: Results;
+  className?: string;
+}) => {
+  const callouts = useCallouts();
+  const verdicts = sceneVerdicts(results);
+  const counts = countVerdicts(results);
   const failed = PARTS.flatMap((part) => {
-    const verdict = verdicts[part.id]
+    const verdict = verdicts[part.id];
     return verdict && verdict !== "approved" && verdict !== "untested"
       ? [{ part, verdict }]
-      : []
-  })
+      : [];
+  });
   const called =
     failed.length <= MAX_CALLOUTS
       ? failed.sort((a, b) => ORDER[a.part.side] - ORDER[b.part.side])
-      : []
-  const theme = useUiStore((state) => state.theme)
+      : [];
+  const theme = useUiStore((state) => state.theme);
   const snapshot = useCanvasSnapshot(
     callouts.drawingRef,
-    `${theme} ${Object.values(verdicts).join()}`
-  )
+    `${theme} ${Object.values(verdicts).join(",")}`
+  );
 
   return (
     <figure
@@ -66,8 +72,8 @@ export function VerdictFigure({
             verdicts={verdicts}
             explode={snapshot.explode}
             onAnchors={(anchors) => {
-              callouts.update(anchors)
-              snapshot.onFrame()
+              callouts.update(anchors);
+              snapshot.onFrame();
             }}
             className="print:hidden"
           />
@@ -104,7 +110,7 @@ export function VerdictFigure({
       <figcaption className="flex flex-col gap-2 border-t border-rule p-3">
         <FigureCaption figure="1">Resultado em cada peça</FigureCaption>
         <ul className="flex flex-wrap gap-x-4 gap-y-1">
-          {(Object.entries(counts) as Array<[Verdict, number]>)
+          {(Object.entries(counts) as [Verdict, number][])
             .filter(([, n]) => n > 0)
             .map(([verdict, n]) => (
               <li key={verdict}>
@@ -116,5 +122,5 @@ export function VerdictFigure({
         </ul>
       </figcaption>
     </figure>
-  )
-}
+  );
+};

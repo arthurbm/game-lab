@@ -176,12 +176,8 @@
       "type": "registry:component",
       "title": "Carimbo",
       "description": "Carimbo de borracha com símbolo, texto e batida animada.",
-      "dependencies": [
-        "lucide-react"
-      ],
-      "registryDependencies": [
-        "arthurbm/game-lab/manual-theme"
-      ],
+      "dependencies": ["lucide-react"],
+      "registryDependencies": ["arthurbm/game-lab/manual-theme"],
       "files": [
         {
           "path": "src/components/manual/stamp.tsx",
@@ -195,9 +191,7 @@
       "type": "registry:component",
       "title": "Moldura da prancha",
       "description": "Moldura de folha técnica com referências de grade em letras e números.",
-      "registryDependencies": [
-        "arthurbm/game-lab/manual-theme"
-      ],
+      "registryDependencies": ["arthurbm/game-lab/manual-theme"],
       "files": [
         {
           "path": "src/components/manual/sheet-frame.tsx",
@@ -211,9 +205,7 @@
       "type": "registry:component",
       "title": "Legenda da prancha",
       "description": "Quadro de identificação com células rotuladas.",
-      "registryDependencies": [
-        "arthurbm/game-lab/manual-theme"
-      ],
+      "registryDependencies": ["arthurbm/game-lab/manual-theme"],
       "files": [
         {
           "path": "src/components/manual/title-block.tsx",
@@ -227,9 +219,7 @@
       "type": "registry:component",
       "title": "Chamadas",
       "description": "Etiquetas numeradas ligadas por linhas a pontos de um desenho, atualizadas sem re-render.",
-      "registryDependencies": [
-        "arthurbm/game-lab/manual-theme"
-      ],
+      "registryDependencies": ["arthurbm/game-lab/manual-theme"],
       "files": [
         {
           "path": "src/components/manual/callout.tsx",
@@ -243,9 +233,7 @@
       "type": "registry:component",
       "title": "Mostrador de ponteiro",
       "description": "Medidor analógico com marca do máximo atingido.",
-      "registryDependencies": [
-        "arthurbm/game-lab/manual-theme"
-      ],
+      "registryDependencies": ["arthurbm/game-lab/manual-theme"],
       "files": [
         {
           "path": "src/components/manual/dial-gauge.tsx",
@@ -259,9 +247,7 @@
       "type": "registry:component",
       "title": "Gráfico de analógico",
       "description": "Posição em X e Y com rastro e contorno do curso alcançado.",
-      "registryDependencies": [
-        "arthurbm/game-lab/manual-theme"
-      ],
+      "registryDependencies": ["arthurbm/game-lab/manual-theme"],
       "files": [
         {
           "path": "src/components/manual/stick-plot.tsx",
@@ -275,9 +261,7 @@
       "type": "registry:component",
       "title": "Régua de prazo",
       "description": "Barra graduada para prazo ou progresso.",
-      "registryDependencies": [
-        "arthurbm/game-lab/manual-theme"
-      ],
+      "registryDependencies": ["arthurbm/game-lab/manual-theme"],
       "files": [
         {
           "path": "src/components/manual/tick-ruler.tsx",
@@ -291,9 +275,7 @@
       "type": "registry:component",
       "title": "Aviso",
       "description": "Quadro de nota, atenção ou perigo, com faixa hachurada.",
-      "registryDependencies": [
-        "arthurbm/game-lab/manual-theme"
-      ],
+      "registryDependencies": ["arthurbm/game-lab/manual-theme"],
       "files": [
         {
           "path": "src/components/manual/notice.tsx",
@@ -307,9 +289,7 @@
       "type": "registry:component",
       "title": "Legenda de figura",
       "description": "Numeração e título de figura.",
-      "registryDependencies": [
-        "arthurbm/game-lab/manual-theme"
-      ],
+      "registryDependencies": ["arthurbm/game-lab/manual-theme"],
       "files": [
         {
           "path": "src/components/manual/figure-caption.tsx",
@@ -323,12 +303,8 @@
       "type": "registry:ui",
       "title": "Cursor deslizante",
       "description": "Cursor deslizante do shadcn com cara de peça mecânica.",
-      "dependencies": [
-        "@base-ui/react"
-      ],
-      "registryDependencies": [
-        "arthurbm/game-lab/manual-theme"
-      ],
+      "dependencies": ["@base-ui/react"],
+      "registryDependencies": ["arthurbm/game-lab/manual-theme"],
       "files": [
         {
           "path": "src/components/slider.tsx",
@@ -341,12 +317,8 @@
       "type": "registry:ui",
       "title": "Chave",
       "description": "Chave do shadcn com cara de peça mecânica.",
-      "dependencies": [
-        "@base-ui/react"
-      ],
-      "registryDependencies": [
-        "arthurbm/game-lab/manual-theme"
-      ],
+      "dependencies": ["@base-ui/react"],
+      "registryDependencies": ["arthurbm/game-lab/manual-theme"],
       "files": [
         {
           "path": "src/components/switch.tsx",

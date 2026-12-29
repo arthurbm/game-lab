@@ -1,10 +1,10 @@
-import { fileURLToPath } from "node:url"
+import { fileURLToPath } from "node:url";
 
-import { defineConfig } from "vite"
-import { devtools } from "@tanstack/devtools-vite"
-import { tanstackStart } from "@tanstack/react-start/plugin/vite"
-import viteReact from "@vitejs/plugin-react"
-import tailwindcss from "@tailwindcss/vite"
+import tailwindcss from "@tailwindcss/vite";
+import { devtools } from "@tanstack/devtools-vite";
+import { tanstackStart } from "@tanstack/react-start/plugin/vite";
+import viteReact from "@vitejs/plugin-react";
+import { defineConfig } from "vite";
 
 const config = defineConfig({
   resolve: { tsconfigPaths: true },
@@ -12,10 +12,10 @@ const config = defineConfig({
   // Caminho absoluto, para não pegar também src/laudos.
   server: {
     watch: {
-      ignored: [fileURLToPath(new URL("./laudos/**", import.meta.url))],
+      ignored: [fileURLToPath(new URL("laudos/**", import.meta.url))],
     },
   },
   plugins: [devtools(), tailwindcss(), tanstackStart(), viteReact()],
-})
+});
 
-export default config
+export default config;

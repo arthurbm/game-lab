@@ -1,99 +1,65 @@
-import { createFileRoute } from "@tanstack/react-router"
-import { useCallback, useEffect, useRef, useState } from "react"
+import { BUTTONS, BUTTON_LABELS, emptyFrame } from "@lab/controller/contract";
+import type { ButtonId, ControllerFrame } from "@lab/controller/contract";
+import { useControllerStore } from "@lab/controller/store";
+import { createFileRoute } from "@tanstack/react-router";
+import { useCallback, useEffect, useRef, useState } from "react";
 
-import { BUTTONS, BUTTON_LABELS, emptyFrame } from "@lab/controller/contract"
-import type { ButtonId, ControllerFrame } from "@lab/controller/contract"
-import { useControllerStore } from "@lab/controller/store"
-import { VERDICT_LABELS } from "@/diagnosis/contract"
-import type { Verdict } from "@/diagnosis/contract"
-import type { Anchors, PartId, ScenePalette } from "@/scene/contract"
-import { ControllerScene, recentreMotion } from "@/scene/controller-scene"
-import { PART_IDS } from "@/scene/parts"
+import { VERDICT_LABELS } from "@/diagnosis/contract";
+import type { Verdict } from "@/diagnosis/contract";
+import type { Anchors, PartId, ScenePalette } from "@/scene/contract";
+import { ControllerScene, recentreMotion } from "@/scene/controller-scene";
+import { PART_IDS } from "@/scene/parts";
 
 /** Bancada da cena 3D: move o store à mão, sem controle conectado. */
-export const Route = createFileRoute("/dev/scene")({ component: SceneBench })
 
-const PALETTES: Record<"light" | "dark", ScenePalette> = {
-  light: {
-    paper: "#f5f1e6",
-    ink: "#20262e",
-    body: "#fbf8f0",
-    bodyShade: "#cfc9b8",
-    part: "#ece6d6",
-    active: "#e8542a",
-    target: "#1769d2",
-    verdicts: {
-      approved: "#3f9b63",
-      intermittent: "#e0a21b",
-      "no-response": "#cf3a34",
-      "out-of-spec": "#d9722a",
-      untested: "#a9a595",
-    },
-  },
-  dark: {
-    paper: "#123a6e",
-    ink: "#dfeaf8",
-    body: "#17457f",
-    bodyShade: "#0e2f5a",
-    part: "#1d5192",
-    active: "#ffb03b",
-    target: "#6fe0ff",
-    verdicts: {
-      approved: "#57c98a",
-      intermittent: "#ffd05a",
-      "no-response": "#ff6f69",
-      "out-of-spec": "#ff9d57",
-      untested: "#5d7fa9",
-    },
-  },
-}
-
-const VERDICTS = Object.keys(VERDICT_LABELS) as Array<Verdict>
+const VERDICTS = Object.keys(VERDICT_LABELS) as Verdict[];
 
 interface Bench {
-  theme: "light" | "dark"
-  view: "live" | "guided" | "static"
-  target: PartId | null
-  explode: number
-  followMotion: boolean
-  verdicts: boolean
-  anchors: boolean
+  theme: "light" | "dark";
+  view: "live" | "guided" | "static";
+  target: PartId | null;
+  explode: number;
+  followMotion: boolean;
+  verdicts: boolean;
+  anchors: boolean;
   /** false: a bancada ignora o controle ligado e só os botões daqui valem. */
-  realController: boolean
+  realController: boolean;
 }
 
 type FramePatch = Partial<
-  Omit<ControllerFrame, "buttons" | "presses"> & { pressed: Array<ButtonId> }
->
+  Omit<ControllerFrame, "buttons" | "presses"> & { pressed: ButtonId[] }
+>;
 
 declare global {
   interface Window {
     /** Usado por quem automatiza a bancada em um navegador de teste. */
     sceneBench?: {
-      set: (patch: Partial<Bench>) => void
-      frame: (patch: FramePatch) => void
-      tap: (button: ButtonId) => void
-      anchors: () => Anchors
-      recentre: () => void
-    }
+      set: (patch: Partial<Bench>) => void;
+      frame: (patch: FramePatch) => void;
+      tap: (button: ButtonId) => void;
+      anchors: () => Anchors;
+      recentre: () => void;
+    };
   }
 }
 
-const applyToStore = useControllerStore.getState().apply
+const applyToStore = useControllerStore.getState().apply;
 
-function applyFrame(change: (frame: ControllerFrame) => void) {
-  const next = structuredClone(useControllerStore.getState().frame)
-  next.t = performance.now()
-  change(next)
-  applyToStore({ type: "frame", frame: next })
-}
+const applyFrame = (change: (frame: ControllerFrame) => void) => {
+  const next = structuredClone(useControllerStore.getState().frame);
+  next.t = performance.now();
+  change(next);
+  applyToStore({ type: "frame", frame: next });
+};
 
-function setPressed(frame: ControllerFrame, id: ButtonId, down: boolean) {
-  if (down && !frame.buttons[id]) frame.presses[id] += 1
-  frame.buttons[id] = down
-}
+const setPressed = (frame: ControllerFrame, id: ButtonId, down: boolean) => {
+  if (down && !frame.buttons[id]) {
+    frame.presses[id] += 1;
+  }
+  frame.buttons[id] = down;
+};
 
-function SceneBench() {
+const SceneBench = () => {
   const [bench, setBench] = useState<Bench>({
     theme: "light",
     view: "live",
@@ -103,19 +69,21 @@ function SceneBench() {
     verdicts: false,
     anchors: false,
     realController: false,
-  })
-  const palette = PALETTES[bench.theme]
-  const anchors = useRef<Anchors>({})
-  const marks = useRef(new Map<PartId, HTMLSpanElement>())
+  });
+  const palette = PALETTES[bench.theme];
+  const anchors = useRef<Anchors>({});
+  const marks = useRef(new Map<PartId, HTMLSpanElement>());
   const patch = (change: Partial<Bench>) =>
-    setBench((now) => ({ ...now, ...change }))
+    setBench((now) => ({ ...now, ...change }));
 
-  const { realController } = bench
+  const { realController } = bench;
   useEffect(() => {
-    if (realController) return
+    if (realController) {
+      return;
+    }
     // A leitura do controle vive na página inteira. Sem calá-la, ela apagaria
     // na hora o que a bancada escreve no store.
-    useControllerStore.setState({ apply: () => {} })
+    useControllerStore.setState({ apply: () => {} });
     applyToStore({
       type: "connected",
       info: {
@@ -125,49 +93,54 @@ function SceneBench() {
         connection: "usb",
         battery: null,
       },
-    })
-    const frame = emptyFrame()
-    frame.motion.accel.y = 1
-    applyToStore({ type: "frame", frame })
-    return () => useControllerStore.setState({ apply: applyToStore })
-  }, [realController])
+    });
+    const frame = emptyFrame();
+    frame.motion.accel.y = 1;
+    applyToStore({ type: "frame", frame });
+    return () => useControllerStore.setState({ apply: applyToStore });
+  }, [realController]);
 
   useEffect(() => {
     window.sceneBench = {
       set: patch,
       frame: ({ pressed, ...rest }) =>
         applyFrame((next) => {
-          Object.assign(next, rest)
-          if (pressed)
-            for (const id of BUTTONS) setPressed(next, id, pressed.includes(id))
+          Object.assign(next, rest);
+          if (pressed) {
+            for (const id of BUTTONS) {
+              setPressed(next, id, pressed.includes(id));
+            }
+          }
         }),
       tap: (id) =>
         applyFrame((next) => {
-          next.presses[id] += 1
+          next.presses[id] += 1;
         }),
       anchors: () => anchors.current,
       recentre: recentreMotion,
-    }
+    };
     return () => {
-      delete window.sceneBench
-    }
-  }, [])
+      delete window.sceneBench;
+    };
+  }, []);
 
   const onAnchors = useCallback((next: Anchors) => {
-    anchors.current = next
+    anchors.current = next;
     for (const [id, mark] of marks.current) {
-      const anchor = next[id]
-      if (!anchor) continue
-      mark.style.transform = `translate(${anchor.x}px, ${anchor.y}px)`
-      mark.style.opacity = anchor.visible ? "1" : "0.12"
+      const anchor = next[id];
+      if (!anchor) {
+        continue;
+      }
+      mark.style.transform = `translate(${anchor.x}px, ${anchor.y}px)`;
+      mark.style.opacity = anchor.visible ? "1" : "0.12";
     }
-  }, [])
+  }, []);
 
   const verdicts = bench.verdicts
     ? Object.fromEntries(
         PART_IDS.map((id, i) => [id, VERDICTS[(i * 2) % VERDICTS.length]])
       )
-    : undefined
+    : undefined;
 
   return (
     <main
@@ -191,8 +164,11 @@ function SceneBench() {
               <span
                 key={id}
                 ref={(element) => {
-                  if (element) marks.current.set(id, element)
-                  else marks.current.delete(id)
+                  if (element) {
+                    marks.current.set(id, element);
+                  } else {
+                    marks.current.delete(id);
+                  }
                 }}
                 className="absolute top-0 left-0 text-xs whitespace-nowrap"
               >
@@ -293,118 +269,145 @@ function SceneBench() {
         </fieldset>
       </form>
     </main>
-  )
-}
+  );
+};
 
-function Choice<T extends string>(props: {
-  label: string
-  value: T
-  options: Partial<Record<T, string>>
-  onChange: (value: T) => void
-}) {
-  return (
-    <label className="flex flex-col gap-1">
-      {props.label}
-      <select
-        className="rounded border bg-transparent px-2 py-1"
-        value={props.value}
-        onChange={(e) => props.onChange(e.target.value as T)}
-      >
-        {Object.entries(props.options as Record<string, string>).map(
-          ([value, text]) => (
-            <option key={value} value={value} className="text-black">
-              {text}
-            </option>
-          )
-        )}
-      </select>
-    </label>
-  )
-}
-
-function Range(props: {
-  label: string
-  min: number
-  value?: number
-  onChange: (value: number) => void
-}) {
-  return (
-    <label className="flex flex-col">
-      {props.label}
-      <input
-        type="range"
-        min={props.min}
-        max={1}
-        step={0.01}
-        defaultValue={props.value === undefined ? 0 : undefined}
-        value={props.value}
-        onChange={(e) => props.onChange(e.target.valueAsNumber)}
-      />
-    </label>
-  )
-}
-
-function Toggle(props: {
-  label: string
-  checked: boolean
-  onChange: (checked: boolean) => void
-}) {
-  return (
-    <label className="flex items-center gap-2">
-      <input
-        type="checkbox"
-        checked={props.checked}
-        onChange={(e) => props.onChange(e.target.checked)}
-      />
-      {props.label}
-    </label>
-  )
-}
-
-function TiltRange() {
-  return (
-    <Range
-      label="Inclinação lateral"
-      min={-1}
-      onChange={(v) =>
-        applyFrame((f) => {
-          f.motion.accel = { x: -Math.sin(v), y: Math.cos(v), z: 0 }
-        })
-      }
-    />
-  )
-}
-
-function StickRanges() {
-  return (
-    <>
-      {(["left", "right"] as const).map((side) =>
-        (["x", "y"] as const).map((axis) => (
-          <Range
-            key={side + axis}
-            label={`Analógico ${side === "left" ? "esquerdo" : "direito"}, ${axis}`}
-            min={-1}
-            onChange={(v) =>
-              applyFrame((f) => {
-                f.sticks[side][axis] = v
-              })
-            }
-          />
-        ))
+const Choice = <T extends string>(props: {
+  label: string;
+  value: T;
+  options: Partial<Record<T, string>>;
+  onChange: (value: T) => void;
+}) => (
+  <label className="flex flex-col gap-1">
+    {props.label}
+    <select
+      className="rounded border bg-transparent px-2 py-1"
+      value={props.value}
+      onChange={(e) => props.onChange(e.target.value as T)}
+    >
+      {Object.entries(props.options as Record<string, string>).map(
+        ([value, text]) => (
+          <option key={value} value={value} className="text-black">
+            {text}
+          </option>
+        )
       )}
-      {(["l2", "r2"] as const).map((id) => (
+    </select>
+  </label>
+);
+
+const Range = (props: {
+  label: string;
+  min: number;
+  value?: number;
+  onChange: (value: number) => void;
+}) => (
+  <label className="flex flex-col">
+    {props.label}
+    <input
+      type="range"
+      min={props.min}
+      max={1}
+      step={0.01}
+      defaultValue={props.value === undefined ? 0 : undefined}
+      value={props.value}
+      onChange={(e) => props.onChange(e.target.valueAsNumber)}
+    />
+  </label>
+);
+
+const Toggle = (props: {
+  label: string;
+  checked: boolean;
+  onChange: (checked: boolean) => void;
+}) => (
+  <label className="flex items-center gap-2">
+    <input
+      type="checkbox"
+      checked={props.checked}
+      onChange={(e) => props.onChange(e.target.checked)}
+    />
+    {props.label}
+  </label>
+);
+
+const TiltRange = () => (
+  <Range
+    label="Inclinação lateral"
+    min={-1}
+    onChange={(v) =>
+      applyFrame((f) => {
+        f.motion.accel = { x: -Math.sin(v), y: Math.cos(v), z: 0 };
+      })
+    }
+  />
+);
+
+const StickRanges = () => (
+  <>
+    {(["left", "right"] as const).map((side) =>
+      (["x", "y"] as const).map((axis) => (
         <Range
-          key={id}
-          label={`Gatilho ${id.toUpperCase()}`}
-          min={0}
+          key={side + axis}
+          label={`Analógico ${side === "left" ? "esquerdo" : "direito"}, ${axis}`}
+          min={-1}
           onChange={(v) =>
             applyFrame((f) => {
-              f.triggers[id] = v
-              setPressed(f, id, v > 0.1)
+              f.sticks[side][axis] = v;
             })
           }
         />
-      ))}
-    </>
-  )
-}
+      ))
+    )}
+    {(["l2", "r2"] as const).map((id) => (
+      <Range
+        key={id}
+        label={`Gatilho ${id.toUpperCase()}`}
+        min={0}
+        onChange={(v) =>
+          applyFrame((f) => {
+            f.triggers[id] = v;
+            setPressed(f, id, v > 0.1);
+          })
+        }
+      />
+    ))}
+  </>
+);
+
+export const Route = createFileRoute("/dev/scene")({ component: SceneBench });
+
+const PALETTES: Record<"light" | "dark", ScenePalette> = {
+  light: {
+    paper: "#f5f1e6",
+    ink: "#20262e",
+    body: "#fbf8f0",
+    bodyShade: "#cfc9b8",
+    part: "#ece6d6",
+    active: "#e8542a",
+    target: "#1769d2",
+    verdicts: {
+      approved: "#3f9b63",
+      intermittent: "#e0a21b",
+      "no-response": "#cf3a34",
+      "out-of-spec": "#d9722a",
+      untested: "#a9a595",
+    },
+  },
+  dark: {
+    paper: "#123a6e",
+    ink: "#dfeaf8",
+    body: "#17457f",
+    bodyShade: "#0e2f5a",
+    part: "#1d5192",
+    active: "#ffb03b",
+    target: "#6fe0ff",
+    verdicts: {
+      approved: "#57c98a",
+      intermittent: "#ffd05a",
+      "no-response": "#ff6f69",
+      "out-of-spec": "#ff9d57",
+      untested: "#5d7fa9",
+    },
+  },
+};

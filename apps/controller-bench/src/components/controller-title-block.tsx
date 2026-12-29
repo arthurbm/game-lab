@@ -1,13 +1,15 @@
-import { ZapIcon } from "lucide-react"
+import type { ControllerInfo } from "@lab/controller/contract";
+import { TitleBlock, TitleCell } from "@lab/ui/components/manual/title-block";
+import { cn } from "cn";
+import { ZapIcon } from "lucide-react";
 
-import { TitleBlock, TitleCell } from "@lab/ui/components/manual/title-block"
-import type { ControllerInfo } from "@lab/controller/contract"
-import { percent } from "@/lib/format"
-import { cn } from "cn"
+import { percent } from "@/lib/format";
 
-function Battery({ battery }: { battery: ControllerInfo["battery"] }) {
-  if (!battery) return "Sem leitura"
-  const filled = Math.round(battery.level * 10)
+const Battery = ({ battery }: { battery: ControllerInfo["battery"] }) => {
+  if (!battery) {
+    return "Sem leitura";
+  }
+  const filled = Math.round(battery.level * 10);
   return (
     <span className="flex flex-wrap items-center gap-x-2">
       <span aria-hidden className="flex gap-0.5 border border-rule p-0.5">
@@ -26,38 +28,36 @@ function Battery({ battery }: { battery: ControllerInfo["battery"] }) {
         </span>
       ) : null}
     </span>
-  )
-}
+  );
+};
 
 /** Identificação do controle, no canto da folha. */
-export function ControllerTitleBlock({
+export const ControllerTitleBlock = ({
   info,
   children,
   className,
 }: {
-  info: ControllerInfo | null
+  info: ControllerInfo | null;
   /** Células extras: data, número do laudo. */
-  children?: React.ReactNode
-  className?: string
-}) {
-  return (
-    <TitleBlock className={cn("grid-cols-2", className)}>
-      {children}
-      <TitleCell label="Controle" className="col-span-2">
-        {info?.name ?? "Nenhum ligado"}
-      </TitleCell>
-      <TitleCell label="Conexão">
-        {info ? (info.connection === "usb" ? "Cabo USB" : "Bluetooth") : "–"}
-      </TitleCell>
-      <TitleCell label="Bateria">
-        {info ? <Battery battery={info.battery} /> : "–"}
-      </TitleCell>
-      <TitleCell label="Hardware">
-        <span className="type-reading">{info?.hardwareVersion ?? "–"}</span>
-      </TitleCell>
-      <TitleCell label="Firmware">
-        <span className="type-reading">{info?.firmwareVersion ?? "–"}</span>
-      </TitleCell>
-    </TitleBlock>
-  )
-}
+  children?: React.ReactNode;
+  className?: string;
+}) => (
+  <TitleBlock className={cn("grid-cols-2", className)}>
+    {children}
+    <TitleCell label="Controle" className="col-span-2">
+      {info?.name ?? "Nenhum ligado"}
+    </TitleCell>
+    <TitleCell label="Conexão">
+      {info ? (info.connection === "usb" ? "Cabo USB" : "Bluetooth") : "–"}
+    </TitleCell>
+    <TitleCell label="Bateria">
+      {info ? <Battery battery={info.battery} /> : "–"}
+    </TitleCell>
+    <TitleCell label="Hardware">
+      <span className="type-reading">{info?.hardwareVersion ?? "–"}</span>
+    </TitleCell>
+    <TitleCell label="Firmware">
+      <span className="type-reading">{info?.firmwareVersion ?? "–"}</span>
+    </TitleCell>
+  </TitleBlock>
+);

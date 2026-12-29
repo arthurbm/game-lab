@@ -7,11 +7,11 @@ import {
   Vector2,
   Vector3,
   Vector4,
-} from "three"
-import type { IUniform, Texture } from "three"
+} from "three";
+import type { IUniform, Texture } from "three";
 
-import { FINGERS, TRAIL_LENGTH } from "./live-input"
-import { KIND, PAD } from "./parts"
+import { FINGERS, TRAIL_LENGTH } from "./live-input";
+import { KIND, PAD } from "./parts";
 
 /**
  * Primeira passada: cor chapada em um alvo e normal + número da peça no
@@ -19,48 +19,46 @@ import { KIND, PAD } from "./parts"
  * vizinhos desses dados.
  */
 
-export const LINE_ID = 200
+export const LINE_ID = 200;
 
 /** Tinta acumulada sobre a peça: cor pré-multiplicada e opacidade. */
 export class Tint {
-  readonly value = new Vector4(0, 0, 0, 0)
+  readonly value = new Vector4(0, 0, 0, 0);
 
   clear() {
-    this.value.set(0, 0, 0, 0)
+    this.value.set(0, 0, 0, 0);
   }
 
   layer(color: Color, amount: number) {
-    const v = this.value
-    const keep = 1 - amount
+    const v = this.value;
+    const keep = 1 - amount;
     v.set(
       v.x * keep + color.r * amount,
       v.y * keep + color.g * amount,
       v.z * keep + color.b * amount,
       v.w * keep + amount
-    )
+    );
   }
 }
 
 export interface SharedUniforms {
-  uPaper: IUniform<Color>
-  uInk: IUniform<Color>
-  uBody: IUniform<Color>
-  uShade: IUniform<Color>
-  uPart: IUniform<Color>
-  uActive: IUniform<Color>
-  [name: string]: IUniform
+  uPaper: IUniform<Color>;
+  uInk: IUniform<Color>;
+  uBody: IUniform<Color>;
+  uShade: IUniform<Color>;
+  uPart: IUniform<Color>;
+  uActive: IUniform<Color>;
+  [name: string]: IUniform;
 }
 
-export function createSharedUniforms(): SharedUniforms {
-  return {
-    uPaper: { value: new Color() },
-    uInk: { value: new Color() },
-    uBody: { value: new Color() },
-    uShade: { value: new Color() },
-    uPart: { value: new Color() },
-    uActive: { value: new Color() },
-  }
-}
+export const createSharedUniforms = (): SharedUniforms => ({
+  uPaper: { value: new Color() },
+  uInk: { value: new Color() },
+  uBody: { value: new Color() },
+  uShade: { value: new Color() },
+  uPart: { value: new Color() },
+  uActive: { value: new Color() },
+});
 
 const vertexShader = /* glsl */ `
   out vec3 vNormalView;
@@ -75,7 +73,7 @@ const vertexShader = /* glsl */ `
     vHatch = position;
     gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
   }
-`
+`;
 
 const fragmentShader = /* glsl */ `
   layout(location = 0) out vec4 outColor;
@@ -221,21 +219,21 @@ const fragmentShader = /* glsl */ `
     // 2.0 marca luz: fina demais para dividir espaço com o próprio contorno.
     outData = vec4(n.xy, uId, uKind == ${KIND.shell} ? 0.4 : uKind == ${KIND.light} ? 2.0 : 1.0);
   }
-`
+`;
 
-export function createSurfaceMaterial(
+export const createSurfaceMaterial = (
   shared: SharedUniforms,
   options: {
-    id: number
-    kind: number
-    pivot: Vector3
-    tint: Tint
-    innerTint: Tint
-    fill?: Vector2
-    print?: Texture | null
+    id: number;
+    kind: number;
+    pivot: Vector3;
+    tint: Tint;
+    innerTint: Tint;
+    fill?: Vector2;
+    print?: Texture | null;
   }
-) {
-  return new ShaderMaterial({
+) =>
+  new ShaderMaterial({
     glslVersion: GLSL3,
     vertexShader,
     fragmentShader,
@@ -266,12 +264,11 @@ export function createSurfaceMaterial(
         value: Array.from({ length: FINGERS }, () => new Vector4()),
       },
     },
-  })
-}
+  });
 
 /** Linhas de montagem da vista explodida, em traço e ponto. */
-export function createAssemblyMaterial(shared: SharedUniforms) {
-  return new ShaderMaterial({
+export const createAssemblyMaterial = (shared: SharedUniforms) =>
+  new ShaderMaterial({
     glslVersion: GLSL3,
     side: DoubleSide,
     vertexShader: /* glsl */ `
@@ -312,5 +309,4 @@ export function createAssemblyMaterial(shared: SharedUniforms) {
       uViewport: { value: new Vector2(1, 1) },
       uWidth: { value: 2 },
     },
-  })
-}
+  });

@@ -2,7 +2,10 @@
   "name": "game-lab",
   "private": true,
   "workspaces": {
-    "packages": ["apps/*", "packages/*"],
+    "packages": [
+      "apps/*",
+      "packages/*"
+    ],
     "catalog": {
       "@types/bun": "^1.5.0",
       "@types/react": "^19",

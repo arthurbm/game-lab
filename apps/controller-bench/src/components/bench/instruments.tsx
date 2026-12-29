@@ -1,98 +1,98 @@
-import { useEffect, useRef } from "react"
+import { DialGauge } from "@lab/ui/components/manual/dial-gauge";
+import type { DialGaugeHandle } from "@lab/ui/components/manual/dial-gauge";
+import { FigureCaption } from "@lab/ui/components/manual/figure-caption";
+import { StickPlot } from "@lab/ui/components/manual/stick-plot";
+import type { StickPlotHandle } from "@lab/ui/components/manual/stick-plot";
+import { cn } from "cn";
+import { useEffect, useRef } from "react";
 
-import { DialGauge } from "@lab/ui/components/manual/dial-gauge"
-import type { DialGaugeHandle } from "@lab/ui/components/manual/dial-gauge"
-import { FigureCaption } from "@lab/ui/components/manual/figure-caption"
-import { StickPlot } from "@lab/ui/components/manual/stick-plot"
-import type { StickPlotHandle } from "@lab/ui/components/manual/stick-plot"
-import { useControllerFrame } from "@/hooks/use-controller-frame"
-import { cn } from "cn"
+import { useControllerFrame } from "@/hooks/use-controller-frame";
 
-export function Instrument({
+export const Instrument = ({
   figure,
   title,
   children,
   className,
 }: {
-  figure: string
-  title: string
-  children: React.ReactNode
-  className?: string
-}) {
-  return (
-    <section
-      className={cn(
-        "flex min-w-0 flex-col justify-between gap-3 bg-background p-3",
-        className
-      )}
-    >
-      <h2>
-        <FigureCaption figure={figure}>{title}</FigureCaption>
-      </h2>
-      {children}
-    </section>
-  )
-}
+  figure: string;
+  title: string;
+  children: React.ReactNode;
+  className?: string;
+}) => (
+  <section
+    className={cn(
+      "flex min-w-0 flex-col justify-between gap-3 bg-background p-3",
+      className
+    )}
+  >
+    <h2>
+      <FigureCaption figure={figure}>{title}</FigureCaption>
+    </h2>
+    {children}
+  </section>
+);
 
 /** `epoch` muda quando o usuário zera as leituras. */
-export function SticksInstrument({ epoch }: { epoch: number }) {
-  const left = useRef<StickPlotHandle>(null)
-  const right = useRef<StickPlotHandle>(null)
+export const SticksInstrument = ({ epoch }: { epoch: number }) => {
+  const left = useRef<StickPlotHandle>(null);
+  const right = useRef<StickPlotHandle>(null);
   useControllerFrame(({ sticks }) => {
-    left.current?.push(sticks.left.x, sticks.left.y)
-    right.current?.push(sticks.right.x, sticks.right.y)
-  })
+    left.current?.push(sticks.left.x, sticks.left.y);
+    right.current?.push(sticks.right.x, sticks.right.y);
+  });
   useEffect(() => {
-    left.current?.reset()
-    right.current?.reset()
-  }, [epoch])
+    left.current?.reset();
+    right.current?.reset();
+  }, [epoch]);
   return (
     <div className="grid grid-cols-2 gap-3">
       <StickPlot ref={left} label="Esq." />
       <StickPlot ref={right} label="Dir." />
     </div>
-  )
-}
+  );
+};
 
-export function TriggersInstrument({ epoch }: { epoch: number }) {
-  const l2 = useRef<DialGaugeHandle>(null)
-  const r2 = useRef<DialGaugeHandle>(null)
+export const TriggersInstrument = ({ epoch }: { epoch: number }) => {
+  const l2 = useRef<DialGaugeHandle>(null);
+  const r2 = useRef<DialGaugeHandle>(null);
   useControllerFrame(({ triggers }) => {
-    l2.current?.set(triggers.l2)
-    r2.current?.set(triggers.r2)
-  })
+    l2.current?.set(triggers.l2);
+    r2.current?.set(triggers.r2);
+  });
   useEffect(() => {
-    l2.current?.reset()
-    r2.current?.reset()
-  }, [epoch])
+    l2.current?.reset();
+    r2.current?.reset();
+  }, [epoch]);
   return (
     <div className="grid grid-cols-2 gap-3">
       <DialGauge ref={l2} label="L2" />
       <DialGauge ref={r2} label="R2" />
     </div>
-  )
-}
+  );
+};
 
 /** Dedos no touchpad, na proporção da peça. */
-export function TouchpadPlot({ className }: { className?: string }) {
-  const fingers = useRef<Array<SVGGElement | null>>([])
-  const readout = useRef<HTMLParagraphElement>(null)
+export const TouchpadPlot = ({ className }: { className?: string }) => {
+  const fingers = useRef<(SVGGElement | null)[]>([]);
+  const readout = useRef<HTMLParagraphElement>(null);
   useControllerFrame(({ touches }) => {
     fingers.current.forEach((finger, i) => {
-      const touch = touches.at(i)
-      finger?.setAttribute("visibility", touch ? "visible" : "hidden")
-      if (touch)
+      const touch = touches.at(i);
+      finger?.setAttribute("visibility", touch ? "visible" : "hidden");
+      if (touch) {
         finger?.setAttribute(
           "transform",
           `translate(${(touch.x * 192).toFixed(1)} ${(touch.y * 94).toFixed(1)})`
-        )
-    })
-    if (readout.current)
+        );
+      }
+    });
+    if (readout.current) {
       readout.current.textContent =
         touches.length === 0
           ? "Nenhum dedo"
-          : touches.map(({ x, y }) => `X${whole(x)} Y${whole(y)}`).join("  ")
-  })
+          : touches.map(({ x, y }) => `X${whole(x)} Y${whole(y)}`).join("  ");
+    }
+  });
   return (
     <div className={cn("flex flex-col items-center gap-2", className)}>
       <svg viewBox="-10 -10 212 114" className="w-full max-w-64" aria-hidden>
@@ -129,7 +129,7 @@ export function TouchpadPlot({ className }: { className?: string }) {
           <g
             key={i}
             ref={(el) => {
-              fingers.current[i] = el
+              fingers.current[i] = el;
             }}
             visibility="hidden"
           >
@@ -152,37 +152,39 @@ export function TouchpadPlot({ className }: { className?: string }) {
         Nenhum dedo
       </p>
     </div>
-  )
-}
+  );
+};
 
-const whole = (value: number) => Math.round(value * 100)
+const whole = (value: number) => Math.round(value * 100);
 
-const AXES = ["x", "y", "z"] as const
+const AXES = ["x", "y", "z"] as const;
 
 /** Horizonte artificial pela gravidade e giro nos três eixos. */
-export function MotionInstrument() {
-  const horizon = useRef<SVGGElement>(null)
-  const bars = useRef<Record<string, SVGRectElement | null>>({})
-  const values = useRef<Record<string, HTMLElement | null>>({})
+export const MotionInstrument = () => {
+  const horizon = useRef<SVGGElement>(null);
+  const bars = useRef<Record<string, SVGRectElement | null>>({});
+  const values = useRef<Record<string, HTMLElement | null>>({});
   useControllerFrame(({ motion: { accel, gyro } }) => {
-    const roll = (Math.atan2(accel.x, accel.y) * 180) / Math.PI
-    const pitch = Math.atan2(accel.z, Math.hypot(accel.x, accel.y))
+    const roll = (Math.atan2(accel.x, accel.y) * 180) / Math.PI;
+    const pitch = Math.atan2(accel.z, Math.hypot(accel.x, accel.y));
     horizon.current?.setAttribute(
       "transform",
       `rotate(${roll.toFixed(1)}) translate(0 ${(pitch * 32).toFixed(1)})`
-    )
+    );
     for (const axis of AXES) {
-      const rate = gyro[axis]
-      const width = Math.min(30, Math.abs(rate) / 12)
-      bars.current[axis]?.setAttribute("width", width.toFixed(1))
+      const rate = gyro[axis];
+      const width = Math.min(30, Math.abs(rate) / 12);
+      bars.current[axis]?.setAttribute("width", width.toFixed(1));
       bars.current[axis]?.setAttribute(
         "x",
         (rate < 0 ? 30 - width : 30).toFixed(1)
-      )
-      const value = values.current[axis]
-      if (value) value.textContent = `${Math.round(rate)}`
+      );
+      const value = values.current[axis];
+      if (value) {
+        value.textContent = `${Math.round(rate)}`;
+      }
     }
-  })
+  });
   return (
     <div className="flex items-center justify-center gap-3">
       <svg viewBox="-52 -52 104 104" className="w-24 shrink-0" aria-hidden>
@@ -238,7 +240,7 @@ export function MotionInstrument() {
                 />
                 <rect
                   ref={(el) => {
-                    bars.current[axis] = el
+                    bars.current[axis] = el;
                   }}
                   x={30}
                   height={8}
@@ -249,7 +251,7 @@ export function MotionInstrument() {
               </svg>
               <span
                 ref={(el) => {
-                  values.current[axis] = el
+                  values.current[axis] = el;
                 }}
                 className="text-right type-reading"
               >
@@ -263,5 +265,5 @@ export function MotionInstrument() {
         </p>
       </dl>
     </div>
-  )
-}
+  );
+};

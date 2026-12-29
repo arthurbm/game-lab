@@ -22,68 +22,71 @@ export const BUTTONS = [
   "options",
   "ps",
   "touchpad",
-] as const
+] as const;
 
-export type ButtonId = (typeof BUTTONS)[number]
-export type StickId = "left" | "right"
-export type TriggerId = "l2" | "r2"
+export type ButtonId = (typeof BUTTONS)[number];
+export type StickId = "left" | "right";
+export type TriggerId = "l2" | "r2";
 
 export interface Vec2 {
-  x: number
-  y: number
+  x: number;
+  y: number;
 }
 
 export interface Vec3 extends Vec2 {
-  z: number
+  z: number;
 }
 
 /** Dedo no touchpad. x e y de 0 a 1, origem no canto superior esquerdo. */
 export interface Touch extends Vec2 {
-  id: number
+  id: number;
 }
 
 /** Fotografia completa do controle em um instante. */
 export interface ControllerFrame {
   /** Relógio monotônico do servidor, em ms. */
-  t: number
-  buttons: Record<ButtonId, boolean>
+  t: number;
+  buttons: Record<ButtonId, boolean>;
   /**
    * Total de vezes que cada botão desceu desde que a leitura começou.
    * Cobre toques curtos que caem entre dois frames enviados à página.
    */
-  presses: Record<ButtonId, number>
+  presses: Record<ButtonId, number>;
   /** -1 a 1. x positivo = direita, y positivo = para baixo. Sem zona morta. */
-  sticks: Record<StickId, Vec2>
+  sticks: Record<StickId, Vec2>;
   /** 0 (solto) a 1 (fundo). */
-  triggers: Record<TriggerId, number>
-  touches: Array<Touch>
+  triggers: Record<TriggerId, number>;
+  touches: Touch[];
   /** accel em g, gyro em graus por segundo, nos eixos crus do evdev. */
-  motion: { accel: Vec3; gyro: Vec3 }
+  motion: { accel: Vec3; gyro: Vec3 };
 }
 
 /** Nunca inclui o endereço do controle: o repositório é público. */
 export interface ControllerInfo {
-  name: string
+  name: string;
   /** Ex.: "0xb408". */
-  hardwareVersion: string | null
+  hardwareVersion: string | null;
   /** Ex.: "0xa007". */
-  firmwareVersion: string | null
-  connection: "usb" | "bluetooth"
+  firmwareVersion: string | null;
+  connection: "usb" | "bluetooth";
   /** level vai de 0 a 1. */
-  battery: { level: number; charging: boolean } | null
+  battery: { level: number; charging: boolean } | null;
 }
 
 export type StreamEvent =
   | { type: "connected"; info: ControllerInfo }
-  | { type: "disconnected"; reason: "not-found" | "unplugged" | "no-permission" }
-  | { type: "frame"; frame: ControllerFrame }
+  | {
+      type: "disconnected";
+      reason: "not-found" | "unplugged" | "no-permission";
+    }
+  | { type: "frame"; frame: ControllerFrame };
 
 /** GET, text/event-stream. Cada `data:` é um StreamEvent em JSON. */
-export const STREAM_PATH = "/api/controller/stream"
+export const STREAM_PATH = "/api/controller/stream";
 
-export function emptyFrame(): ControllerFrame {
+export const emptyFrame = (): ControllerFrame => {
   const fill = <T>(value: T) =>
-    Object.fromEntries(BUTTONS.map((b) => [b, value])) as Record<ButtonId, T>
+    Object.fromEntries(BUTTONS.map((b) => [b, value])) as Record<ButtonId, T>;
   return {
     t: 0,
     buttons: fill(false),
@@ -92,8 +95,8 @@ export function emptyFrame(): ControllerFrame {
     triggers: { l2: 0, r2: 0 },
     touches: [],
     motion: { accel: { x: 0, y: 0, z: 0 }, gyro: { x: 0, y: 0, z: 0 } },
-  }
-}
+  };
+};
 
 export const BUTTON_LABELS: Record<ButtonId, string> = {
   cross: "Xis",
@@ -114,4 +117,4 @@ export const BUTTON_LABELS: Record<ButtonId, string> = {
   options: "Options",
   ps: "Botão PS",
   touchpad: "Clique do touchpad",
-}
+};

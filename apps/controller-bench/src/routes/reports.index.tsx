@@ -1,13 +1,12 @@
-import { Link, createFileRoute } from "@tanstack/react-router"
-
-import { ToneMark } from "@lab/ui/components/manual/stamp"
+import { buttonVariants } from "@lab/ui/components/button";
 import {
   Empty,
   EmptyContent,
   EmptyDescription,
   EmptyHeader,
   EmptyTitle,
-} from "@lab/ui/components/empty"
+} from "@lab/ui/components/empty";
+import { ToneMark } from "@lab/ui/components/manual/stamp";
 import {
   Table,
   TableBody,
@@ -15,26 +14,21 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from "@lab/ui/components/table"
-import { buttonVariants } from "@lab/ui/components/button"
-import { VERDICT_LABELS } from "@/diagnosis/contract"
-import type { Report, Verdict } from "@/diagnosis/contract"
-import { listReports } from "@/reports/functions"
-import { formatDate } from "@/lib/format"
-import { VERDICT_TONES, countVerdicts } from "@/lib/parts"
-import { cn } from "cn"
+} from "@lab/ui/components/table";
+import { Link, createFileRoute } from "@tanstack/react-router";
+import { cn } from "cn";
 
-export const Route = createFileRoute("/reports/")({
-  head: () => ({ meta: [{ title: "Laudos · Manual de serviço" }] }),
-  loader: () => listReports(),
-  component: ReportList,
-})
+import { VERDICT_LABELS } from "@/diagnosis/contract";
+import type { Report, Verdict } from "@/diagnosis/contract";
+import { formatDate } from "@/lib/format";
+import { VERDICT_TONES, countVerdicts } from "@/lib/parts";
+import { listReports } from "@/reports/functions";
 
-function Counts({ report }: { report: Report }) {
-  const counts = countVerdicts(report.results)
+const Counts = ({ report }: { report: Report }) => {
+  const counts = countVerdicts(report.results);
   return (
     <ul className="flex flex-wrap gap-x-3 gap-y-1">
-      {(Object.entries(counts) as Array<[Verdict, number]>)
+      {(Object.entries(counts) as [Verdict, number][])
         .filter(([, n]) => n > 0)
         .map(([verdict, n]) => (
           <li
@@ -48,12 +42,12 @@ function Counts({ report }: { report: Report }) {
           </li>
         ))}
     </ul>
-  )
-}
+  );
+};
 
-function ReportList() {
-  const reports = Route.useLoaderData()
-  if (reports.length === 0)
+const ReportList = () => {
+  const reports = Route.useLoaderData();
+  if (reports.length === 0) {
     return (
       <main className="flex flex-1 paper-grid p-4">
         <Empty>
@@ -72,7 +66,8 @@ function ReportList() {
           </EmptyContent>
         </Empty>
       </main>
-    )
+    );
+  }
   return (
     <main className="flex flex-1 flex-col gap-6 p-4 sm:p-8">
       <div className="flex flex-wrap items-end justify-between gap-4">
@@ -125,5 +120,11 @@ function ReportList() {
         </Table>
       </div>
     </main>
-  )
-}
+  );
+};
+
+export const Route = createFileRoute("/reports/")({
+  head: () => ({ meta: [{ title: "Laudos · Manual de serviço" }] }),
+  loader: () => listReports(),
+  component: ReportList,
+});

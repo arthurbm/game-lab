@@ -1,10 +1,10 @@
-import type { Step } from "@/diagnosis/contract"
+import type { Step } from "@/diagnosis/contract";
 
 interface Request {
-  verb: string
+  verb: string;
   /** Em letra de cartaz, para ler de longe. */
-  target: string
-  how: string
+  target: string;
+  how: string;
 }
 
 const DPAD = {
@@ -12,7 +12,7 @@ const DPAD = {
   dpadDown: "baixo",
   dpadLeft: "esquerda",
   dpadRight: "direita",
-}
+};
 
 const HOW: Partial<Record<string, string>> = {
   l1: "O de cima, atrás do controle, do lado esquerdo.",
@@ -25,7 +25,7 @@ const HOW: Partial<Record<string, string>> = {
   options: "O botão pequeno à direita do touchpad.",
   ps: "O botão redondo no centro, entre os analógicos.",
   touchpad: "Aperte a superfície até ouvir o clique.",
-}
+};
 
 const NAMES: Partial<Record<string, string>> = {
   cross: "Xis",
@@ -36,48 +36,53 @@ const NAMES: Partial<Record<string, string>> = {
   options: "Options",
   ps: "Botão PS",
   touchpad: "Touchpad",
-}
+};
 
-export function requestFor(step: Step): Request {
+export const requestFor = (step: Step): Request => {
   switch (step.kind) {
-    case "rest":
+    case "rest": {
       return {
         verb: "Não toque em nada",
         target: "Solte o controle",
         how: "Deixe o controle parado na mesa. O teste mede o que ele envia sozinho.",
-      }
+      };
+    }
     case "button": {
-      const { button } = step
-      const how = HOW[button] ?? "Aperte e solte, uma vez para cada pedido."
-      if (button in DPAD)
+      const { button } = step;
+      const how = HOW[button] ?? "Aperte e solte, uma vez para cada pedido.";
+      if (button in DPAD) {
         return {
           verb: "Aperte",
           target: `Direcional ${DPAD[button as keyof typeof DPAD]}`,
           how,
-        }
+        };
+      }
       return {
         verb: "Aperte",
         target: NAMES[button] ?? button.toUpperCase(),
         how,
-      }
+      };
     }
-    case "trigger":
+    case "trigger": {
       return {
         verb: "Aperte até o fundo e solte",
         target: `Gatilho ${step.trigger.toUpperCase()}`,
         how: "Devagar, do começo ao fim do curso. O ponteiro deve chegar a 100%.",
-      }
-    case "stick":
+      };
+    }
+    case "stick": {
       return {
         verb: "Gire encostando na borda",
         target: `Analógico ${step.stick === "left" ? "esquerdo" : "direito"}`,
         how: "Dê duas voltas completas, sem pressa.",
-      }
-    case "touchpad":
+      };
+    }
+    case "touchpad": {
       return {
         verb: "Passe o dedo por toda a área",
         target: "Touchpad",
         how: "Vá de um canto ao outro, como quem pinta a superfície.",
-      }
+      };
+    }
   }
-}
+};

@@ -2,7 +2,5 @@
   "$schema": "https://ui.shadcn.com/schema/registry.json",
   "name": "game-lab",
   "homepage": "https://github.com/arthurbm/game-lab",
-  "include": [
-    "packages/ui/registry.json"
-  ]
+  "include": ["packages/ui/registry.json"]
 }

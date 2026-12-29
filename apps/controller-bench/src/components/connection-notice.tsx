@@ -1,26 +1,29 @@
-import { Notice } from "@lab/ui/components/manual/notice"
-import { useControllerStore } from "@lab/controller/store"
+import { useControllerStore } from "@lab/controller/store";
+import { Notice } from "@lab/ui/components/manual/notice";
 
 /** O que fazer quando não há leitura. Não mostra nada com o controle ligado. */
-export function ConnectionNotice({
+export const ConnectionNotice = ({
   children,
   className,
 }: {
   /** O que acontece com a tarefa em curso enquanto não há leitura. */
-  children?: React.ReactNode
-  className?: string
-}) {
-  const connection = useControllerStore((state) => state.connection)
-  if (connection.status === "connected") return null
-  if (connection.status === "connecting")
+  children?: React.ReactNode;
+  className?: string;
+}) => {
+  const connection = useControllerStore((state) => state.connection);
+  if (connection.status === "connected") {
+    return null;
+  }
+  if (connection.status === "connecting") {
     return (
       <Notice title="Procurando o controle" className={className} role="status">
         <p>Ligue o controle neste computador com um cabo USB.</p>
         {children}
       </Notice>
-    )
+    );
+  }
   switch (connection.reason) {
-    case "not-found":
+    case "not-found": {
       return (
         <Notice
           kind="attention"
@@ -38,8 +41,9 @@ export function ConnectionNotice({
           </p>
           {children}
         </Notice>
-      )
-    case "unplugged":
+      );
+    }
+    case "unplugged": {
       return (
         <Notice
           kind="attention"
@@ -53,8 +57,9 @@ export function ConnectionNotice({
           </p>
           {children}
         </Notice>
-      )
-    case "no-permission":
+      );
+    }
+    case "no-permission": {
       return (
         <Notice
           kind="danger"
@@ -73,8 +78,9 @@ export function ConnectionNotice({
           </pre>
           {children}
         </Notice>
-      )
-    case "server":
+      );
+    }
+    case "server": {
       return (
         <Notice
           kind="danger"
@@ -88,6 +94,7 @@ export function ConnectionNotice({
           </p>
           {children}
         </Notice>
-      )
+      );
+    }
   }
-}
+};

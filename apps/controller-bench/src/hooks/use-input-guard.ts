@@ -1,9 +1,8 @@
-import { useEffect } from "react"
+import { BUTTONS } from "@lab/controller/contract";
+import { useControllerStore } from "@lab/controller/store";
+import { useEffect } from "react";
 
-import { BUTTONS } from "@lab/controller/contract"
-import { useControllerStore } from "@lab/controller/store"
-
-const QUIET_MS = 350
+const QUIET_MS = 350;
 const EVENTS = [
   "pointerdown",
   "mousedown",
@@ -15,7 +14,7 @@ const EVENTS = [
   "keydown",
   "keyup",
   "wheel",
-] as const
+] as const;
 
 /**
  * O sistema usa o touchpad como mouse, e o Steam traduz botões em teclas.
@@ -23,33 +22,46 @@ const EVENTS = [
  * que testar uma peça nunca acione a página. Só mudança conta: um botão
  * preso não bloqueia o mouse e o teclado de verdade.
  */
-export function useInputGuard() {
+export const useInputGuard = () => {
   useEffect(() => {
-    let lastActivity = -Infinity
+    let lastActivity = -Infinity;
     const unsubscribe = useControllerStore.subscribe(({ frame }, previous) => {
-      const before = previous.frame
-      if (frame === before) return
+      const before = previous.frame;
+      if (frame === before) {
+        return;
+      }
       const moved =
         frame.touches.length !== before.touches.length ||
         frame.touches.some((touch, i) => {
-          const old = before.touches.at(i)
-          return !old || old.x !== touch.x || old.y !== touch.y
-        })
-      if (moved || BUTTONS.some((b) => frame.buttons[b] !== before.buttons[b]))
-        lastActivity = performance.now()
-    })
+          const old = before.touches.at(i);
+          return !old || old.x !== touch.x || old.y !== touch.y;
+        });
+      if (
+        moved ||
+        BUTTONS.some((b) => frame.buttons[b] !== before.buttons[b])
+      ) {
+        lastActivity = performance.now();
+      }
+    });
     const block = (event: Event) => {
-      if (!event.isTrusted) return
-      if (performance.now() - lastActivity > QUIET_MS) return
-      event.preventDefault()
-      event.stopImmediatePropagation()
+      if (!event.isTrusted) {
+        return;
+      }
+      if (performance.now() - lastActivity > QUIET_MS) {
+        return;
+      }
+      event.preventDefault();
+      event.stopImmediatePropagation();
+    };
+    const options = { capture: true, passive: false };
+    for (const name of EVENTS) {
+      window.addEventListener(name, block, options);
     }
-    const options = { capture: true, passive: false }
-    for (const name of EVENTS) window.addEventListener(name, block, options)
     return () => {
-      unsubscribe()
-      for (const name of EVENTS)
-        window.removeEventListener(name, block, options)
-    }
-  }, [])
-}
+      unsubscribe();
+      for (const name of EVENTS) {
+        window.removeEventListener(name, block, options);
+      }
+    };
+  }, []);
+};

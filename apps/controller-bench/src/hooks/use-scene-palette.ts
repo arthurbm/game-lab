@@ -1,16 +1,16 @@
-import { useMemo } from "react"
+import { useMemo } from "react";
 
-import type { ScenePalette } from "@/scene/contract"
-import { useUiStore } from "@/stores/ui"
+import type { ScenePalette } from "@/scene/contract";
+import { useUiStore } from "@/stores/ui";
 
 /** Lê os tokens do tema em uso. Só no navegador; a cena converte as cores. */
-export function useScenePalette(): ScenePalette {
-  const theme = useUiStore((state) => state.theme)
+export const useScenePalette = (): ScenePalette => {
+  const theme = useUiStore((state) => state.theme);
   return useMemo(() => {
-    void theme
-    const styles = getComputedStyle(document.documentElement)
+    void theme;
+    const styles = getComputedStyle(document.documentElement);
     const color = (token: string) =>
-      styles.getPropertyValue(`--${token}`).trim()
+      styles.getPropertyValue(`--${token}`).trim();
     return {
       paper: color("background"),
       ink: color("rule"),
@@ -26,6 +26,6 @@ export function useScenePalette(): ScenePalette {
         "out-of-spec": color("offspec"),
         untested: color("untested"),
       },
-    }
-  }, [theme])
-}
+    };
+  }, [theme]);
+};

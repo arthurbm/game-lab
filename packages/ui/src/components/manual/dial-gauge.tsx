@@ -1,66 +1,66 @@
-import { useImperativeHandle, useRef } from "react"
-import type { Ref } from "react"
-
-import { cn } from "cn"
+import { cn } from "cn";
+import { useImperativeHandle, useRef } from "react";
+import type { Ref } from "react";
 
 export interface DialGaugeHandle {
   /** 0 a 1. Escreve direto no DOM, sem re-render. */
-  set: (value: number) => void
+  set: (value: number) => void;
   /** Apaga a marca do máximo. */
-  reset: () => void
+  reset: () => void;
 }
 
-const SWEEP = 100
-const CX = 60
-const CY = 66
-const angleOf = (value: number) => -SWEEP / 2 + value * SWEEP
+const SWEEP = 100;
+const CX = 60;
+const CY = 66;
+const angleOf = (value: number) => -SWEEP / 2 + value * SWEEP;
 
-function polar(radius: number, value: number) {
-  const a = ((angleOf(value) - 90) * Math.PI) / 180
+const polar = (radius: number, value: number) => {
+  const a = ((angleOf(value) - 90) * Math.PI) / 180;
   return {
     x: +(CX + radius * Math.cos(a)).toFixed(2),
     y: +(CY + radius * Math.sin(a)).toFixed(2),
-  }
-}
+  };
+};
 
 /** Mostrador de ponteiro. A marca fina guarda o maior valor visto. */
-export function DialGauge({
+export const DialGauge = ({
   ref,
   label,
   className,
 }: {
-  ref?: Ref<DialGaugeHandle>
-  label: string
-  className?: string
-}) {
-  const needle = useRef<SVGGElement>(null)
-  const peak = useRef<SVGGElement>(null)
-  const readout = useRef<HTMLSpanElement>(null)
-  const max = useRef(0)
+  ref?: Ref<DialGaugeHandle>;
+  label: string;
+  className?: string;
+}) => {
+  const needle = useRef<SVGGElement>(null);
+  const peak = useRef<SVGGElement>(null);
+  const readout = useRef<HTMLSpanElement>(null);
+  const max = useRef(0);
 
   useImperativeHandle(ref, () => {
     const place = (el: SVGGElement | null, value: number) =>
-      el?.setAttribute("transform", `rotate(${angleOf(value)} ${CX} ${CY})`)
+      el?.setAttribute("transform", `rotate(${angleOf(value)} ${CX} ${CY})`);
     return {
       set: (raw) => {
-        const value = Math.min(1, Math.max(0, raw))
-        place(needle.current, value)
+        const value = Math.min(1, Math.max(0, raw));
+        place(needle.current, value);
         if (value > max.current) {
-          max.current = value
-          place(peak.current, value)
+          max.current = value;
+          place(peak.current, value);
         }
-        if (readout.current)
-          readout.current.textContent = `${Math.round(value * 100)}%`
+        if (readout.current) {
+          readout.current.textContent = `${Math.round(value * 100)}%`;
+        }
       },
       reset: () => {
-        max.current = 0
-        place(peak.current, 0)
+        max.current = 0;
+        place(peak.current, 0);
       },
-    }
-  })
+    };
+  });
 
-  const from = polar(50, 0)
-  const to = polar(50, 1)
+  const from = polar(50, 0);
+  const to = polar(50, 1);
   return (
     <div
       data-slot="dial-gauge"
@@ -74,9 +74,9 @@ export function DialGauge({
           strokeWidth={1.5}
         />
         {Array.from({ length: 21 }, (_, i) => {
-          const major = i % 5 === 0
-          const a = polar(50, i / 20)
-          const b = polar(major ? 42 : 46, i / 20)
+          const major = i % 5 === 0;
+          const a = polar(50, i / 20);
+          const b = polar(major ? 42 : 46, i / 20);
           return (
             <line
               key={i}
@@ -87,7 +87,7 @@ export function DialGauge({
               className="stroke-rule"
               strokeWidth={major ? 1.5 : 0.75}
             />
-          )
+          );
         })}
         <g ref={peak} transform={`rotate(${angleOf(0)} ${CX} ${CY})`}>
           <path
@@ -115,5 +115,5 @@ export function DialGauge({
         </span>
       </p>
     </div>
-  )
-}
+  );
+};

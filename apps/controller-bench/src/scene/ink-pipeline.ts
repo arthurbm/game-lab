@@ -15,11 +15,11 @@ import {
   UnsignedIntType,
   Vector2,
   WebGLRenderTarget,
-} from "three"
-import type { PerspectiveCamera, WebGLRenderer } from "three"
+} from "three";
+import type { PerspectiveCamera, WebGLRenderer } from "three";
 
-import { LINE_ID } from "./surface-material"
-import type { SharedUniforms } from "./surface-material"
+import { LINE_ID } from "./surface-material";
+import type { SharedUniforms } from "./surface-material";
 
 const fullscreen = /* glsl */ `
   out vec2 vUv;
@@ -27,7 +27,7 @@ const fullscreen = /* glsl */ `
     vUv = uv;
     gl_Position = vec4(position.xy, 0.0, 1.0);
   }
-`
+`;
 
 const haloShader = /* glsl */ `
   in vec2 vUv;
@@ -48,7 +48,7 @@ const haloShader = /* glsl */ `
     sum += (fetch(vUv + uStep * 5.176) + fetch(vUv - uStep * 5.176)) * 0.0104;
     outColor = sum;
   }
-`
+`;
 
 const inkShader = /* glsl */ `
   in vec2 vUv;
@@ -136,31 +136,30 @@ const inkShader = /* glsl */ `
     vec3 wash = halo.rgb / max(halo.a, 1e-4);
     outColor = vec4(mix(total.rgb, wash, strength), total.a + (1.0 - total.a) * strength);
   }
-`
+`;
 
-function halo() {
-  return new WebGLRenderTarget(1, 1, {
+const halo = () =>
+  new WebGLRenderTarget(1, 1, {
     type: UnsignedByteType,
     format: RGBAFormat,
     minFilter: LinearFilter,
     magFilter: LinearFilter,
     depthBuffer: false,
-  })
-}
+  });
 
 /** Desenha a cena em dados (cor, normal, peça) e depois passa a nanquim. */
 export class InkPipeline {
-  readonly bufferSize = new Vector2(1, 1)
-  private readonly data: WebGLRenderTarget
-  private readonly haloA = halo()
-  private readonly haloB = halo()
-  private readonly camera = new OrthographicCamera(-1, 1, 1, -1, 0, 1)
-  private readonly geometry = new PlaneGeometry(2, 2)
-  private readonly quad = new Mesh(this.geometry)
-  private readonly stage = new Scene()
-  private readonly ink: ShaderMaterial
-  private readonly blur: ShaderMaterial
-  private readonly screen = new Vector2()
+  readonly bufferSize = new Vector2(1, 1);
+  private readonly data: WebGLRenderTarget;
+  private readonly haloA = halo();
+  private readonly haloB = halo();
+  private readonly camera = new OrthographicCamera(-1, 1, 1, -1, 0, 1);
+  private readonly geometry = new PlaneGeometry(2, 2);
+  private readonly quad = new Mesh(this.geometry);
+  private readonly stage = new Scene();
+  private readonly ink: ShaderMaterial;
+  private readonly blur: ShaderMaterial;
+  private readonly screen = new Vector2();
 
   constructor(shared: SharedUniforms) {
     this.data = new WebGLRenderTarget(1, 1, {
@@ -168,16 +167,16 @@ export class InkPipeline {
       minFilter: NearestFilter,
       magFilter: NearestFilter,
       depthTexture: new DepthTexture(1, 1, UnsignedIntType),
-    })
+    });
     // Peça e normal precisam de sinal e de valores acima de 1.
-    this.data.textures[1].type = HalfFloatType
+    this.data.textures[1].type = HalfFloatType;
     const common = {
       glslVersion: GLSL3,
       vertexShader: fullscreen,
       depthTest: false,
       depthWrite: false,
       blending: NoBlending,
-    }
+    };
     this.blur = new ShaderMaterial({
       ...common,
       fragmentShader: haloShader,
@@ -186,7 +185,7 @@ export class InkPipeline {
         uStep: { value: new Vector2() },
         uExtract: { value: true },
       },
-    })
+    });
     this.ink = new ShaderMaterial({
       ...common,
       fragmentShader: inkShader,
@@ -204,77 +203,83 @@ export class InkPipeline {
         uFar: { value: 10 },
         uSlope: { value: new Vector2() },
       },
-    })
-    this.quad.frustumCulled = false
-    this.stage.add(this.quad)
+    });
+    this.quad.frustumCulled = false;
+    this.stage.add(this.quad);
   }
 
   /** `samples` é a densidade do alvo em relação ao pixel do dispositivo. */
   resize(gl: WebGLRenderer, samples: number) {
-    gl.getDrawingBufferSize(this.screen)
-    const width = Math.max(1, Math.round(this.screen.x * samples))
-    const height = Math.max(1, Math.round(this.screen.y * samples))
-    if (this.bufferSize.x === width && this.bufferSize.y === height) return
-    this.bufferSize.set(width, height)
-    this.data.setSize(width, height)
+    gl.getDrawingBufferSize(this.screen);
+    const width = Math.max(1, Math.round(this.screen.x * samples));
+    const height = Math.max(1, Math.round(this.screen.y * samples));
+    if (this.bufferSize.x === width && this.bufferSize.y === height) {
+      return;
+    }
+    this.bufferSize.set(width, height);
+    this.data.setSize(width, height);
     // O brilho é medido em pixels CSS para ter o mesmo raio em toda tela.
-    const css = gl.getPixelRatio() * 4
-    for (const target of [this.haloA, this.haloB])
+    const css = gl.getPixelRatio() * 4;
+    for (const target of [this.haloA, this.haloB]) {
       target.setSize(
         Math.max(1, Math.round(this.screen.x / css)),
         Math.max(1, Math.round(this.screen.y / css))
-      )
-    const reach = (width / this.screen.x) * gl.getPixelRatio()
-    this.ink.uniforms.uTexel.value.set(1 / width, 1 / height)
-    this.ink.uniforms.uPixel.value.set(1 / this.screen.x, 1 / this.screen.y)
-    this.ink.uniforms.uThin.value = Math.max(1, reach * 0.4)
-    this.ink.uniforms.uBold.value = Math.max(1, reach * 0.85)
+      );
+    }
+    const reach = (width / this.screen.x) * gl.getPixelRatio();
+    this.ink.uniforms.uTexel.value.set(1 / width, 1 / height);
+    this.ink.uniforms.uPixel.value.set(1 / this.screen.x, 1 / this.screen.y);
+    this.ink.uniforms.uThin.value = Math.max(1, reach * 0.4);
+    this.ink.uniforms.uBold.value = Math.max(1, reach * 0.85);
   }
 
   render(gl: WebGLRenderer, scene: Scene, camera: PerspectiveCamera) {
-    const autoClear = gl.autoClear
-    gl.autoClear = true
-    gl.setClearColor(0x000000, 0)
-    gl.setRenderTarget(this.data)
-    gl.render(scene, camera)
+    const { autoClear } = gl;
+    gl.autoClear = true;
+    gl.setClearColor(0x00_00_00, 0);
+    gl.setRenderTarget(this.data);
+    gl.render(scene, camera);
 
-    const blur = this.blur.uniforms
-    this.quad.material = this.blur
-    const { width, height } = this.haloA
-    const passes: Array<
-      [WebGLRenderTarget, WebGLRenderTarget["texture"], number, number]
-    > = [
+    const blur = this.blur.uniforms;
+    this.quad.material = this.blur;
+    const { width, height } = this.haloA;
+    const passes: [
+      WebGLRenderTarget,
+      WebGLRenderTarget["texture"],
+      number,
+      number,
+    ][] = [
       [this.haloA, this.data.textures[0], 1, 0],
       [this.haloB, this.haloA.texture, 0, 1],
       [this.haloA, this.haloB.texture, 2, 0],
       [this.haloB, this.haloA.texture, 0, 2],
-    ]
+    ];
     passes.forEach(([target, source, x, y], i) => {
-      blur.uSource.value = source
-      blur.uExtract.value = i === 0
-      blur.uStep.value.set(x / width, y / height)
-      gl.setRenderTarget(target)
-      gl.render(this.stage, this.camera)
-    })
+      blur.uSource.value = source;
+      blur.uExtract.value = i === 0;
+      blur.uStep.value.set(x / width, y / height);
+      gl.setRenderTarget(target);
+      gl.render(this.stage, this.camera);
+    });
 
-    const slope = Math.tan((camera.fov * Math.PI) / 360)
-    const ink = this.ink.uniforms
-    ink.uNear.value = camera.near
-    ink.uFar.value = camera.far
-    ink.uSlope.value.set(slope * camera.aspect, slope)
-    this.quad.material = this.ink
-    gl.setRenderTarget(null)
-    gl.render(this.stage, this.camera)
-    gl.autoClear = autoClear
+    const slope = Math.tan((camera.fov * Math.PI) / 360);
+    const ink = this.ink.uniforms;
+    ink.uNear.value = camera.near;
+    ink.uFar.value = camera.far;
+    ink.uSlope.value.set(slope * camera.aspect, slope);
+    this.quad.material = this.ink;
+    gl.setRenderTarget(null);
+    gl.render(this.stage, this.camera);
+    gl.autoClear = autoClear;
   }
 
   dispose() {
-    this.data.depthTexture?.dispose()
-    this.data.dispose()
-    this.haloA.dispose()
-    this.haloB.dispose()
-    this.geometry.dispose()
-    this.ink.dispose()
-    this.blur.dispose()
+    this.data.depthTexture?.dispose();
+    this.data.dispose();
+    this.haloA.dispose();
+    this.haloB.dispose();
+    this.geometry.dispose();
+    this.ink.dispose();
+    this.blur.dispose();
   }
 }

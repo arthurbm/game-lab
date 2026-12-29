@@ -1,67 +1,69 @@
-import { useEffect, useRef } from "react"
-
-import { TouchpadPlot } from "@/components/bench/instruments"
-import { ConnectionNotice } from "@/components/connection-notice"
-import { ControllerDrawing } from "@/components/controller-drawing"
+import type { StickId, TriggerId } from "@lab/controller/contract";
+import { useControllerStore } from "@lab/controller/store";
+import { Button } from "@lab/ui/components/button";
 import {
   CalloutLabel,
   CalloutLine,
   CalloutLines,
   useCallouts,
-} from "@lab/ui/components/manual/callout"
-import { DialGauge } from "@lab/ui/components/manual/dial-gauge"
-import type { DialGaugeHandle } from "@lab/ui/components/manual/dial-gauge"
-import { Notice } from "@lab/ui/components/manual/notice"
-import { Stamp, ToneMark } from "@lab/ui/components/manual/stamp"
-import { StickPlot } from "@lab/ui/components/manual/stick-plot"
-import type { StickPlotHandle } from "@lab/ui/components/manual/stick-plot"
-import { TickRuler } from "@lab/ui/components/manual/tick-ruler"
-import type { TickRulerHandle } from "@lab/ui/components/manual/tick-ruler"
-import { Button } from "@lab/ui/components/button"
-import type { StickId, TriggerId } from "@lab/controller/contract"
-import { useControllerStore } from "@lab/controller/store"
-import { VERDICT_LABELS } from "@/diagnosis/contract"
-import type { Session, Step } from "@/diagnosis/contract"
-import { useControllerFrame } from "@/hooks/use-controller-frame"
+} from "@lab/ui/components/manual/callout";
+import { DialGauge } from "@lab/ui/components/manual/dial-gauge";
+import type { DialGaugeHandle } from "@lab/ui/components/manual/dial-gauge";
+import { Notice } from "@lab/ui/components/manual/notice";
+import { Stamp, ToneMark } from "@lab/ui/components/manual/stamp";
+import { StickPlot } from "@lab/ui/components/manual/stick-plot";
+import type { StickPlotHandle } from "@lab/ui/components/manual/stick-plot";
+import { TickRuler } from "@lab/ui/components/manual/tick-ruler";
+import type { TickRulerHandle } from "@lab/ui/components/manual/tick-ruler";
+import { cn } from "cn";
+import { useEffect, useRef } from "react";
+
+import { TouchpadPlot } from "@/components/bench/instruments";
+import { ConnectionNotice } from "@/components/connection-notice";
+import { ControllerDrawing } from "@/components/controller-drawing";
+import { VERDICT_LABELS } from "@/diagnosis/contract";
+import type { Session, Step } from "@/diagnosis/contract";
+import { useControllerFrame } from "@/hooks/use-controller-frame";
 import {
   PARTS,
   VERDICT_TONES,
   sceneVerdicts,
   stepName,
   stepPart,
-} from "@/lib/parts"
-import { cn } from "cn"
-import { useTestStore } from "@/stores/test-session"
-import { Checklist } from "./checklist"
-import { requestFor } from "./request"
-import { StepGlyph } from "./step-glyph"
+} from "@/lib/parts";
+import { useTestStore } from "@/stores/test-session";
+
+import { Checklist } from "./checklist";
+import { requestFor } from "./request";
+import { StepGlyph } from "./step-glyph";
 
 /** Prazo do pedido ou andamento do passo, escrito a cada frame. */
-function StepRuler() {
-  const ruler = useRef<TickRulerHandle>(null)
+const StepRuler = () => {
+  const ruler = useRef<TickRulerHandle>(null);
   useEffect(() => {
     const draw = () => {
-      const { session } = useTestStore.getState()
-      if (session)
-        ruler.current?.set(session.pulse?.timeLeft ?? session.stepProgress)
-    }
-    draw()
-    return useTestStore.subscribe(draw)
-  }, [])
-  return <TickRuler ref={ruler} className="h-7 sm:h-9" />
-}
+      const { session } = useTestStore.getState();
+      if (session) {
+        ruler.current?.set(session.pulse?.timeLeft ?? session.stepProgress);
+      }
+    };
+    draw();
+    return useTestStore.subscribe(draw);
+  }, []);
+  return <TickRuler ref={ruler} className="h-7 sm:h-9" />;
+};
 
-const LAST = 3
+const LAST = 3;
 
 /** Os três pedidos de um botão: atendido, perdido, em curso. */
-function Presses() {
-  const marks = useTestStore((state) => state.marks)
-  const waiting = useTestStore((state) => state.session?.waitingRelease)
+const Presses = () => {
+  const marks = useTestStore((state) => state.marks);
+  const waiting = useTestStore((state) => state.session?.waitingRelease);
   return (
     <ol className="flex gap-2 sm:gap-3" aria-label="Pedidos deste botão">
       {Array.from({ length: LAST }, (_, i) => {
-        const mark = marks.at(i)
-        const current = i === marks.length && !waiting
+        const mark = marks.at(i);
+        const current = i === marks.length && !waiting;
         return (
           <li
             key={i}
@@ -88,61 +90,66 @@ function Presses() {
                   : "sem resposta"}
             </span>
           </li>
-        )
+        );
       })}
     </ol>
-  )
-}
+  );
+};
 
-function LiveStick({ stick }: { stick: StickId }) {
-  const plot = useRef<StickPlotHandle>(null)
+const LiveStick = ({ stick }: { stick: StickId }) => {
+  const plot = useRef<StickPlotHandle>(null);
   useControllerFrame(({ sticks }) =>
     plot.current?.push(sticks[stick].x, sticks[stick].y)
-  )
-  return <StickPlot ref={plot} label="Curso" className="w-36" />
-}
+  );
+  return <StickPlot ref={plot} label="Curso" className="w-36" />;
+};
 
-function LiveTrigger({ trigger }: { trigger: TriggerId }) {
-  const gauge = useRef<DialGaugeHandle>(null)
-  useControllerFrame(({ triggers }) => gauge.current?.set(triggers[trigger]))
+const LiveTrigger = ({ trigger }: { trigger: TriggerId }) => {
+  const gauge = useRef<DialGaugeHandle>(null);
+  useControllerFrame(({ triggers }) => gauge.current?.set(triggers[trigger]));
   return (
     <DialGauge
       ref={gauge}
       label="Pressão"
       className="w-52 [&_svg]:max-w-none"
     />
-  )
-}
+  );
+};
 
-function StepInstrument({ step }: { step: Step }) {
+const StepInstrument = ({ step }: { step: Step }) => {
   switch (step.kind) {
-    case "rest":
-      return null
-    case "button":
+    case "rest": {
+      return null;
+    }
+    case "button": {
       return (
         <div className="flex flex-wrap items-center gap-x-3 sm:gap-x-5">
           <Presses />
           <ReleaseHint />
         </div>
-      )
-    case "trigger":
-      return <LiveTrigger trigger={step.trigger} />
-    case "stick":
-      return <LiveStick stick={step.stick} />
-    case "touchpad":
-      return <TouchpadPlot className="w-64" />
+      );
+    }
+    case "trigger": {
+      return <LiveTrigger trigger={step.trigger} />;
+    }
+    case "stick": {
+      return <LiveStick stick={step.stick} />;
+    }
+    case "touchpad": {
+      return <TouchpadPlot className="w-64" />;
+    }
   }
-}
+};
 
 /** Linha de apoio: some quando não há o que dizer, sem mexer no layout. */
-function ReleaseHint() {
+const ReleaseHint = () => {
   const show = useTestStore(
     ({ session, marks }) =>
       session?.waitingRelease === true && marks.length < LAST
-  )
+  );
   const held = useControllerStore((state) =>
     Object.values(state.frame.buttons).some(Boolean)
-  )
+  );
   return (
     <p
       className={cn(
@@ -152,22 +159,23 @@ function ReleaseHint() {
     >
       Agora solte
     </p>
-  )
-}
+  );
+};
 
-function Paused() {
-  const pausedBy = useTestStore((state) => state.pausedBy)
+const Paused = () => {
+  const pausedBy = useTestStore((state) => state.pausedBy);
   const connected = useControllerStore(
     (state) => state.connection.status === "connected"
-  )
-  const run = useTestStore((state) => state.run)
-  const reset = useTestStore((state) => state.reset)
-  if (!connected)
+  );
+  const run = useTestStore((state) => state.run);
+  const reset = useTestStore((state) => state.reset);
+  if (!connected) {
     return (
       <ConnectionNotice>
         <p>O teste espera aqui e continua do mesmo item.</p>
       </ConnectionNotice>
-    )
+    );
+  }
   return (
     <Notice
       kind="attention"
@@ -186,33 +194,33 @@ function Paused() {
     >
       <p>Aperte qualquer botão do controle para continuar de onde parou.</p>
     </Notice>
-  )
-}
+  );
+};
 
-export function Running({ session }: { session: Session }) {
-  const stage = useTestStore((state) => state.stage)
-  const stamped = useTestStore((state) => state.stamped)
-  const pause = useTestStore((state) => state.pause)
-  const skip = useTestStore((state) => state.skip)
-  const callouts = useCallouts()
-  const heading = useRef<HTMLHeadingElement>(null)
+export const Running = ({ session }: { session: Session }) => {
+  const stage = useTestStore((state) => state.stage);
+  const stamped = useTestStore((state) => state.stamped);
+  const pause = useTestStore((state) => state.pause);
+  const skip = useTestStore((state) => state.skip);
+  const callouts = useCallouts();
+  const heading = useRef<HTMLHeadingElement>(null);
 
   // Tira o foco dos botões da página: nenhuma tecla vinda do controle os aciona.
-  useEffect(() => heading.current?.focus({ preventScroll: true }), [])
+  useEffect(() => heading.current?.focus({ preventScroll: true }), []);
 
-  const step = session.steps[session.index]
-  const { verb, target, how } = requestFor(step)
-  const partId = stepPart(step)
+  const step = session.steps[session.index];
+  const { verb, target, how } = requestFor(step);
+  const partId = stepPart(step);
   const part = PARTS.find(({ id }) =>
     partId === "touch-surface" ? id === "touchpad" : id === partId
-  )
+  );
 
   // Peça ainda sem teste fica na cor do desenho, não na de "não testado".
   const testedVerdicts = Object.fromEntries(
     Object.entries(sceneVerdicts(session.results)).filter(
       ([, verdict]) => verdict !== "untested"
     )
-  )
+  );
 
   return (
     <main className="flex flex-1 flex-col">
@@ -326,5 +334,5 @@ export function Running({ session }: { session: Session }) {
       </div>
       <Checklist session={session} />
     </main>
-  )
-}
+  );
+};

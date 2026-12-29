@@ -161,6 +161,13 @@
       "source": "mattpocock/skills",
       "sourceType": "github"
     },
+    "ultracite": {
+      "commit": "8881828c5fe4d7351b104dc5420e78ba008be136",
+      "computedHash": "73849d6ea4c3b4d79d409b4a7a4240e23d0e3127dec2bdbeae9862ebf52fd93e",
+      "skillPath": "skills/ultracite/SKILL.md",
+      "source": "haydenbleasel/ultracite",
+      "sourceType": "github"
+    },
     "wait-what": {
       "commit": "558baad362af1352fb24c7998d758ba15ed8d581",
       "computedHash": "70c9bf9f5a84b6849760f9492f569d5aa12307a0310323fde5f583144730c26c",

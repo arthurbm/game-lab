@@ -1,5 +1,19 @@
-import { Link, createFileRoute } from "@tanstack/react-router"
-import { useEffect, useState } from "react"
+import { emptyFrame } from "@lab/controller/contract";
+import type { ButtonId } from "@lab/controller/contract";
+import { useControllerStore } from "@lab/controller/store";
+import { Button, buttonVariants } from "@lab/ui/components/button";
+import {
+  CalloutLabel,
+  CalloutLine,
+  CalloutLines,
+  useCallouts,
+} from "@lab/ui/components/manual/callout";
+import { FigureCaption } from "@lab/ui/components/manual/figure-caption";
+import { Slider } from "@lab/ui/components/slider";
+import { Switch } from "@lab/ui/components/switch";
+import { Link, createFileRoute } from "@tanstack/react-router";
+import { cn } from "cn";
+import { useEffect, useState } from "react";
 
 import {
   Instrument,
@@ -7,77 +21,41 @@ import {
   SticksInstrument,
   TouchpadPlot,
   TriggersInstrument,
-} from "@/components/bench/instruments"
-import { PartLabel, PartLine, PartRow } from "@/components/bench/part-callout"
-import { ConnectionNotice } from "@/components/connection-notice"
-import { ControllerDrawing } from "@/components/controller-drawing"
-import { ControllerTitleBlock } from "@/components/controller-title-block"
-import {
-  CalloutLabel,
-  CalloutLine,
-  CalloutLines,
-  useCallouts,
-} from "@lab/ui/components/manual/callout"
-import { FigureCaption } from "@lab/ui/components/manual/figure-caption"
-import { Button, buttonVariants } from "@lab/ui/components/button"
-import { Slider } from "@lab/ui/components/slider"
-import { Switch } from "@lab/ui/components/switch"
-import { emptyFrame } from "@lab/controller/contract"
-import type { ButtonId } from "@lab/controller/contract"
-import { useControllerStore } from "@lab/controller/store"
-import { PARTS } from "@/lib/parts"
-import type { Part } from "@/lib/parts"
-import { cn } from "cn"
-import type { Anchors } from "@/scene/contract"
-import { useUiStore } from "@/stores/ui"
-
-export const Route = createFileRoute("/bench")({ component: Bench })
-
-const bySide = (side: Part["side"]) => PARTS.filter((p) => p.side === side)
-const [TOP] = bySide("top")
-const [BOTTOM] = bySide("bottom")
-
-/** Última peça que desceu, para a chamada única das telas estreitas. */
-function useLastPressed() {
-  const [last, setLast] = useState<Part | null>(null)
-  useEffect(
-    () =>
-      useControllerStore.subscribe(({ frame }, { frame: before }) => {
-        if (frame === before) return
-        for (const part of PARTS)
-          if (frame.buttons[part.button] && !before.buttons[part.button])
-            setLast(part)
-      }),
-    []
-  )
-  return last
-}
+} from "@/components/bench/instruments";
+import { PartLabel, PartLine, PartRow } from "@/components/bench/part-callout";
+import { ConnectionNotice } from "@/components/connection-notice";
+import { ControllerDrawing } from "@/components/controller-drawing";
+import { ControllerTitleBlock } from "@/components/controller-title-block";
+import { PARTS } from "@/lib/parts";
+import type { Part } from "@/lib/parts";
+import type { Anchors } from "@/scene/contract";
+import { useUiStore } from "@/stores/ui";
 
 /** Sob demanda: o módulo carrega o Three.js, que não vai para o servidor. */
 const recentre = () =>
-  import("@/scene/controller-scene").then((module) => module.recentreMotion())
+  import("@/scene/controller-scene").then((module) => module.recentreMotion());
 
-function Bench() {
-  const [explode, setExplode] = useState(0)
+const Bench = () => {
+  const [explode, setExplode] = useState(0);
   const [baseline, setBaseline] = useState<Record<ButtonId, number>>(
     () => emptyFrame().presses
-  )
-  const [epoch, setEpoch] = useState(0)
-  const connection = useControllerStore((state) => state.connection)
-  const { followMotion, setFollowMotion } = useUiStore()
-  const callouts = useCallouts()
-  const single = useCallouts()
-  const last = useLastPressed()
+  );
+  const [epoch, setEpoch] = useState(0);
+  const connection = useControllerStore((state) => state.connection);
+  const { followMotion, setFollowMotion } = useUiStore();
+  const callouts = useCallouts();
+  const single = useCallouts();
+  const last = useLastPressed();
 
-  const info = connection.status === "connected" ? connection.info : null
+  const info = connection.status === "connected" ? connection.info : null;
   const updateAnchors = (anchors: Anchors) => {
-    callouts.update(anchors)
-    single.update(anchors)
-  }
+    callouts.update(anchors);
+    single.update(anchors);
+  };
   const clear = () => {
-    setBaseline(useControllerStore.getState().frame.presses)
-    setEpoch((n) => n + 1)
-  }
+    setBaseline(useControllerStore.getState().frame.presses);
+    setEpoch((n) => n + 1);
+  };
 
   return (
     <main className="flex flex-1 flex-col">
@@ -109,8 +87,8 @@ function Bench() {
             />
             <div
               ref={(el) => {
-                callouts.drawingRef.current = el
-                single.drawingRef.current = el
+                callouts.drawingRef.current = el;
+                single.drawingRef.current = el;
               }}
               className="relative h-[42svh] min-h-64 w-full lg:h-auto lg:flex-1"
             >
@@ -230,5 +208,31 @@ function Bench() {
         </div>
       </div>
     </main>
-  )
-}
+  );
+};
+
+export const Route = createFileRoute("/bench")({ component: Bench });
+
+const bySide = (side: Part["side"]) => PARTS.filter((p) => p.side === side);
+const [TOP] = bySide("top");
+const [BOTTOM] = bySide("bottom");
+
+/** Última peça que desceu, para a chamada única das telas estreitas. */
+const useLastPressed = () => {
+  const [last, setLast] = useState<Part | null>(null);
+  useEffect(
+    () =>
+      useControllerStore.subscribe(({ frame }, { frame: before }) => {
+        if (frame === before) {
+          return;
+        }
+        for (const part of PARTS) {
+          if (frame.buttons[part.button] && !before.buttons[part.button]) {
+            setLast(part);
+          }
+        }
+      }),
+    []
+  );
+  return last;
+};

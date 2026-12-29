@@ -1,135 +1,107 @@
-import {
-  Link,
-  createFileRoute,
-  notFound,
-  useNavigate,
-} from "@tanstack/react-router"
-import { PrinterIcon } from "lucide-react"
-import { useEffect } from "react"
-
-import { ControllerTitleBlock } from "@/components/controller-title-block"
-import { OpinionBody } from "@/components/report/opinion"
-import { VerdictFigure } from "@/components/report/verdict-figure"
-import { ResultsTable } from "@/components/report/results-table"
-import { Stamp } from "@lab/ui/components/manual/stamp"
-import { TitleCell } from "@lab/ui/components/manual/title-block"
-import { Button, buttonVariants } from "@lab/ui/components/button"
+import { Button, buttonVariants } from "@lab/ui/components/button";
+import { Stamp } from "@lab/ui/components/manual/stamp";
+import { TitleCell } from "@lab/ui/components/manual/title-block";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@lab/ui/components/select"
-import { getReport, listReports } from "@/reports/functions"
-import { formatDate, plural } from "@/lib/format"
-import { CHECKLIST, overallStamp, stepVerdict } from "@/lib/parts"
-import { useUiStore } from "@/stores/ui"
-import { cn } from "cn"
+} from "@lab/ui/components/select";
+import {
+  Link,
+  createFileRoute,
+  notFound,
+  useNavigate,
+} from "@tanstack/react-router";
+import { cn } from "cn";
+import { PrinterIcon } from "lucide-react";
+import { useEffect } from "react";
 
-export const Route = createFileRoute("/reports/$id")({
-  validateSearch: (search): { comparar?: string } =>
-    typeof search.comparar === "string" ? { comparar: search.comparar } : {},
-  loader: async ({ params }) => {
-    // Id fora do formato também é "não existe" para quem lê a página.
-    const report = await getReport({ data: params.id }).catch(() => null)
-    if (!report) throw notFound()
-    const all = await listReports()
-    return {
-      report,
-      earlier: all.filter((other) => other.createdAt < report.createdAt),
-    }
-  },
-  head: ({ loaderData }) => ({
-    meta: [
-      {
-        title: loaderData
-          ? `Laudo de ${formatDate(loaderData.report.createdAt)} · Manual de serviço`
-          : "Laudo não encontrado · Manual de serviço",
-      },
-    ],
-  }),
-  notFoundComponent: ReportNotFound,
-  component: ReportSheet,
-})
+import { ControllerTitleBlock } from "@/components/controller-title-block";
+import { OpinionBody } from "@/components/report/opinion";
+import { ResultsTable } from "@/components/report/results-table";
+import { VerdictFigure } from "@/components/report/verdict-figure";
+import { formatDate, plural } from "@/lib/format";
+import { CHECKLIST, overallStamp, stepVerdict } from "@/lib/parts";
+import { getReport, listReports } from "@/reports/functions";
+import { useUiStore } from "@/stores/ui";
 
-function ReportNotFound() {
-  return (
-    <main className="flex flex-1 flex-col items-start justify-center gap-5 paper-grid p-4 sm:p-10">
-      <h1 className="type-poster text-6xl text-balance sm:text-8xl">
-        Este laudo não existe
-      </h1>
-      <p className="max-w-prose text-lg">
-        O endereço pode estar incompleto, ou o arquivo foi apagado da pasta
-        laudos.
-      </p>
-      <Link to="/reports" className={cn(buttonVariants({ size: "lg" }))}>
-        Ver todos os laudos
-      </Link>
-    </main>
-  )
-}
+const ReportNotFound = () => (
+  <main className="flex flex-1 flex-col items-start justify-center gap-5 paper-grid p-4 sm:p-10">
+    <h1 className="type-poster text-6xl text-balance sm:text-8xl">
+      Este laudo não existe
+    </h1>
+    <p className="max-w-prose text-lg">
+      O endereço pode estar incompleto, ou o arquivo foi apagado da pasta
+      laudos.
+    </p>
+    <Link to="/reports" className={cn(buttonVariants({ size: "lg" }))}>
+      Ver todos os laudos
+    </Link>
+  </main>
+);
 
 /** Impressão sempre em papel, mesmo com a página em cianótipo. */
-function usePaperOnPrint() {
+const usePaperOnPrint = () => {
   useEffect(() => {
-    let previous = useUiStore.getState().theme
+    let previous = useUiStore.getState().theme;
     const before = () => {
-      previous = useUiStore.getState().theme
-      useUiStore.getState().setTheme("light", { persist: false })
-    }
+      previous = useUiStore.getState().theme;
+      useUiStore.getState().setTheme("light", { persist: false });
+    };
     const after = () =>
-      useUiStore.getState().setTheme(previous, { persist: false })
-    window.addEventListener("beforeprint", before)
-    window.addEventListener("afterprint", after)
+      useUiStore.getState().setTheme(previous, { persist: false });
+    window.addEventListener("beforeprint", before);
+    window.addEventListener("afterprint", after);
     return () => {
-      window.removeEventListener("beforeprint", before)
-      window.removeEventListener("afterprint", after)
-    }
-  }, [])
-}
+      window.removeEventListener("beforeprint", before);
+      window.removeEventListener("afterprint", after);
+    };
+  }, []);
+};
 
 /** Troca para papel antes, para a cena redesenhar nas cores da impressão. */
-function print() {
-  const { theme, setTheme } = useUiStore.getState()
-  setTheme("light", { persist: false })
-  const deadline = performance.now() + 4000
+const print = () => {
+  const { theme, setTheme } = useUiStore.getState();
+  setTheme("light", { persist: false });
+  const deadline = performance.now() + 4000;
   const wait = () => {
-    const ready = document.querySelector("[data-print-ready=light]")
+    const ready = document.querySelector("[data-print-ready=light]");
     if (!ready && performance.now() < deadline) {
-      setTimeout(wait, 100)
-      return
+      setTimeout(wait, 100);
+      return;
     }
-    window.print()
-    setTheme(theme, { persist: false })
-  }
-  wait()
-}
+    window.print();
+    setTheme(theme, { persist: false });
+  };
+  wait();
+};
 
-const NONE = "nenhum"
+const NONE = "nenhum";
 
-function ReportSheet() {
-  const { report, earlier } = Route.useLoaderData()
-  const { comparar } = Route.useSearch()
-  const navigate = useNavigate({ from: Route.fullPath })
-  usePaperOnPrint()
+const ReportSheet = () => {
+  const { report, earlier } = Route.useLoaderData();
+  const { comparar } = Route.useSearch();
+  const navigate = useNavigate({ from: Route.fullPath });
+  usePaperOnPrint();
 
-  const other = earlier.find(({ id }) => id === comparar)
-  const { results, opinion, controller } = report
-  const overall = overallStamp(results)
+  const other = earlier.find(({ id }) => id === comparar);
+  const { results, opinion, controller } = report;
+  const overall = overallStamp(results);
   const changes = other
     ? CHECKLIST.filter(
         (step) =>
           stepVerdict(step, results) !== stepVerdict(step, other.results)
       ).length
-    : 0
+    : 0;
   const options = [
     { value: NONE, label: "Sem comparação" },
     ...earlier.map(({ id, createdAt }) => ({
       value: id,
       label: formatDate(createdAt),
     })),
-  ]
+  ];
 
   return (
     <main className="flex flex-1 flex-col">
@@ -218,5 +190,33 @@ function ReportSheet() {
         </section>
       </article>
     </main>
-  )
-}
+  );
+};
+
+export const Route = createFileRoute("/reports/$id")({
+  validateSearch: (search): { comparar?: string } =>
+    typeof search.comparar === "string" ? { comparar: search.comparar } : {},
+  loader: async ({ params }) => {
+    // Id fora do formato também é "não existe" para quem lê a página.
+    const report = await getReport({ data: params.id }).catch(() => null);
+    if (!report) {
+      throw notFound();
+    }
+    const all = await listReports();
+    return {
+      report,
+      earlier: all.filter((other) => other.createdAt < report.createdAt),
+    };
+  },
+  head: ({ loaderData }) => ({
+    meta: [
+      {
+        title: loaderData
+          ? `Laudo de ${formatDate(loaderData.report.createdAt)} · Manual de serviço`
+          : "Laudo não encontrado · Manual de serviço",
+      },
+    ],
+  }),
+  notFoundComponent: ReportNotFound,
+  component: ReportSheet,
+});

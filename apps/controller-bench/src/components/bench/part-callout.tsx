@@ -1,50 +1,53 @@
-import { useRef } from "react"
+import { useControllerStore } from "@lab/controller/store";
+import { CalloutLabel, CalloutLine } from "@lab/ui/components/manual/callout";
+import { formatAxis } from "@lab/ui/components/manual/stick-plot";
+import { cn } from "cn";
+import { useRef } from "react";
 
-import { CalloutLabel, CalloutLine } from "@lab/ui/components/manual/callout"
-import { formatAxis } from "@lab/ui/components/manual/stick-plot"
-import { useControllerStore } from "@lab/controller/store"
-import { useControllerFrame } from "@/hooks/use-controller-frame"
-import type { Part } from "@/lib/parts"
-import { cn } from "cn"
+import { useControllerFrame } from "@/hooks/use-controller-frame";
+import type { Part } from "@/lib/parts";
 
 /** Só muda quando o botão muda, não a cada frame. */
 const usePressed = (part: Part) =>
-  useControllerStore((state) => state.frame.buttons[part.button])
+  useControllerStore((state) => state.frame.buttons[part.button]);
 
-function usePresses(part: Part, baseline: number) {
-  const total = useControllerStore((state) => state.frame.presses[part.button])
+const usePresses = (part: Part, baseline: number) => {
+  const total = useControllerStore((state) => state.frame.presses[part.button]);
   // Leitura reaberta recomeça do zero: a marca antiga deixa de valer.
-  return total >= baseline ? total - baseline : total
-}
+  return total >= baseline ? total - baseline : total;
+};
 
 /** Valor contínuo de gatilho ou analógico, escrito direto no DOM. */
-function AnalogReading({ part }: { part: Part }) {
-  const ref = useRef<HTMLSpanElement>(null)
+const AnalogReading = ({ part }: { part: Part }) => {
+  const ref = useRef<HTMLSpanElement>(null);
   useControllerFrame((frame) => {
-    if (!ref.current) return
-    if (part.id === "l2" || part.id === "r2")
-      ref.current.textContent = `${Math.round(frame.triggers[part.id] * 100)}%`
-    else {
-      const { x, y } = frame.sticks[part.id === "stick-left" ? "left" : "right"]
-      ref.current.textContent = `${formatAxis(x)} ${formatAxis(y)}`
+    if (!ref.current) {
+      return;
     }
-  })
-  return <span ref={ref} />
-}
+    if (part.id === "l2" || part.id === "r2") {
+      ref.current.textContent = `${Math.round(frame.triggers[part.id] * 100)}%`;
+    } else {
+      const { x, y } =
+        frame.sticks[part.id === "stick-left" ? "left" : "right"];
+      ref.current.textContent = `${formatAxis(x)} ${formatAxis(y)}`;
+    }
+  });
+  return <span ref={ref} />;
+};
 
-const ANALOG = new Set(["l2", "r2", "stick-left", "stick-right"])
+const ANALOG = new Set(["l2", "r2", "stick-left", "stick-right"]);
 
-export function PartLabel({
+export const PartLabel = ({
   part,
   baseline,
   className,
 }: {
-  part: Part
-  baseline: number
-  className?: string
-}) {
-  const active = usePressed(part)
-  const presses = usePresses(part, baseline)
+  part: Part;
+  baseline: number;
+  className?: string;
+}) => {
+  const active = usePressed(part);
+  const presses = usePresses(part, baseline);
   return (
     <CalloutLabel
       id={part.id}
@@ -65,17 +68,23 @@ export function PartLabel({
     >
       {part.name}
     </CalloutLabel>
-  )
-}
+  );
+};
 
-export function PartLine({ part }: { part: Part }) {
-  return <CalloutLine id={part.id} side={part.side} active={usePressed(part)} />
-}
+export const PartLine = ({ part }: { part: Part }) => (
+  <CalloutLine id={part.id} side={part.side} active={usePressed(part)} />
+);
 
 /** Linha da relação de peças, usada quando não cabem chamadas em volta. */
-export function PartRow({ part, baseline }: { part: Part; baseline: number }) {
-  const active = usePressed(part)
-  const presses = usePresses(part, baseline)
+export const PartRow = ({
+  part,
+  baseline,
+}: {
+  part: Part;
+  baseline: number;
+}) => {
+  const active = usePressed(part);
+  const presses = usePresses(part, baseline);
   return (
     <li
       data-active={active || undefined}
@@ -87,5 +96,5 @@ export function PartRow({ part, baseline }: { part: Part; baseline: number }) {
       <span className="min-w-0 flex-1 font-semibold">{part.name}</span>
       <span className="type-reading text-xs">×{presses}</span>
     </li>
-  )
-}
+  );
+};

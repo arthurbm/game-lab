@@ -1,15 +1,14 @@
+import { cn } from "cn";
 import {
   ActivityIcon,
   CheckIcon,
   MinusIcon,
   RulerIcon,
   XIcon,
-} from "lucide-react"
-import type { LucideIcon } from "lucide-react"
+} from "lucide-react";
+import type { LucideIcon } from "lucide-react";
 
-import { cn } from "cn"
-
-export type StampTone = "ok" | "attention" | "fault" | "offspec" | "untested"
+export type StampTone = "ok" | "attention" | "fault" | "offspec" | "untested";
 
 const TONES: Record<StampTone, { text: string; icon: LucideIcon }> = {
   ok: { text: "text-ok", icon: CheckIcon },
@@ -17,55 +16,53 @@ const TONES: Record<StampTone, { text: string; icon: LucideIcon }> = {
   fault: { text: "text-fault", icon: XIcon },
   offspec: { text: "text-offspec", icon: RulerIcon },
   untested: { text: "text-untested", icon: MinusIcon },
-}
+};
 
 /** Símbolo do resultado, para nunca depender só da cor. */
-export function ToneMark({
+export const ToneMark = ({
   tone,
   className,
 }: {
-  tone: StampTone
-  className?: string
-}) {
-  const Icon = TONES[tone].icon
+  tone: StampTone;
+  className?: string;
+}) => {
+  const Icon = TONES[tone].icon;
   return (
     <Icon
       aria-hidden
       strokeWidth={3}
       className={cn("size-4 shrink-0", TONES[tone].text, className)}
     />
-  )
-}
+  );
+};
 
 /** Veredito em linha: símbolo e texto na cor da tinta. */
-export function InlineStamp({
+export const InlineStamp = ({
   tone,
   children,
   className,
 }: {
-  tone: StampTone
-  children: React.ReactNode
-  className?: string
-}) {
-  return (
-    <span
-      className={cn(
-        "inline-flex items-center gap-1.5 text-sm font-semibold whitespace-nowrap",
-        TONES[tone].text,
-        className
-      )}
-    >
-      <ToneMark tone={tone} />
-      {children}
-    </span>
-  )
-}
+  tone: StampTone;
+  children: React.ReactNode;
+  className?: string;
+}) => (
+  <span
+    className={cn(
+      "inline-flex items-center gap-1.5 text-sm font-semibold whitespace-nowrap",
+      TONES[tone].text,
+      className
+    )}
+  >
+    <ToneMark tone={tone} />
+    {children}
+  </span>
+);
 
 /**
  * Carimbo de borracha. Com `hit`, bate no papel ao montar: troque a `key`
  * para bater de novo.
  */
-export function Stamp({
+export const Stamp = ({
   tone,
   children,
   detail,
@@ -73,15 +70,15 @@ export function Stamp({
   hit = false,
   className,
 }: {
-  tone: StampTone
-  children: React.ReactNode
+  tone: StampTone;
+  children: React.ReactNode;
   /** Linha miúda acima do texto: item, data, folha. */
-  detail?: React.ReactNode
-  size?: "default" | "lg"
-  hit?: boolean
-  className?: string
-}) {
-  const { text, icon: Icon } = TONES[tone]
+  detail?: React.ReactNode;
+  size?: "default" | "lg";
+  hit?: boolean;
+  className?: string;
+}) => {
+  const { text, icon: Icon } = TONES[tone];
   return (
     <span
       data-slot="stamp"
@@ -123,5 +120,5 @@ export function Stamp({
         </span>
       </span>
     </span>
-  )
-}
+  );
+};
