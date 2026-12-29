@@ -1,10 +1,10 @@
-# game-console-lab
+# game-lab
 
 ## Agent skills
 
 ### Issue tracker
 
-Issues and specs live in GitHub Issues (`arthurbm/game-console-lab`), managed with the `gh` CLI. See `docs/agents/issue-tracker.md`.
+Issues and specs live in GitHub Issues (`arthurbm/game-lab`), managed with the `gh` CLI. See `docs/agents/issue-tracker.md`.
 
 ### Triage labels
 

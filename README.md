@@ -20,7 +20,8 @@ bun run dev
 Open <http://localhost:3000>. To run it without a controller:
 
 ```sh
-LAB_SIMULATOR=none bun run dev
+LAB_SIMULATOR=none bun run dev         # a healthy controller
+LAB_SIMULATOR=stick-drift bun run dev  # or dead-ps-button, sticky-trigger, bouncing-button
 ```
 
 On Linux, local development also reads a DualShock 4 straight from the kernel driver, which needs your user in the `input` group:

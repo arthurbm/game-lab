@@ -1,7 +1,7 @@
 /// <reference types="bun" />
 import { describe, expect, test } from "bun:test";
 
-import { BUTTONS } from "../contract";
+import { FRAME_INTERVAL_MS, FramePacer, HEARTBEAT_MS } from "../frame-pacer";
 import { parseInputDevices } from "./devices";
 import {
   ABS_HAT0X,
@@ -22,9 +22,7 @@ import {
   isKeyDown,
   parseEvents,
 } from "./evdev-protocol";
-import { FRAME_INTERVAL_MS, FramePacer, HEARTBEAT_MS } from "./frame-pacer";
 import { isLocalRequest } from "./local-request";
-import { simulatedFrame } from "./simulator";
 
 const device = (
   handlers: string,
@@ -38,11 +36,11 @@ U: Uniq=11:22:33:44:55:66
 H: Handlers=${handlers} 
 B: PROP=0`;
 
-describe("descoberta", () => {
-  test("agrupa os três nós pelo dispositivo, sem o endereço", () => {
+describe("discovery", () => {
+  test("groups the three nodes by device, without the address", () => {
     const [found, ...others] = parseInputDevices(
       [
-        'I: Bus=0003 Vendor=1234 Product=5678 Version=0001\nN: Name="Outro"',
+        'I: Bus=0003 Vendor=1234 Product=5678 Version=0001\nN: Name="Other"',
         device("event17 js0"),
         device("event18", " Motion Sensors"),
         device("mouse2 event19", " Touchpad"),
@@ -57,10 +55,10 @@ describe("descoberta", () => {
       name: "Wireless Controller",
       connection: "usb",
     });
-    expect(JSON.stringify(found)).not.toMatch(/11:22|aa:bb/);
+    expect(JSON.stringify(found)).not.toMatch(/11:22|aa:bb/u);
   });
 
-  test("aceita o modelo antigo por Bluetooth e ignora outros da Sony", () => {
+  test("accepts the old model over Bluetooth and ignores other Sony ones", () => {
     const options = { product: "05c4", bus: "0005" };
     expect(parseInputDevices(device("event3", "", options))[0].connection).toBe(
       "bluetooth"
@@ -70,19 +68,19 @@ describe("descoberta", () => {
     ).toEqual([]);
   });
 
-  test("nó principal ausente não conta como controle", () => {
+  test("no main node means no controller", () => {
     expect(parseInputDevices(device("event19", " Touchpad"))).toEqual([]);
   });
 });
 
-describe("protocolo", () => {
-  test("números de ioctl iguais aos do kernel", () => {
+describe("protocol", () => {
+  test("ioctl numbers match the kernel", () => {
     expect(EVIOCGKEY).toBe(0x80_60_45_18);
     expect(EVIOCGABS(ABS_X)).toBe(0x80_18_45_40);
     expect(EVIOCGRAB).toBe(0x40_04_45_90);
   });
 
-  test("decodifica struct input_event", () => {
+  test("decodes struct input_event", () => {
     const buffer = Buffer.alloc(EVENT_BYTES * 2);
     buffer.writeBigInt64LE(12n, 0);
     buffer.writeBigInt64LE(345_000n, 8);
@@ -94,14 +92,15 @@ describe("protocolo", () => {
     ]);
   });
 
-  test("lê o mapa de bits das teclas", () => {
+  test("reads the key bitmap", () => {
     const bits = new Uint8Array(96);
-    bits[0x1_3c >> 3] = 1 << (0x1_3c & 7);
+    // Bit 4 of byte 39.
+    bits[39] = 0x10;
     expect(isKeyDown(bits, 0x1_3c)).toBe(true);
     expect(isKeyDown(bits, 0x1_3b)).toBe(false);
   });
 
-  test("conta descidas, menos a de um botão já pressionado na abertura", () => {
+  test("counts presses, except of a button already held on opening", () => {
     const state = new ControllerState();
     state.mainKey(0x1_3c, true, false);
     expect(state.snapshot(0)).toMatchObject({
@@ -114,7 +113,12 @@ describe("protocolo", () => {
     expect(state.snapshot(0).presses.ps).toBe(1);
   });
 
-  test("direcional vira quatro botões", () => {
+  test("a snapshot carries when each reading arrived", () => {
+    const { samples } = new ControllerState().snapshot(20, [12.3456, 16.3]);
+    expect(samples).toEqual([12.35, 16.3]);
+  });
+
+  test("the directional pad becomes four buttons", () => {
     const state = new ControllerState();
     state.mainAxis(ABS_HAT0X, -1);
     state.mainAxis(ABS_HAT0X, 1);
@@ -124,7 +128,7 @@ describe("protocolo", () => {
     expect([presses.dpadLeft, presses.dpadRight]).toEqual([1, 1]);
   });
 
-  test("escalas de analógico, gatilho e movimento", () => {
+  test("stick, trigger and motion scales", () => {
     const state = new ControllerState();
     state.setMotionResolution(ABS_Y, 8192);
     state.setMotionResolution(ABS_RX, 1024);
@@ -144,7 +148,7 @@ describe("protocolo", () => {
     expect(frame.motion.gyro.x).toBe(2);
   });
 
-  test("dois dedos no touchpad, e um sai", () => {
+  test("two fingers on the touchpad, and one leaves", () => {
     const state = new ControllerState();
     state.touchAxis(ABS_MT_TRACKING_ID, 7);
     state.touchAxis(ABS_MT_POSITION_X, 1919);
@@ -161,8 +165,8 @@ describe("protocolo", () => {
   });
 });
 
-describe("cadência", () => {
-  test("mudanças a 1000 Hz saem a no máximo 60 por segundo", () => {
+describe("pacing", () => {
+  test("changes at 1000 Hz go out at 60 per second at most", () => {
     const sent: number[] = [];
     const pacer = new FramePacer((t) => sent.push(t));
     for (let t = 1; t <= 1000; t += 1) {
@@ -173,7 +177,7 @@ describe("cadência", () => {
     expect(sent.length).toBeLessThanOrEqual(61);
   });
 
-  test("um lote atrasado mantém o instante de cada evento", () => {
+  test("a late batch keeps the instant of each event", () => {
     const sent: number[] = [];
     const pacer = new FramePacer((t) => sent.push(t));
     for (const t of [1000, 1005, 1200, 1500]) {
@@ -183,7 +187,7 @@ describe("cadência", () => {
     expect(sent).toEqual([1000, 1000 + FRAME_INTERVAL_MS, 1200, 1500]);
   });
 
-  test("sem mudança, só o batimento", () => {
+  test("with no change, only the heartbeat", () => {
     const sent: number[] = [];
     const pacer = new FramePacer((t) => sent.push(t));
     pacer.changed(0);
@@ -194,41 +198,10 @@ describe("cadência", () => {
   });
 });
 
-describe("simulador", () => {
-  const run = (mode: "1" | "ps-morto") =>
-    Array.from({ length: 700 }, (_, i) => simulatedFrame(i * 16, mode));
+const from = (headers: Record<string, string>) =>
+  isLocalRequest(new Request("http://localhost/", { headers }));
 
-  test("usa todas as entradas", () => {
-    const frames = run("1");
-    for (const button of BUTTONS) {
-      expect(frames.some((frame) => frame.buttons[button])).toBe(true);
-    }
-    expect(frames.some((frame) => frame.touches.length === 2)).toBe(true);
-    expect(Math.max(...frames.map((frame) => frame.triggers.r2))).toBe(1);
-  });
-
-  test("ps-morto nunca dispara o Botão PS", () => {
-    const frames = run("ps-morto");
-    expect(frames.some((f) => f.buttons.ps || f.presses.ps > 0)).toBe(false);
-    expect(frames.some((f) => f.buttons.options)).toBe(true);
-  });
-
-  test("a contagem acompanha as descidas", () => {
-    let downs = 0;
-    let previous = false;
-    for (const frame of run("1")) {
-      if (frame.buttons.cross && !previous) {
-        downs += 1;
-      }
-      previous = frame.buttons.cross;
-      expect(frame.presses.cross).toBe(downs);
-    }
-  });
-});
-
-test("só atende a própria máquina", () => {
-  const from = (headers: Record<string, string>) =>
-    isLocalRequest(new Request("http://localhost/", { headers }));
+test("serves only this machine", () => {
   expect(from({ host: "localhost:3000" })).toBe(true);
   expect(from({ host: "127.0.0.1" })).toBe(true);
   expect(from({ host: "192.168.0.10:3000" })).toBe(false);

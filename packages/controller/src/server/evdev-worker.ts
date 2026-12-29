@@ -1,23 +1,26 @@
 /// <reference types="bun" />
 /**
- * Leitor evdev em uma thread só dele.
+ * The evdev reader, in a thread of its own.
  *
- * Um read() bloqueante por nó no fs assíncrono prenderia uma thread do pool do
- * runtime por nó. Aqui os descritores são O_NONBLOCK e um único poll(2) espera
- * pelos três juntos, nesta thread: o pool nunca é usado, e uma travada no
- * servidor do Vite não atrasa a leitura.
+ * One blocking read() per node through the async fs would hold a thread of the
+ * runtime's pool per node. Here the descriptors are O_NONBLOCK and a single
+ * poll(2) waits for all three, in this thread: the pool is never used, and a
+ * stall in the Vite server does not delay the reading.
  *
- * SÓ LEITURA: os nós abrem com O_RDONLY, o que já impede LED e vibração pelo
- * evdev. O único pedido com efeito é o EVIOCGRAB, e só no touchpad.
+ * READ ONLY: the nodes open with O_RDONLY, which already rules out light and
+ * vibration through evdev. The only request with an effect is EVIOCGRAB, and
+ * only on the touchpad.
  *
- * Fala com hub.ts: envia StreamEvent e recebe "stop". O arquivo é carregado
- * direto pelo Bun, fora do Vite, por isso os imports são relativos.
+ * Talks to evdev-source.ts: sends StreamEvent and receives "stop". Bun loads
+ * this file directly, outside Vite, which is why the imports are relative.
  */
 
 import { dlopen, ptr } from "bun:ffi";
 import { closeSync, constants, openSync, readSync } from "node:fs";
 
+import { bitField, hasAny } from "../bits";
 import type { ControllerInfo, StreamEvent } from "../contract";
+import { FramePacer } from "../frame-pacer";
 import { findController, readInfo } from "./devices";
 import type { ControllerNodes } from "./devices";
 import {
@@ -45,22 +48,22 @@ import {
   isKeyDown,
   parseEvents,
 } from "./evdev-protocol";
-import { FramePacer } from "./frame-pacer";
 
 declare const self: Worker;
 
 const RESCAN_MS = 1000;
 const INFO_REFRESH_MS = 30_000;
-/** Os três nós não surgem juntos: espera um pouco antes de seguir sem um deles. */
+/** The three nodes do not appear together: wait a little before going without one. */
 const SCANS_BEFORE_PARTIAL = 3;
-/** O udev leva um instante para dar acesso ao grupo `input` em um nó novo. */
+/** udev takes a moment to give the `input` group access to a new node. */
 const SCANS_BEFORE_NO_PERMISSION = 2;
-/** Maior que o buffer do kernel por cliente: um read nunca corta um pacote. */
+/** Larger than the kernel's buffer per client: a read never splits a packet. */
 const READ_EVENTS = 512;
 
 const CLOCK_MONOTONIC = 1;
 const POLLIN = 0x0_01;
-const POLL_GONE = 0x0_08 | 0x0_10 | 0x0_20; // POLLERR | POLLHUP | POLLNVAL
+/** POLLERR (0x08), POLLHUP (0x10) and POLLNVAL (0x20) together. */
+const POLL_GONE = 0x0_38;
 
 const libc = dlopen("libc.so.6", {
   ioctl: { args: ["i32", "u64", "ptr"], returns: "i32" },
@@ -74,7 +77,7 @@ interface OpenNode {
   fd: number;
 }
 
-/** O process.hrtime do Bun conta desde o início do processo, não serve aqui. */
+/** Bun's process.hrtime counts from the start of the process: no use here. */
 const timespec = new BigInt64Array(2);
 const now = (): number => {
   libc.clock_gettime(CLOCK_MONOTONIC, ptr(timespec));
@@ -93,6 +96,7 @@ const readAxis = (fd: number, axis: number) => {
   };
 };
 
+// oxlint-disable-next-line unicorn/require-post-message-target-origin -- a worker's postMessage has no target origin, only a window's does.
 const emit = (event: StreamEvent) => self.postMessage(event);
 
 const state = new ControllerState();
@@ -101,7 +105,14 @@ const readBuffer = Buffer.alloc(READ_EVENTS * EVENT_BYTES);
 let stopped = false;
 let nodes: OpenNode[] = [];
 let source: ControllerNodes | null = null;
-let pacer = new FramePacer(() => {});
+/** When each reading since the last frame arrived. */
+let arrivals: number[] = [];
+const sendFrame = (t: number) => {
+  const samples = arrivals;
+  arrivals = [];
+  emit({ frame: state.snapshot(t, samples), type: "frame" });
+};
+let pacer = new FramePacer(sendFrame);
 let pollFds = new Int32Array(0);
 let touchpadGrabbed = false;
 let nextGrabAt = 0;
@@ -133,8 +144,8 @@ const reportDisconnected = (
 };
 
 /**
- * O evdev só conta mudanças. Na abertura, e depois de perder eventos, o estado
- * vem inteiro por ioctl.
+ * evdev only tells changes. On opening, and after losing events, the whole state
+ * comes through ioctl.
  */
 const syncNode = ({ role, fd }: OpenNode, count: boolean) => {
   const keys = new Uint8Array(KEY_BYTES);
@@ -180,15 +191,15 @@ const syncNode = ({ role, fd }: OpenNode, count: boolean) => {
     ABS_MT_POSITION_X,
     ABS_MT_POSITION_Y,
   ].map((code) => {
-    // struct input_mt_request_layout: código seguido de um valor por slot.
+    // struct input_mt_request_layout: a code, then one value per slot.
     const request = new Int32Array([code, 0, 0]);
     const size = BigInt(EVIOCGMTSLOTS(request.byteLength));
     return libc.ioctl(fd, size, ptr(request)) < 0 ? null : request.slice(1);
   });
   if (ids && xs && ys) {
-    ids.forEach((trackingId, index) =>
-      state.setSlot(index, { trackingId, x: xs[index], y: ys[index] })
-    );
+    for (const [index, trackingId] of ids.entries()) {
+      state.setSlot(index, { trackingId, x: xs[index], y: ys[index] });
+    }
   }
   const slot = readAxis(fd, ABS_MT_SLOT);
   if (slot) {
@@ -199,9 +210,10 @@ const syncNode = ({ role, fd }: OpenNode, count: boolean) => {
 const closeNodes = () => {
   for (const { fd } of nodes) {
     try {
-      closeSync(fd); // fechar também devolve o touchpad ao desktop
+      // Closing also gives the touchpad back to the desktop.
+      closeSync(fd);
     } catch {
-      // o nó já não existe
+      // The node no longer exists.
     }
   }
   nodes = [];
@@ -214,12 +226,12 @@ const grabTouchpad = (t: number) => {
   if (touchpadGrabbed || !touchpad || t < nextGrabAt) {
     return;
   }
-  // Falha se outro processo já segura o nó: tenta de novo até ele soltar.
+  // Fails while another process holds the node: try again until it lets go.
   touchpadGrabbed = libc.ioctl(touchpad.fd, BigInt(EVIOCGRAB), 1) === 0;
   nextGrabAt = t + RESCAN_MS;
 };
 
-/** Devolve true quando há um controle aberto. */
+/** Returns true when a controller is open. */
 const tryOpen = (): boolean => {
   const found = findController();
   if (!found) {
@@ -245,6 +257,7 @@ const tryOpen = (): boolean => {
       if (!path) {
         continue;
       }
+      // oxlint-disable-next-line no-bitwise -- open(2) takes its flags as bits.
       const fd = openSync(path, constants.O_RDONLY | constants.O_NONBLOCK);
       nodes.push({ role, fd });
       libc.ioctl(
@@ -281,21 +294,21 @@ const tryOpen = (): boolean => {
   nextGrabAt = 0;
   grabTouchpad(now());
 
-  pacer = new FramePacer((t) =>
-    emit({ type: "frame", frame: state.snapshot(t) })
-  );
+  arrivals = [];
+  pacer = new FramePacer(sendFrame);
   pacer.changed(now());
   return true;
 };
 
 const drain = (node: OpenNode) => {
+  const timekeeper: Role = source?.motion ? "motion" : "main";
   const length = readSync(node.fd, readBuffer, 0, readBuffer.length, null);
   let dropped = false;
   for (const event of parseEvents(readBuffer, length)) {
     if (event.type === EV_SYN && event.code === SYN_DROPPED) {
       dropped = true;
     }
-    // Depois de uma perda, o lote inteiro é velho: o ioctl abaixo o substitui.
+    // After a loss the whole batch is stale: the ioctl below replaces it.
     if (dropped) {
       continue;
     }
@@ -316,6 +329,11 @@ const drain = (node: OpenNode) => {
         state.touchAxis(event.code, event.value);
       }
     } else if (event.type === EV_SYN && event.code === SYN_REPORT) {
+      // One report from the controller reaches all three nodes. Motion changes in
+      // every one of them, so that node alone tells when each arrived.
+      if (node.role === timekeeper) {
+        arrivals.push(event.t);
+      }
       pacer.changed(event.t);
     }
   }
@@ -325,23 +343,23 @@ const drain = (node: OpenNode) => {
   }
 };
 
-/** Uma volta do laço. Devolve false quando o controle sumiu. */
+/** One turn of the loop. Returns false when the controller is gone. */
 const pump = (): boolean => {
   // struct pollfd: int fd; short events; short revents.
-  nodes.forEach((node, index) => {
+  for (const [index, node] of nodes.entries()) {
     pollFds[index * 2] = node.fd;
     pollFds[index * 2 + 1] = POLLIN;
-  });
+  }
   const timeout = Math.ceil(pacer.timeout(now()));
   const ready = libc.poll(ptr(pollFds), BigInt(nodes.length), timeout);
 
   if (ready > 0) {
     for (const [index, node] of nodes.entries()) {
-      const revents = pollFds[index * 2 + 1] >> 16;
-      if (revents & POLL_GONE) {
+      const revents = bitField(pollFds[index * 2 + 1], 16, 16);
+      if (hasAny(revents, POLL_GONE)) {
         return false;
       }
-      if (revents & POLLIN) {
+      if (hasAny(revents, POLLIN)) {
         drain(node);
       }
     }
@@ -365,11 +383,11 @@ const loop = () => {
   try {
     open = open ? pump() : tryOpen();
   } catch {
-    // ENODEV ao desconectar no meio de uma leitura.
+    // ENODEV when unplugged in the middle of a read.
     open = false;
   }
   if (open) {
-    // Volta ao event loop a cada giro para receber o "stop".
+    // Back to the event loop on every turn, to receive the "stop".
     setImmediate(loop);
     return;
   }
@@ -380,13 +398,14 @@ const loop = () => {
   setTimeout(loop, RESCAN_MS);
 };
 
-self.onmessage = (message: MessageEvent) => {
+self.addEventListener("message", (message: MessageEvent) => {
   if (message.data !== "stop") {
     return;
   }
   stopped = true;
   closeNodes();
-  process.exit(0); // encerra só esta thread
-};
+  // Ends only this thread.
+  process.exit(0);
+});
 
 loop();

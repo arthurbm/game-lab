@@ -1,20 +1,23 @@
-/** Teto de cerca de 60 quadros por segundo. */
+/** Caps output at about 60 frames per second. */
 export const FRAME_INTERVAL_MS = 1000 / 60;
-/** Sem nenhuma mudança, um quadro repetido mantém vivo o relógio da página. */
+/** With no change at all, a repeated frame keeps the page's clock alive. */
 export const HEARTBEAT_MS = 100;
 
 /**
- * Decide quando um quadro sai, no relógio dos próprios eventos. Por isso uma
- * travada na leitura não funde vários toques em um quadro só: eventos lidos em
- * lote ainda saem espaçados, com o instante em que aconteceram.
+ * Decides when a frame goes out, on the clock of the events themselves. That way
+ * a stall in reading does not merge several taps into one frame: events read in
+ * a batch still go out spaced, at the instant they happened.
  */
 export class FramePacer {
   private lastSent = Number.NEGATIVE_INFINITY;
   private pendingSince: number | null = null;
+  private readonly send: (t: number) => void;
 
-  constructor(private readonly send: (t: number) => void) {}
+  constructor(send: (t: number) => void) {
+    this.send = send;
+  }
 
-  /** Antes de aplicar um evento de instante `t`: o que já venceu sai primeiro. */
+  /** Before applying an event of instant `t`: whatever is overdue goes first. */
   beforeEvent(t: number) {
     if (this.pendingSince === null) {
       return;
@@ -25,7 +28,7 @@ export class FramePacer {
     }
   }
 
-  /** Fim de um pacote de eventos que mudou o estado. */
+  /** End of a packet of events that changed the state. */
   changed(t: number) {
     if (t >= this.lastSent + FRAME_INTERVAL_MS) {
       this.emit(t);
@@ -34,7 +37,7 @@ export class FramePacer {
     }
   }
 
-  /** Chamado pelo laço de leitura com o relógio atual. */
+  /** Called by the reading loop with the current clock. */
   tick(now: number) {
     const wait = this.pendingSince === null ? HEARTBEAT_MS : FRAME_INTERVAL_MS;
     if (now >= this.lastSent + wait) {
@@ -42,14 +45,14 @@ export class FramePacer {
     }
   }
 
-  /** Quanto o laço pode dormir, em ms, até o próximo quadro devido. */
+  /** How long the loop may sleep, in ms, until the next frame is due. */
   timeout(now: number) {
     const wait = this.pendingSince === null ? HEARTBEAT_MS : FRAME_INTERVAL_MS;
     return Math.max(0, Math.min(HEARTBEAT_MS, this.lastSent + wait - now));
   }
 
   private emit(t: number) {
-    // Os três nós têm filas separadas: o relógio enviado nunca anda para trás.
+    // The three evdev nodes have separate queues: the clock never goes back.
     this.lastSent = Math.max(t, this.lastSent);
     this.pendingSince = null;
     this.send(this.lastSent);
