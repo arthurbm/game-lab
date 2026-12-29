@@ -72,7 +72,7 @@ const NotSaved = ({
   );
 };
 
-const SaveStatus = ({ report }: { report: Report }) => {
+export const SaveStatus = ({ report }: { report: Report }) => {
   const saving = useTestStore((state) => state.saving);
   if (saving?.status === "simulated") {
     return (
@@ -96,7 +96,7 @@ const SaveStatus = ({ report }: { report: Report }) => {
 };
 
 /** Redo from the controller itself: hold any button. */
-const Retest = ({ count }: { count: number }) => {
+export const Retest = ({ count }: { count: number }) => {
   const ruler = useRef<TickRulerHandle>(null);
   const run = useTestStore((state) => state.run);
   const connected = useControllerStore(
@@ -170,7 +170,10 @@ export const Finished = ({ report }: { report: Report }) => {
         <div className="flex flex-col justify-center gap-5 p-4 max-lg:pt-0 sm:p-8 lg:border-l lg:border-rule">
           {failed.length > 0 ? <Retest count={failed.length} /> : null}
           <SaveStatus report={report} />
-          <div>
+          <div className="flex flex-wrap gap-3">
+            <Link to="/press" className={ACTION}>
+              {m.press_link_finished()}
+            </Link>
             <Button variant="outline" size="lg" onClick={reset}>
               {m.reports_new_test()}
             </Button>

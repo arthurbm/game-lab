@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as BenchRouteImport } from './routes/bench'
+import { Route as PressRouteImport } from './routes/press'
 import { Route as TestRouteImport } from './routes/test'
 import { Route as DevSceneRouteImport } from './routes/dev.scene'
 import { Route as ReportsIndexRouteImport } from './routes/reports.index'
@@ -26,6 +27,11 @@ const IndexRoute = IndexRouteImport.update({
 const BenchRoute = BenchRouteImport.update({
   id: '/bench',
   path: '/bench',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PressRoute = PressRouteImport.update({
+  id: '/press',
+  path: '/press',
   getParentRoute: () => rootRouteImport,
 } as any)
 const TestRoute = TestRouteImport.update({
@@ -62,6 +68,7 @@ const ApiControllerStreamRoute = ApiControllerStreamRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/bench': typeof BenchRoute
+  '/press': typeof PressRoute
   '/test': typeof TestRoute
   '/dev/scene': typeof DevSceneRoute
   '/reports/$id': typeof ReportsIdRoute
@@ -72,6 +79,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/bench': typeof BenchRoute
+  '/press': typeof PressRoute
   '/test': typeof TestRoute
   '/dev/scene': typeof DevSceneRoute
   '/reports/$id': typeof ReportsIdRoute
@@ -83,6 +91,7 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/bench': typeof BenchRoute
+  '/press': typeof PressRoute
   '/test': typeof TestRoute
   '/dev/scene': typeof DevSceneRoute
   '/reports/$id': typeof ReportsIdRoute
@@ -95,6 +104,7 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/bench'
+    | '/press'
     | '/test'
     | '/dev/scene'
     | '/reports/$id'
@@ -105,6 +115,7 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/bench'
+    | '/press'
     | '/test'
     | '/dev/scene'
     | '/reports/$id'
@@ -115,6 +126,7 @@ export interface FileRouteTypes {
     | '__root__'
     | '/'
     | '/bench'
+    | '/press'
     | '/test'
     | '/dev/scene'
     | '/reports/$id'
@@ -126,6 +138,7 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   BenchRoute: typeof BenchRoute
+  PressRoute: typeof PressRoute
   TestRoute: typeof TestRoute
   DevSceneRoute: typeof DevSceneRoute
   ReportsIdRoute: typeof ReportsIdRoute
@@ -148,6 +161,13 @@ declare module '@tanstack/react-router' {
       path: '/bench'
       fullPath: '/bench'
       preLoaderRoute: typeof BenchRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/press': {
+      id: '/press'
+      path: '/press'
+      fullPath: '/press'
+      preLoaderRoute: typeof PressRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/test': {
@@ -198,6 +218,7 @@ declare module '@tanstack/react-router' {
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   BenchRoute: BenchRoute,
+  PressRoute: PressRoute,
   TestRoute: TestRoute,
   DevSceneRoute: DevSceneRoute,
   ReportsIdRoute: ReportsIdRoute,
