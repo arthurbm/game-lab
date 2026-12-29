@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as BenchRouteImport } from './routes/bench'
 import { Route as ChecksRouteImport } from './routes/checks'
+import { Route as PressRouteImport } from './routes/press'
 import { Route as TestRouteImport } from './routes/test'
 import { Route as DevSceneRouteImport } from './routes/dev.scene'
 import { Route as ReportsIndexRouteImport } from './routes/reports.index'
@@ -32,6 +33,11 @@ const BenchRoute = BenchRouteImport.update({
 const ChecksRoute = ChecksRouteImport.update({
   id: '/checks',
   path: '/checks',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PressRoute = PressRouteImport.update({
+  id: '/press',
+  path: '/press',
   getParentRoute: () => rootRouteImport,
 } as any)
 const TestRoute = TestRouteImport.update({
@@ -69,6 +75,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/bench': typeof BenchRoute
   '/checks': typeof ChecksRoute
+  '/press': typeof PressRoute
   '/test': typeof TestRoute
   '/dev/scene': typeof DevSceneRoute
   '/reports/$id': typeof ReportsIdRoute
@@ -80,6 +87,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/bench': typeof BenchRoute
   '/checks': typeof ChecksRoute
+  '/press': typeof PressRoute
   '/test': typeof TestRoute
   '/dev/scene': typeof DevSceneRoute
   '/reports/$id': typeof ReportsIdRoute
@@ -92,6 +100,7 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/bench': typeof BenchRoute
   '/checks': typeof ChecksRoute
+  '/press': typeof PressRoute
   '/test': typeof TestRoute
   '/dev/scene': typeof DevSceneRoute
   '/reports/$id': typeof ReportsIdRoute
@@ -105,6 +114,7 @@ export interface FileRouteTypes {
     | '/'
     | '/bench'
     | '/checks'
+    | '/press'
     | '/test'
     | '/dev/scene'
     | '/reports/$id'
@@ -116,6 +126,7 @@ export interface FileRouteTypes {
     | '/'
     | '/bench'
     | '/checks'
+    | '/press'
     | '/test'
     | '/dev/scene'
     | '/reports/$id'
@@ -127,6 +138,7 @@ export interface FileRouteTypes {
     | '/'
     | '/bench'
     | '/checks'
+    | '/press'
     | '/test'
     | '/dev/scene'
     | '/reports/$id'
@@ -139,6 +151,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   BenchRoute: typeof BenchRoute
   ChecksRoute: typeof ChecksRoute
+  PressRoute: typeof PressRoute
   TestRoute: typeof TestRoute
   DevSceneRoute: typeof DevSceneRoute
   ReportsIdRoute: typeof ReportsIdRoute
@@ -168,6 +181,13 @@ declare module '@tanstack/react-router' {
       path: '/checks'
       fullPath: '/checks'
       preLoaderRoute: typeof ChecksRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/press': {
+      id: '/press'
+      path: '/press'
+      fullPath: '/press'
+      preLoaderRoute: typeof PressRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/test': {
@@ -219,6 +239,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   BenchRoute: BenchRoute,
   ChecksRoute: ChecksRoute,
+  PressRoute: PressRoute,
   TestRoute: TestRoute,
   DevSceneRoute: DevSceneRoute,
   ReportsIdRoute: ReportsIdRoute,

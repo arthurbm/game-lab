@@ -4,9 +4,9 @@ import type {
   ControllerModel,
 } from "@lab/controller/contract";
 import { useControllerStore } from "@lab/controller/store";
-import { Button } from "@lab/ui/components/button";
-import { createFileRoute } from "@tanstack/react-router";
-import { useEffect } from "react";
+import { Button, buttonVariants } from "@lab/ui/components/button";
+import { Link, createFileRoute } from "@tanstack/react-router";
+import { cn } from "cn";
 import { useShallow } from "zustand/react/shallow";
 
 import { ButtonPanel, PanelKey } from "@/components/bench/button-panel";
@@ -18,33 +18,11 @@ import type { SessionView } from "@/components/guided/running";
 import { SourceNote } from "@/components/source-note";
 import { usePressed } from "@/hooks/use-button-state";
 import { useLastController } from "@/hooks/use-last-controller";
+import { useTestFeed } from "@/hooks/use-test-feed";
 import { pageHead } from "@/lib/page-head";
 import { m } from "@/paraglide/messages.js";
 import { hasModel } from "@/scene/models";
 import { useTestStore } from "@/stores/test-session";
-
-/** Feeds the readings to the test. Every frame passes here, not just one per screen refresh. */
-const useTestFeed = () => {
-  useEffect(() => {
-    const unsubscribe = useControllerStore.subscribe((state, previous) => {
-      const { feed, pause } = useTestStore.getState();
-      if (
-        state.connection !== previous.connection &&
-        state.connection.status !== "connected"
-      ) {
-        pause("disconnect");
-      }
-      if (state.frame !== previous.frame && state.frame.t > 0) {
-        feed(state.frame, previous.frame);
-      }
-    });
-    return () => {
-      unsubscribe();
-      // Left the page midway: the test waits where it stopped.
-      useTestStore.getState().pause("user");
-    };
-  }, []);
-};
 
 /** Shows that the controller responds before the test starts. No counts yet. */
 const LivePanelButton = ({
@@ -94,6 +72,17 @@ const Idle = () => {
         ) : (
           <ConnectionNotice />
         )}
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-border pt-4">
+          <Link
+            to="/press"
+            className={cn(buttonVariants({ size: "lg", variant: "outline" }))}
+          >
+            {m.press_link_start()}
+          </Link>
+          <p className="min-w-0 flex-1 basis-56 text-base">
+            {m.press_link_start_text()}
+          </p>
+        </div>
       </section>
       <div className="relative flex min-h-72 flex-col justify-center paper-grid max-lg:border-t max-lg:border-rule">
         {!last || hasModel(last.model) ? (
