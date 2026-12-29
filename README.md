@@ -1,59 +1,63 @@
-# game-console-lab
+# game-lab
 
-Laboratório pessoal de diagnóstico, conserto e modificação de consoles e controles. Hoje ele tem uma bancada de teste para o DualShock 4: mostra cada entrada ao vivo, conduz um teste guiado e guarda o laudo.
+A personal lab for experiments with games: diagnosing, repairing and modding consoles and controllers, and building small games. Each experiment is an app in this repository.
 
-## Como rodar
+## Experiments
 
-Precisa de Linux com o driver `hid_playstation`, [Bun](https://bun.sh) e um usuário no grupo `input` (`sudo usermod -aG input $USER`, depois saia da sessão e entre de novo).
+| App                                 | What it does                                                                                                                                               |
+| ----------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [Test bench](apps/controller-bench) | Checks whether a controller works properly, in the browser: live readings on a 3D model, a guided test and a diagnostic report. In English and Portuguese. |
+
+## Run it
+
+You need [Bun](https://bun.sh) 1.5 or later.
 
 ```sh
 bun install
 bun run dev
 ```
 
-Abra <http://localhost:3000> e conecte o controle por USB ou Bluetooth. Pode ligar e desligar o controle com a página aberta.
-
-A leitura usa `bun:ffi` e parte de `src/`, então rode sempre com `bun run dev`, não com a versão compilada.
-
-### Sem o controle
+Open <http://localhost:3000>. To run it without a controller:
 
 ```sh
-LAB_SIMULADOR=1 bun run dev         # todas as entradas funcionam
-LAB_SIMULADOR=ps-morto bun run dev  # o Botão PS nunca responde
+LAB_SIMULATOR=none bun run dev
 ```
 
-O simulador alterna 3,3 s parado e 6 s com todas as entradas em uso. Nesse ritmo, o teste guiado chega ao fim sozinho em pouco mais de dois minutos.
-
-## Como as partes se encaixam
-
-```
-controle → evdev → evdev-worker → hub → SSE → useControllerStream → store → cena 3D e UI
-                                                                       ↓
-                                             laudos/*.json ← laudo ← motor de diagnóstico
-```
-
-| Pasta                          | Papel                                  |
-| ------------------------------ | -------------------------------------- |
-| `src/controller/server`        | Lê o controle e transmite os quadros   |
-| `src/controller`               | Contrato, store e o hook da página     |
-| `src/diagnosis`                | Teste guiado e laudo, em funções puras |
-| `src/laudos`                   | Grava e lê `laudos/<id>.json`          |
-| `src/scene`                    | Modelo 3D do controle                  |
-| `src/routes`, `src/components` | Páginas e UI                           |
-
-Os limites que separam "aprovado" de "fora do padrão" estão explicados em `src/diagnosis/thresholds.ts`. O vocabulário do projeto está em [GLOSSARY.md](GLOSSARY.md).
-
-## O que o app faz com o controle
-
-- **Só lê.** Não muda LED, vibração nem configuração, e não usa `sudo`.
-- **Segura o touchpad.** Com a página aberta, o touchpad deixa de mover o ponteiro do computador. Ele volta ao normal quando a última página fecha.
-- **Não guarda o endereço.** O endereço Bluetooth do controle não vai para a página, para os laudos nem para o log.
-- **Só atende este computador.** Pedidos com outro `Host` são recusados.
-
-## Verificações
+On Linux, local development also reads a DualShock 4 straight from the kernel driver, which needs your user in the `input` group:
 
 ```sh
-bun test
-bun run typecheck
-bun run lint
+sudo usermod -aG input $USER   # then log out and back in
 ```
+
+## Layout
+
+| Folder                | What lives there                                                                                  |
+| --------------------- | ------------------------------------------------------------------------------------------------- |
+| `apps/*`              | One folder per experiment                                                                         |
+| `packages/controller` | Reads controllers: Gamepad API, WebHID, Linux and a simulator behind one contract                 |
+| `packages/ui`         | The "service manual" design system, also a [shadcn registry](https://ui.shadcn.com/docs/registry) |
+| `packages/config`     | Shared TypeScript settings                                                                        |
+| `docs/adr`            | Why the big decisions went the way they did                                                       |
+
+The vocabulary is in [GLOSSARY.md](GLOSSARY.md). To use a component from the design system in your own project:
+
+```sh
+bunx shadcn@latest add arthurbm/game-lab/stamp
+```
+
+## Checks
+
+```sh
+bun run lint    # Ultracite: bun lint and bun fmt
+bun run check   # types in every workspace
+bun run test
+bun run verify  # everything above, plus the build
+```
+
+`bun run fix` formats the code and applies the safe lint fixes.
+
+## License
+
+The code is [MIT](LICENSE). The 3D models keep their own licenses and credits, listed in [ATTRIBUTION.txt](apps/controller-bench/public/models/ATTRIBUTION.txt).
+
+This project is not affiliated with Sony, Microsoft or Nintendo. DualShock, DualSense and PlayStation are trademarks of Sony Interactive Entertainment.
