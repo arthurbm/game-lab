@@ -33,6 +33,7 @@ Changes made in this project (scripts/build-model.ts)
 
 
 dualsense.glb, dualsense.svg: DualSense (folder "DualSense")
+xbox-one.glb, xbox-one.svg: Xbox One (folder "Xbox One")
 
 Author
 larf, "3D Controller Overlay"

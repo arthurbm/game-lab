@@ -195,6 +195,8 @@ const SceneBench = () => {
     for (const [id, mark] of marks.current) {
       const anchor = next[id];
       if (!anchor) {
+        // This controller does not have the part.
+        mark.style.opacity = "0";
         continue;
       }
       mark.style.transform = `translate(${anchor.x}px, ${anchor.y}px)`;

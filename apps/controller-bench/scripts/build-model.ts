@@ -16,10 +16,15 @@ import { DRAWN_MODELS } from "../src/scene/models";
 import { assemble } from "./model/assemble";
 import { dualsense } from "./model/controllers/dualsense";
 import { dualshock4 } from "./model/controllers/dualshock4";
+import { xboxOne } from "./model/controllers/xbox-one";
 import { drawStill } from "./model/still";
 import type { ControllerBuild } from "./model/types";
 
-const BUILDS: Record<string, ControllerBuild> = { dualshock4, dualsense };
+const BUILDS: Record<string, ControllerBuild> = {
+  dualshock4,
+  dualsense,
+  "xbox-one": xboxOne,
+};
 
 const [model = "", source, output = "public/models"] = process.argv.slice(2);
 const build = BUILDS[model];
