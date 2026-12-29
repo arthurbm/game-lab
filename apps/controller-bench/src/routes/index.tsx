@@ -26,14 +26,25 @@ type Plate = (typeof PLATES)[number];
 const useCurrentPlate = (page: RefObject<HTMLElement | null>): Plate => {
   const [current, setCurrent] = useState<Plate>("hero");
   useEffect(() => {
+    const crossing = new Set<Element>();
     const observer = new IntersectionObserver(
       (entries) => {
-        const entered = entries.find((entry) => entry.isIntersecting)?.target;
+        for (const { isIntersecting, target } of entries) {
+          if (isIntersecting) {
+            crossing.add(target);
+          } else {
+            crossing.delete(target);
+          }
+        }
+        const [first] = crossing;
         const name =
-          entered instanceof HTMLElement ? entered.dataset.plate : undefined;
+          first instanceof HTMLElement ? first.dataset.plate : undefined;
         const plate = PLATES.find((candidate) => candidate === name);
         if (plate) {
           setCurrent(plate);
+        } else if (window.scrollY < window.innerHeight / 2) {
+          // At the top of a phone, the drawing itself is in the middle.
+          setCurrent("hero");
         }
       },
       // Below the drawing on phones, the middle of the window on computers.

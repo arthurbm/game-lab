@@ -69,5 +69,8 @@
   "landing_stage_keys_hint": "Segure Espaço para apertar um botão. No analógico, segure uma seta.",
   "landing_fault_all": "Ver todas as entradas",
   "landing_can_row_vibration": "Vibração",
-  "landing_can_some": "Alguns navegadores"
+  "landing_can_some": "Alguns navegadores",
+  "landing_press_title": "Seu controle em uma gravura",
+  "landing_press_text": "O mesmo laudo também vira gravura. Na prensa, tudo o que você faz com o controle se transforma no desenho.",
+  "landing_press_action": "Ver a prensa em funcionamento"
 }

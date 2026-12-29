@@ -5,7 +5,7 @@ import { buttonVariants } from "@lab/ui/components/button";
 import { Stamp, ToneMark } from "@lab/ui/components/manual/stamp";
 import { Link } from "@tanstack/react-router";
 import { cn } from "cn";
-import { useEffect, useState } from "react";
+import { Suspense, lazy, useEffect, useState } from "react";
 
 import type { Report } from "@/diagnosis/contract";
 import { describeReport } from "@/diagnosis/describe";
@@ -22,6 +22,8 @@ import { m } from "@/paraglide/messages.js";
 
 import { LandingSection } from "./landing-section";
 import { runSimulatedTest } from "./simulated-test";
+
+const FaultEngraving = lazy(() => import("./fault-engraving"));
 
 const FAULTS: Record<SimulatedFault, () => string> = {
   "bouncing-button": m.landing_fault_bouncing_button,
@@ -221,6 +223,30 @@ export const FaultSection = ({
           ) : null}
         </div>
         {report && !finished ? <Sheet report={report} marks={marks} /> : null}
+        {report && finished ? (
+          <div className="grid items-center gap-5 border-t-2 border-rule paper-grid p-4 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] sm:p-6">
+            {/* The box keeps the print's proportions while it loads. */}
+            <div className="mx-auto aspect-[10/13] w-full max-w-72">
+              <Suspense fallback={null}>
+                <FaultEngraving report={report} />
+              </Suspense>
+            </div>
+            <div className="flex flex-col items-start gap-3">
+              <h3 className="type-plate text-lg text-balance">
+                {m.landing_press_title()}
+              </h3>
+              <p className="text-base">{m.landing_press_text()}</p>
+              <Link
+                to="/press"
+                className={cn(
+                  buttonVariants({ size: "lg", variant: "outline" })
+                )}
+              >
+                {m.landing_press_action()}
+              </Link>
+            </div>
+          </div>
+        ) : null}
         {report && finished ? (
           <details className="border-t-2 border-rule">
             <summary className="cursor-pointer px-4 py-3 text-base font-semibold hover:bg-accent sm:px-6">

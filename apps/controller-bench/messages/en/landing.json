@@ -69,5 +69,8 @@
   "landing_stage_keys_hint": "Hold Space to press a button. On a stick, hold an arrow key.",
   "landing_fault_all": "See every input",
   "landing_can_row_vibration": "Vibration",
-  "landing_can_some": "Some browsers"
+  "landing_can_some": "Some browsers",
+  "landing_press_title": "Your controller, as an engraving",
+  "landing_press_text": "The same report can also be printed. In the engraving press, whatever you do with the controller becomes the drawing.",
+  "landing_press_action": "See the press at work"
 }
