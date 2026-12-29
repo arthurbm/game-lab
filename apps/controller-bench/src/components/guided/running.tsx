@@ -29,7 +29,7 @@ import { DrawingFigure, PanelFigure } from "./figure";
 import { requestFor } from "./request";
 
 /** The request's deadline or the step's progress, written on every frame. */
-const StepRuler = () => {
+export const StepRuler = () => {
   const ruler = useRef<TickRulerHandle>(null);
   useEffect(() => {
     const draw = () => {
@@ -58,7 +58,7 @@ const requestStatus = (mark: boolean | undefined, current: boolean) => {
 };
 
 /** A button's three requests: answered, missed, in progress. */
-const Presses = () => {
+export const Presses = () => {
   const marks = useTestStore((state) => state.marks);
   const waiting = useTestStore((state) => state.session?.waitingRelease);
   return (
@@ -146,7 +146,7 @@ const StepInstrument = ({ step }: { step: Step }) => {
 };
 
 /** A supporting line: it hides when there is nothing to say, without moving the layout. */
-const ReleaseHint = () => {
+export const ReleaseHint = () => {
   const show = useTestStore(
     ({ session, marks }) =>
       session?.waitingRelease === true && marks.length < LAST
@@ -166,7 +166,7 @@ const ReleaseHint = () => {
   );
 };
 
-const Paused = () => {
+export const Paused = () => {
   const pausedBy = useTestStore((state) => state.pausedBy);
   const connected = useControllerStore(
     (state) => state.connection.status === "connected"
