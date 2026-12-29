@@ -43,7 +43,9 @@ https://github.com/larfingshnew/3d-controller-overlay
 Files used: https://github.com/larfingshnew/3d-controller-overlay/tree/77dde7b5/models
 
 Licence
-MIT License, Copyright (c) 2024 Larf. Full text:
+MIT License, Copyright (c) 2024 Larf. The author confirmed that it covers the
+models: https://github.com/larfingshnew/3d-controller-overlay/issues/10
+Full text:
 
   Permission is hereby granted, free of charge, to any person obtaining a copy
   of this software and associated documentation files (the "Software"), to deal

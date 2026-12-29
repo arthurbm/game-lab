@@ -57,7 +57,7 @@
   "landing_can_sony": "DualShock 4 and DualSense",
   "landing_can_here_full": "This browser can ask for full access to a DualShock 4 or DualSense.",
   "landing_can_here_basic": "This browser reads the basics: buttons, sticks and triggers.",
-  "landing_can_controllers": "The DualShock 4 gets the full experience: 3D drawing, guided test and probable causes. Other controllers get live readings, the drift check and a report of what was measured.",
+  "landing_can_controllers": "The DualShock 4 gets the full experience, with probable causes for each fault. DualSense, Xbox One, Switch Pro and Joy-Con also have their own 3D drawing, guided test and report of what was measured. Any other controller gets live readings and quick checks.",
   "landing_can_beta": "Reading through the browser is in beta. If something looks wrong, try a cable or another browser.",
   "landing_end_title": "Got it in your hands?",
   "landing_end_text": "The full test takes about three minutes. Readings and reports stay in your browser: nothing is sent anywhere.",

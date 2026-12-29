@@ -57,7 +57,7 @@
   "landing_can_sony": "DualShock 4 e DualSense",
   "landing_can_here_full": "Este navegador pode pedir acesso completo a um DualShock 4 ou DualSense.",
   "landing_can_here_basic": "Este navegador lê o básico: botões, analógicos e gatilhos.",
-  "landing_can_controllers": "O DualShock 4 tem a experiência completa: desenho em 3D, teste guiado e causas prováveis. Os outros controles têm leitura ao vivo, teste de drift e um laudo do que foi medido.",
+  "landing_can_controllers": "O DualShock 4 tem a experiência completa, com causas prováveis para cada falha. DualSense, Xbox One, Switch Pro e Joy-Con também têm desenho em 3D, teste guiado e um laudo do que foi medido. Qualquer outro controle tem leitura ao vivo e testes rápidos.",
   "landing_can_beta": "A leitura pelo navegador está em beta. Se algo parecer errado, tente pelo cabo ou em outro navegador.",
   "landing_end_title": "Está com ele na mão?",
   "landing_end_text": "O teste completo leva uns três minutos. Leituras e laudos ficam no seu navegador: nada é enviado.",
