@@ -40,7 +40,7 @@ export const importFiles = (
   store: ReportStore,
   files: File[]
 ): Effect.Effect<FileOutcome[]> =>
-  Effect.forEach(files, (file) => importFile(store, file));
+  Effect.all(files.map((file) => importFile(store, file)));
 
 export const exportText = (content: Report | Report[]): string =>
   `${JSON.stringify(content, null, 2)}\n`;

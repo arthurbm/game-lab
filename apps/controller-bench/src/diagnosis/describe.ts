@@ -17,19 +17,9 @@ import type { PartId } from "@/scene/contract";
 
 import type { ButtonResult, Report, Step } from "./contract";
 import { formatList, formatPercent } from "./format";
-import {
-  centerOffset,
-  isNoisy,
-  isOffCenter,
-  shortDirections,
-} from "./results";
+import { centerOffset, isNoisy, isOffCenter, shortDirections } from "./results";
 import type { Direction } from "./results";
-import {
-  isCalibrated,
-  isFault,
-  readableSteps,
-  unreadableSteps,
-} from "./steps";
+import { isCalibrated, isFault, readableSteps, unreadableSteps } from "./steps";
 import { TRIGGER_FULL_MIN, TRIGGER_REST_MAX } from "./thresholds";
 
 export type Severity = "attention" | "fault" | "info" | "ok";

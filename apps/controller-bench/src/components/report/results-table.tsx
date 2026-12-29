@@ -1,5 +1,4 @@
 import { InlineStamp } from "@lab/ui/components/manual/stamp";
-import { formatAxis } from "@lab/ui/components/manual/stick-plot";
 import {
   Table,
   TableBody,
@@ -8,131 +7,96 @@ import {
   TableHeader,
   TableRow,
 } from "@lab/ui/components/table";
-import { cn } from "cn";
-import { ArrowRightIcon } from "lucide-react";
 
 import { VERDICT_LABELS } from "@/diagnosis/contract";
-import type { Results, Step } from "@/diagnosis/contract";
-import { percent, plural } from "@/lib/format";
-import {
-  CHECKLIST,
-  VERDICT_TONES,
-  stepKey,
-  stepName,
-  stepVerdict,
-} from "@/lib/parts";
+import type { Report, Results, Step } from "@/diagnosis/contract";
+import { formatAxis, formatPercent } from "@/diagnosis/format";
+import { reportSteps, stepPosition } from "@/diagnosis/steps";
+import { VERDICT_TONES, stepKey, stepName, stepVerdict } from "@/lib/parts";
+import { m } from "@/paraglide/messages.js";
 
-/** O que foi medido, em uma linha, com os números que sustentam o veredito. */
+/** What was measured, in one line, with the numbers behind the verdict. */
 const measurement = (step: Step, results: Results): string => {
-  if (stepVerdict(step, results) === "untested") {
-    return "Sem medida";
+  if (step.kind === "rest" || stepVerdict(step, results) === "untested") {
+    return m.reports_measure_none();
   }
-  switch (step.kind) {
-    case "rest": {
-      return "";
-    }
-    case "button": {
-      const { asked, answered, bounces, stuck } = results.buttons[step.button];
-      return [
-        `${answered} de ${asked} pedidos`,
-        bounces > 0 && plural(bounces, "repique", "repiques"),
-        stuck && "preso em repouso",
-      ]
-        .filter(Boolean)
-        .join(", ");
-    }
-    case "trigger": {
-      const { rest, max } = results.triggers[step.trigger];
-      return `Solto ${percent(rest)}, fundo ${percent(max)}`;
-    }
-    case "stick": {
-      const { rest, range } = results.sticks[step.stick];
-      const span = (from: number, to: number) =>
-        `${formatAxis(from)}\u00A0a\u00A0${formatAxis(to)}`;
-      return `Centro ${formatAxis(rest.x)}\u00A0${formatAxis(rest.y)}, tremor ${percent(rest.noise)}, X\u00A0${span(range.minX, range.maxX)}, Y\u00A0${span(range.minY, range.maxY)}`;
-    }
-    case "touchpad": {
-      return `${percent(results.touchpad.coverage)} da área`;
-    }
+  if (step.kind === "button") {
+    const { answered, asked, bounces, stuck } = results.buttons[step.button];
+    return [
+      m.reports_measure_button({ answered, asked }),
+      bounces > 0 && m.reports_measure_bounces({ count: bounces }),
+      stuck && m.reports_measure_stuck(),
+    ]
+      .filter(Boolean)
+      .join(", ");
   }
+  if (step.kind === "trigger") {
+    const { max, rest } = results.triggers[step.trigger];
+    return m.reports_measure_trigger({
+      max: formatPercent(max),
+      rest: formatPercent(rest),
+    });
+  }
+  if (step.kind === "touchpad") {
+    return m.reports_measure_touchpad({
+      coverage: formatPercent(results.touchpad.coverage),
+    });
+  }
+  const { range, rest } = results.sticks[step.stick];
+  return m.reports_measure_stick({
+    maxX: formatAxis(range.maxX),
+    maxY: formatAxis(range.maxY),
+    minX: formatAxis(range.minX),
+    minY: formatAxis(range.minY),
+    noise: formatPercent(rest.noise),
+    x: formatAxis(rest.x),
+    y: formatAxis(rest.y),
+  });
 };
 
-const VerdictMark = ({ step, results }: { step: Step; results: Results }) => {
-  const verdict = stepVerdict(step, results);
+/** The verdict of every input the controller has. */
+export const ResultsTable = ({ report }: { report: Report }) => {
+  const { controller, results } = report;
   return (
-    <InlineStamp tone={VERDICT_TONES[verdict]}>
-      {VERDICT_LABELS[verdict]}
-    </InlineStamp>
+    <Table className="text-sm print:text-[11px]">
+      <TableHeader>
+        <TableRow className="border-rule bg-secondary hover:bg-secondary">
+          <TableHead className="h-8 w-10 text-right">
+            {m.reports_column_number()}
+          </TableHead>
+          <TableHead className="h-8">{m.reports_column_input()}</TableHead>
+          <TableHead className="h-8 max-sm:hidden">
+            {m.reports_column_measurement()}
+          </TableHead>
+          <TableHead className="h-8">{m.reports_column_verdict()}</TableHead>
+        </TableRow>
+      </TableHeader>
+      <TableBody>
+        {reportSteps(controller).map((step) => {
+          const verdict = stepVerdict(step, results);
+          return (
+            <TableRow key={stepKey(step)} className="print:break-inside-avoid">
+              <TableCell className="py-1.5 text-right align-top type-reading text-xs leading-5 print:py-0.5">
+                {stepPosition(step)}
+              </TableCell>
+              <TableCell className="py-1.5 align-top font-semibold whitespace-normal print:py-0.5">
+                {stepName(step, controller.model)}
+                <span className="block text-xs font-normal text-muted-foreground sm:hidden print:hidden">
+                  {measurement(step, results)}
+                </span>
+              </TableCell>
+              <TableCell className="py-1.5 align-top whitespace-normal max-sm:hidden print:py-0.5">
+                {measurement(step, results)}
+              </TableCell>
+              <TableCell className="py-1.5 align-top print:py-0.5">
+                <InlineStamp tone={VERDICT_TONES[verdict]}>
+                  {VERDICT_LABELS[verdict]}
+                </InlineStamp>
+              </TableCell>
+            </TableRow>
+          );
+        })}
+      </TableBody>
+    </Table>
   );
 };
-
-/** Veredito de cada entrada. Com `earlier`, mostra de onde cada uma veio. */
-export const ResultsTable = ({
-  results,
-  earlier,
-}: {
-  results: Results;
-  earlier?: Results;
-}) => (
-  <Table className="text-sm print:text-[11px]">
-    <TableHeader>
-      <TableRow className="border-rule bg-secondary hover:bg-secondary">
-        <TableHead className="h-8 w-10 text-right">Nº</TableHead>
-        <TableHead className="h-8">Entrada</TableHead>
-        <TableHead className="h-8 max-sm:hidden">Medida</TableHead>
-        {earlier ? (
-          <TableHead className="h-8 max-sm:hidden">Antes</TableHead>
-        ) : null}
-        <TableHead className="h-8">Veredito</TableHead>
-      </TableRow>
-    </TableHeader>
-    <TableBody>
-      {CHECKLIST.map((step, i) => {
-        const changed =
-          earlier && stepVerdict(step, earlier) !== stepVerdict(step, results);
-        return (
-          <TableRow
-            key={stepKey(step)}
-            className={cn(
-              "print:break-inside-avoid",
-              changed && "bg-signal/15"
-            )}
-          >
-            <TableCell className="py-1.5 text-right align-top type-reading text-xs leading-5 print:py-0.5">
-              {i + 1}
-            </TableCell>
-            <TableCell className="py-1.5 align-top font-semibold whitespace-normal print:py-0.5">
-              {stepName(step)}
-              <span className="block text-xs font-normal text-muted-foreground sm:hidden">
-                {measurement(step, results)}
-              </span>
-            </TableCell>
-            <TableCell className="py-1.5 align-top whitespace-normal max-sm:hidden print:py-0.5">
-              {measurement(step, results)}
-            </TableCell>
-            {earlier ? (
-              <TableCell className="py-1.5 align-top max-sm:hidden print:py-0.5">
-                {changed ? (
-                  <span className="inline-flex items-center gap-2">
-                    <VerdictMark step={step} results={earlier} />
-                    <ArrowRightIcon aria-hidden className="size-4" />
-                  </span>
-                ) : (
-                  <span className="text-muted-foreground">Igual</span>
-                )}
-              </TableCell>
-            ) : null}
-            <TableCell className="py-1.5 align-top print:py-0.5">
-              <VerdictMark step={step} results={results} />
-              {changed ? (
-                <span className="mt-1 block text-xs sm:hidden">
-                  Antes: {VERDICT_LABELS[stepVerdict(step, earlier)]}
-                </span>
-              ) : null}
-            </TableCell>
-          </TableRow>
-        );
-      })}
-    </TableBody>
-  </Table>
-);

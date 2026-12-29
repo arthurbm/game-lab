@@ -31,6 +31,14 @@ const drifting = (report = goodReport()) => {
   return report;
 };
 
+const untested = (buttons: ButtonId[]) => {
+  const report = goodReport();
+  for (const button of buttons) {
+    report.results.buttons[button].verdict = "untested";
+  }
+  return report;
+};
+
 describe("language", () => {
   test("the same report reads in both languages", () => {
     const report = drifting(killButtons(goodReport(), ["l1", "r1"]));
@@ -44,13 +52,6 @@ describe("language", () => {
   });
 
   test("plurals follow the count", () => {
-    const untested = (buttons: ButtonId[]) => {
-      const report = goodReport();
-      for (const button of buttons) {
-        report.results.buttons[button].verdict = "untested";
-      }
-      return report;
-    };
     const one = untested(["l1"]);
     const two = untested(["l1", "r1"]);
     expect(inLocale("en", one).headline).toContain("1 input was left");
@@ -128,7 +129,7 @@ test("other models get measurements, a note and no guess about the inside", () =
     expect(JSON.stringify(opinion)).not.toMatch(
       /film|película|module|módulo|JDM|PS4/u
     );
-    expect(opinion.findings.map(({ text }) => text).join()).toContain("18%");
+    expect(opinion.findings.map(({ text }) => text).join(",")).toContain("18%");
   }
   expect(inLocale("en", report).headline).toContain("reference limits");
 });

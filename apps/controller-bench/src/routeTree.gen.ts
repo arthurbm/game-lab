@@ -15,6 +15,7 @@ import { Route as TestRouteImport } from './routes/test'
 import { Route as DevSceneRouteImport } from './routes/dev.scene'
 import { Route as ReportsIndexRouteImport } from './routes/reports.index'
 import { Route as ReportsIdRouteImport } from './routes/reports.$id'
+import { Route as ReportsCompareRouteImport } from './routes/reports.compare'
 import { Route as ApiControllerStreamRouteImport } from './routes/api/controller/stream'
 
 const IndexRoute = IndexRouteImport.update({
@@ -47,6 +48,11 @@ const ReportsIdRoute = ReportsIdRouteImport.update({
   path: '/reports/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ReportsCompareRoute = ReportsCompareRouteImport.update({
+  id: '/reports/compare',
+  path: '/reports/compare',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiControllerStreamRoute = ApiControllerStreamRouteImport.update({
   id: '/api/controller/stream',
   path: '/api/controller/stream',
@@ -59,6 +65,7 @@ export interface FileRoutesByFullPath {
   '/test': typeof TestRoute
   '/dev/scene': typeof DevSceneRoute
   '/reports/$id': typeof ReportsIdRoute
+  '/reports/compare': typeof ReportsCompareRoute
   '/reports/': typeof ReportsIndexRoute
   '/api/controller/stream': typeof ApiControllerStreamRoute
 }
@@ -68,6 +75,7 @@ export interface FileRoutesByTo {
   '/test': typeof TestRoute
   '/dev/scene': typeof DevSceneRoute
   '/reports/$id': typeof ReportsIdRoute
+  '/reports/compare': typeof ReportsCompareRoute
   '/reports': typeof ReportsIndexRoute
   '/api/controller/stream': typeof ApiControllerStreamRoute
 }
@@ -78,6 +86,7 @@ export interface FileRoutesById {
   '/test': typeof TestRoute
   '/dev/scene': typeof DevSceneRoute
   '/reports/$id': typeof ReportsIdRoute
+  '/reports/compare': typeof ReportsCompareRoute
   '/reports/': typeof ReportsIndexRoute
   '/api/controller/stream': typeof ApiControllerStreamRoute
 }
@@ -89,6 +98,7 @@ export interface FileRouteTypes {
     | '/test'
     | '/dev/scene'
     | '/reports/$id'
+    | '/reports/compare'
     | '/reports/'
     | '/api/controller/stream'
   fileRoutesByTo: FileRoutesByTo
@@ -98,6 +108,7 @@ export interface FileRouteTypes {
     | '/test'
     | '/dev/scene'
     | '/reports/$id'
+    | '/reports/compare'
     | '/reports'
     | '/api/controller/stream'
   id:
@@ -107,6 +118,7 @@ export interface FileRouteTypes {
     | '/test'
     | '/dev/scene'
     | '/reports/$id'
+    | '/reports/compare'
     | '/reports/'
     | '/api/controller/stream'
   fileRoutesById: FileRoutesById
@@ -117,6 +129,7 @@ export interface RootRouteChildren {
   TestRoute: typeof TestRoute
   DevSceneRoute: typeof DevSceneRoute
   ReportsIdRoute: typeof ReportsIdRoute
+  ReportsCompareRoute: typeof ReportsCompareRoute
   ReportsIndexRoute: typeof ReportsIndexRoute
   ApiControllerStreamRoute: typeof ApiControllerStreamRoute
 }
@@ -165,6 +178,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ReportsIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/reports/compare': {
+      id: '/reports/compare'
+      path: '/reports/compare'
+      fullPath: '/reports/compare'
+      preLoaderRoute: typeof ReportsCompareRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/controller/stream': {
       id: '/api/controller/stream'
       path: '/api/controller/stream'
@@ -181,6 +201,7 @@ const rootRouteChildren: RootRouteChildren = {
   TestRoute: TestRoute,
   DevSceneRoute: DevSceneRoute,
   ReportsIdRoute: ReportsIdRoute,
+  ReportsCompareRoute: ReportsCompareRoute,
   ReportsIndexRoute: ReportsIndexRoute,
   ApiControllerStreamRoute: ApiControllerStreamRoute,
 }

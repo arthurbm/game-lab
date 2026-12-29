@@ -4,51 +4,50 @@ import {
   CalloutLines,
   useCallouts,
 } from "@lab/ui/components/manual/callout";
+import type { CalloutSide } from "@lab/ui/components/manual/callout";
 import { FigureCaption } from "@lab/ui/components/manual/figure-caption";
 import { InlineStamp, ToneMark } from "@lab/ui/components/manual/stamp";
 import { cn } from "cn";
 
 import { ControllerDrawing } from "@/components/controller-drawing";
 import { VERDICT_LABELS } from "@/diagnosis/contract";
-import type { Results, Verdict } from "@/diagnosis/contract";
+import type { Report, Verdict } from "@/diagnosis/contract";
+import { isFault, verdictCounts } from "@/diagnosis/steps";
 import { useCanvasSnapshot } from "@/hooks/use-canvas-snapshot";
-import {
-  PARTS,
-  VERDICT_TONES,
-  countVerdicts,
-  sceneVerdicts,
-} from "@/lib/parts";
+import { PARTS, VERDICT_TONES, buttonName, sceneVerdicts } from "@/lib/parts";
+import { m } from "@/paraglide/messages.js";
 import { useUiStore } from "@/stores/ui";
 
-/** Acima disto as linhas se cruzam: a relação de entradas conta melhor. */
+/** Past this the lines cross, and the list of inputs tells it better. */
 const MAX_CALLOUTS = 5;
-/** Da esquerda para a direita, na ordem em que aparecem no desenho. */
-const ORDER = { left: 0, top: 1, bottom: 1, right: 2 };
+/** Left to right, in the order they appear in the drawing. */
+const COLUMNS: CalloutSide[][] = [["left"], ["top", "bottom"], ["right"]];
 
-/** O controle colorido pelo resultado, com chamada em cada peça que falhou. */
+/** The controller colored by result, with a callout on each part that failed. */
 export const VerdictFigure = ({
-  results,
+  report,
   className,
 }: {
-  results: Results;
+  report: Report;
   className?: string;
 }) => {
   const callouts = useCallouts();
-  const verdicts = sceneVerdicts(results);
-  const counts = countVerdicts(results);
+  const { drawingRef, stageRef, update } = callouts;
+  const verdicts = sceneVerdicts(report.results);
+  const counts = verdictCounts(report);
   const failed = PARTS.flatMap((part) => {
     const verdict = verdicts[part.id];
-    return verdict && verdict !== "approved" && verdict !== "untested"
-      ? [{ part, verdict }]
-      : [];
+    return verdict && isFault(verdict) ? [{ part, verdict }] : [];
   });
   const called =
     failed.length <= MAX_CALLOUTS
-      ? failed.sort((a, b) => ORDER[a.part.side] - ORDER[b.part.side])
+      ? COLUMNS.flatMap((sides) =>
+          failed.filter(({ part }) => sides.includes(part.side))
+        )
       : [];
   const theme = useUiStore((state) => state.theme);
   const snapshot = useCanvasSnapshot(
-    callouts.drawingRef,
+    drawingRef,
     `${theme} ${Object.values(verdicts).join(",")}`
   );
 
@@ -59,20 +58,17 @@ export const VerdictFigure = ({
         className
       )}
     >
-      <div
-        ref={callouts.stageRef}
-        className="relative flex flex-1 flex-col paper-grid"
-      >
+      <div ref={stageRef} className="relative flex flex-1 flex-col paper-grid">
         <div
-          ref={callouts.drawingRef}
-          className="relative h-64 flex-1 sm:min-h-96 print:min-h-56"
+          ref={drawingRef}
+          className="relative min-h-64 flex-1 sm:min-h-96 print:min-h-56"
         >
           <ControllerDrawing
             view="static"
             verdicts={verdicts}
             explode={snapshot.explode}
             onAnchors={(anchors) => {
-              callouts.update(anchors);
+              update(anchors);
               snapshot.onFrame();
             }}
             className="print:hidden"
@@ -96,7 +92,7 @@ export const VerdictFigure = ({
                 position={part.position}
                 reading={<ToneMark tone={VERDICT_TONES[verdict]} />}
               >
-                {part.name}
+                {buttonName(part.button, report.controller.model)}
               </CalloutLabel>
             ))}
           </div>
@@ -108,7 +104,7 @@ export const VerdictFigure = ({
         </CalloutLines>
       </div>
       <figcaption className="flex flex-col gap-2 border-t border-rule p-3">
-        <FigureCaption figure="1">Resultado em cada peça</FigureCaption>
+        <FigureCaption figure="1">{m.reports_figure_result()}</FigureCaption>
         <ul className="flex flex-wrap gap-x-4 gap-y-1">
           {(Object.entries(counts) as [Verdict, number][])
             .filter(([, n]) => n > 0)

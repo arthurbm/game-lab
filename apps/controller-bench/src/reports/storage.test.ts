@@ -4,8 +4,6 @@ import { describe, expect, test } from "bun:test";
 import type { StorageApi } from "@tanstack/react-db";
 import { Effect } from "effect";
 
-import type { Report } from "@/diagnosis/contract";
-
 import { exportText, importFiles } from "./files";
 import { goodReport } from "./fixtures";
 import { parseReport } from "./schema";
@@ -57,6 +55,9 @@ const firstFormat = () => {
     schema: 1,
   };
 };
+
+const jsonFile = (name: string, content: unknown) =>
+  new File([JSON.stringify(content)], name);
 
 describe("format", () => {
   test("a report survives export and parsing", async () => {
@@ -194,17 +195,12 @@ describe("history", () => {
 
 test("each file reports its own result", async () => {
   const { store } = memory();
-  const file = (name: string, content: Report[] | string | object) =>
-    new File(
-      [typeof content === "string" ? content : JSON.stringify(content)],
-      name
-    );
   const outcomes = await Effect.runPromise(
     importFiles(store, [
-      file("old.json", firstFormat()),
-      file("all.json", [goodReport(1), goodReport(2), goodReport(1), {}]),
-      file("photo.json", "not json"),
-      file("again.json", goodReport(2)),
+      jsonFile("old.json", firstFormat()),
+      jsonFile("all.json", [goodReport(1), goodReport(2), goodReport(1), {}]),
+      new File(["not json"], "photo.json"),
+      jsonFile("again.json", goodReport(2)),
     ])
   );
   expect(outcomes).toEqual([

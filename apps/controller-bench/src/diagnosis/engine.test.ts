@@ -7,6 +7,7 @@ import type {
   Capabilities,
   ControllerFrame,
   ControllerInfo,
+  ControllerModel,
 } from "@lab/controller/contract";
 import { simulatedFrame } from "@lab/controller/server/simulator";
 
@@ -85,6 +86,18 @@ class Bench {
     return this.session.results.buttons;
   }
 }
+
+/** A trigger released slowly, crossing its own threshold twice. */
+const flicker = (analogTriggers: boolean) => {
+  const bench = new Bench([{ kind: "button", button: "l2" }], {
+    ...FULL_DUALSHOCK4,
+    analogTriggers,
+  }).wait(200);
+  for (let i = 0; i < 3; i += 1) {
+    bench.set("l2", true, 2).wait(100).set("l2", false).wait(250);
+  }
+  return bench.button.l2.verdict;
+};
 
 describe("buttons", () => {
   test("3 of 3 is approved", () => {
@@ -169,16 +182,6 @@ describe("buttons", () => {
   });
 
   test("L2 flickering at the threshold is a bounce only when it is digital", () => {
-    const flicker = (analogTriggers: boolean) => {
-      const bench = new Bench([{ kind: "button", button: "l2" }], {
-        ...FULL_DUALSHOCK4,
-        analogTriggers,
-      }).wait(200);
-      for (let i = 0; i < 3; i += 1) {
-        bench.set("l2", true, 2).wait(100).set("l2", false).wait(250);
-      }
-      return bench.button.l2.verdict;
-    };
     expect(flicker(true)).toBe("approved");
     expect(flicker(false)).toBe("intermittent");
   });
@@ -377,15 +380,18 @@ describe("session", () => {
   }
 });
 
-describe("capabilities", () => {
-  const SWITCH: Capabilities = {
-    analogTriggers: false,
-    buttons: BUTTONS.filter((button) => button !== "touchpad"),
-    motion: true,
-    rumble: false,
-    touchpad: false,
-  };
+const SWITCH: Capabilities = {
+  analogTriggers: false,
+  buttons: BUTTONS.filter((button) => button !== "touchpad"),
+  motion: true,
+  rumble: false,
+  touchpad: false,
+};
 
+const unreadKinds = (model: ControllerModel) =>
+  unreadableSteps({ capabilities: SWITCH, model }).map(({ kind }) => kind);
+
+describe("capabilities", () => {
   test("only what the source reads is asked for", () => {
     const kinds = stepsFor(SWITCH).map(({ kind }) => kind);
     expect(kinds).not.toContain("trigger");
@@ -396,16 +402,14 @@ describe("capabilities", () => {
   });
 
   test("an input the model has but the source misses is unreadable", () => {
-    const names = (model: "dualsense" | "switch-pro" | "unknown") =>
-      unreadableSteps({ capabilities: SWITCH, model }).map(({ kind }) => kind);
-    expect(names("dualsense")).toEqual([
+    expect(unreadKinds("dualsense")).toEqual([
       "button",
       "trigger",
       "trigger",
       "touchpad",
     ]);
-    expect(names("switch-pro")).toEqual([]);
-    expect(names("unknown")).toEqual([]);
+    expect(unreadKinds("switch-pro")).toEqual([]);
+    expect(unreadKinds("unknown")).toEqual([]);
   });
 
   test("a test with no input ends with the unread inputs untested", () => {

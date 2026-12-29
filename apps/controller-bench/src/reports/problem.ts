@@ -19,6 +19,7 @@ const REASONS = [
 export type ReportProblem = (typeof REASONS)[number];
 
 /** Why a report did not get in, or did not leave. */
+// oxlint-disable-next-line unicorn/throw-new-error -- builds a class, it is not an error being thrown
 export class ReportError extends Schema.TaggedError<ReportError>()(
   "ReportError",
   { cause: Schema.optional(Schema.Unknown), reason: Schema.Literals(REASONS) }

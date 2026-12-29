@@ -28,7 +28,13 @@ describe("comparison", () => {
         after: "out-of-spec",
         before: "out-of-spec",
         metrics: [
-          { after: 14, before: 18, delta: -4, id: "offCenter", trend: "better" },
+          {
+            after: 14,
+            before: 18,
+            delta: -4,
+            id: "offCenter",
+            trend: "better",
+          },
         ],
         step: { kind: "stick", stick: "left" },
         trend: null,

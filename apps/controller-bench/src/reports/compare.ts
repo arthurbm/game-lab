@@ -23,7 +23,8 @@ interface Metric {
   id: MetricId;
   /** Percent, count, or 0 and 1 for "stuck": what the page shows, rounded. */
   value: number;
-  better: "higher" | "lower";
+  /** null when a change says nothing about the controller. */
+  better: "higher" | "lower" | null;
 }
 
 export interface MetricChange {
@@ -73,21 +74,27 @@ const metricsOf = (step: Step, results: Results): Metric[] => {
   }
   if (step.kind === "touchpad") {
     const { coverage } = results.touchpad;
-    return [{ better: "higher", id: "coverage", value: points(coverage) }];
+    // How much was covered also depends on the finger.
+    return [{ better: null, id: "coverage", value: points(coverage) }];
   }
   const stick = results.sticks[step.stick];
   const reach = reachOf(stick);
   return [
     { better: "lower", id: "offCenter", value: points(centerOffset(stick)) },
     { better: "lower", id: "noise", value: points(stick.rest.noise) },
-    ...DIRECTIONS.map(
-      (direction): Metric => ({
-        better: "higher",
-        id: `reach-${direction}`,
-        value: points(reach[direction]),
-      })
-    ),
+    ...DIRECTIONS.map((direction): Metric => ({
+      better: "higher",
+      id: `reach-${direction}`,
+      value: points(reach[direction]),
+    })),
   ];
+};
+
+const metricTrend = (better: Metric["better"], delta: number): Trend => {
+  if (better === null) {
+    return "different";
+  }
+  return (better === "higher") === delta > 0 ? "better" : "worse";
 };
 
 const compareMetrics = (before: Metric[], after: Metric[]): MetricChange[] => {
@@ -102,14 +109,13 @@ const compareMetrics = (before: Metric[], after: Metric[]): MetricChange[] => {
     if (from === null || to === null) {
       return [{ after: to, before: from, delta: null, id, trend: "different" }];
     }
-    const improved = better === "higher" ? to > from : to < from;
     return [
       {
         after: to,
         before: from,
         delta: to - from,
         id,
-        trend: improved ? "better" : "worse",
+        trend: metricTrend(better, to - from),
       },
     ];
   });
