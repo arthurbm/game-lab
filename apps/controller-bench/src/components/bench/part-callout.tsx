@@ -1,23 +1,14 @@
-import { useControllerStore } from "@lab/controller/store";
 import { CalloutLabel, CalloutLine } from "@lab/ui/components/manual/callout";
-import { formatAxis } from "@lab/ui/components/manual/stick-plot";
 import { cn } from "cn";
 import { useRef } from "react";
 
+import { usePressed, usePresses } from "@/hooks/use-button-state";
 import { useControllerFrame } from "@/hooks/use-controller-frame";
+import { formatAxis } from "@/lib/format";
+import { buttonName } from "@/lib/parts";
 import type { Part } from "@/lib/parts";
 
-/** Só muda quando o botão muda, não a cada frame. */
-const usePressed = (part: Part) =>
-  useControllerStore((state) => state.frame.buttons[part.button]);
-
-const usePresses = (part: Part, baseline: number) => {
-  const total = useControllerStore((state) => state.frame.presses[part.button]);
-  // Leitura reaberta recomeça do zero: a marca antiga deixa de valer.
-  return total >= baseline ? total - baseline : total;
-};
-
-/** Valor contínuo de gatilho ou analógico, escrito direto no DOM. */
+/** The continuous value of a trigger or stick, written straight to the DOM. */
 const AnalogReading = ({ part }: { part: Part }) => {
   const ref = useRef<HTMLSpanElement>(null);
   useControllerFrame((frame) => {
@@ -35,19 +26,20 @@ const AnalogReading = ({ part }: { part: Part }) => {
   return <span ref={ref} />;
 };
 
-const ANALOG = new Set(["l2", "r2", "stick-left", "stick-right"]);
-
 export const PartLabel = ({
   part,
   baseline,
+  analog = false,
   className,
 }: {
   part: Part;
   baseline: number;
+  /** Show the continuous value too, not just the count. */
+  analog?: boolean;
   className?: string;
 }) => {
-  const active = usePressed(part);
-  const presses = usePresses(part, baseline);
+  const active = usePressed(part.button);
+  const presses = usePresses(part.button, baseline);
   return (
     <CalloutLabel
       id={part.id}
@@ -57,7 +49,7 @@ export const PartLabel = ({
       className={cn("2xl:text-base", className)}
       reading={
         <>
-          {ANALOG.has(part.id) ? (
+          {analog ? (
             <>
               <AnalogReading part={part} />{" "}
             </>
@@ -66,16 +58,27 @@ export const PartLabel = ({
         </>
       }
     >
-      {part.name}
+      {buttonName(part.button)}
     </CalloutLabel>
   );
 };
 
-export const PartLine = ({ part }: { part: Part }) => (
-  <CalloutLine id={part.id} side={part.side} active={usePressed(part)} />
+export const PartLine = ({
+  part,
+  className,
+}: {
+  part: Part;
+  className?: string;
+}) => (
+  <CalloutLine
+    id={part.id}
+    side={part.side}
+    active={usePressed(part.button)}
+    className={className}
+  />
 );
 
-/** Linha da relação de peças, usada quando não cabem chamadas em volta. */
+/** A row of the parts list, used when callouts do not fit around the drawing. */
 export const PartRow = ({
   part,
   baseline,
@@ -83,8 +86,8 @@ export const PartRow = ({
   part: Part;
   baseline: number;
 }) => {
-  const active = usePressed(part);
-  const presses = usePresses(part, baseline);
+  const active = usePressed(part.button);
+  const presses = usePresses(part.button, baseline);
   return (
     <li
       data-active={active || undefined}
@@ -93,7 +96,9 @@ export const PartRow = ({
       <span className="w-[2ch] text-right type-reading text-xs">
         {part.position}
       </span>
-      <span className="min-w-0 flex-1 font-semibold">{part.name}</span>
+      <span className="min-w-0 flex-1 font-semibold">
+        {buttonName(part.button)}
+      </span>
       <span className="type-reading text-xs">×{presses}</span>
     </li>
   );
