@@ -5,8 +5,8 @@
   "scripts": {
     "dev": "bun --bun vite dev --port 3000",
     "build": "vite build",
-    "check-types": "bun run generate && bun check",
-    "test": "bun run generate && bun test",
+    "check-types": "bun check",
+    "test": "bun test",
     "generate": "bun scripts/generate.ts",
     "deploy": "cf deploy"
   },

@@ -28,7 +28,7 @@
     "lint": "ultracite check",
     "fix": "ultracite fix",
     "test": "turbo run test",
-    "verify": "turbo run //#lint check-types test build"
+    "verify": "turbo run //#lint check-types test && turbo run build"
   },
   "devDependencies": {
     "@types/bun": "catalog:",

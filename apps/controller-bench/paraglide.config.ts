@@ -2,6 +2,8 @@
 export const paraglideOptions = {
   emitTsDeclarations: true,
   outdir: "./src/paraglide",
+  // The same files everywhere: tests and type checking read what Vite reads.
+  outputStructure: "message-modules" as const,
   project: "./project.inlang",
   strategy: ["url", "baseLocale"] as ["url", "baseLocale"],
   urlPatterns: [
