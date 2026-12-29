@@ -7,7 +7,8 @@ import type {
   ControllerFrame,
   ControllerInfo,
 } from "@lab/controller/contract";
-import { simulatedFrame } from "@lab/controller/server/simulator";
+import { SIMULATED_FAULTS } from "@lab/controller/sources/faults";
+import { simulatedFrame } from "@lab/controller/sources/simulator";
 
 import type { Session, Step } from "./contract";
 import { DEFAULT_STEPS, engine } from "./engine";
@@ -348,7 +349,7 @@ describe("sessão", () => {
     expect(before.buttons.ps.verdict).toBe("no-response");
   });
 
-  for (const mode of ["1", "ps-morto"] as const) {
+  for (const mode of SIMULATED_FAULTS) {
     test(`o simulador (${mode}) completa o teste guiado`, () => {
       let session = engine.createSession();
       // Começa no meio de um ciclo, como quem abre a página a qualquer hora.
@@ -365,11 +366,23 @@ describe("sessão", () => {
         INFO,
         new Date()
       ).opinion;
-      expect(headline).toBe(
-        mode === "1"
-          ? "Controle aprovado em todas as entradas."
-          : "Falha isolada: Botão PS. Todo o resto foi aprovado."
-      );
+      if (mode === "none") {
+        expect(headline).toBe("Controle aprovado em todas as entradas.");
+      } else if (mode === "dead-ps-button") {
+        expect(headline).toBe(
+          "Falha isolada: Botão PS. Todo o resto foi aprovado."
+        );
+      }
+      const { buttons, sticks, triggers } = session.results;
+      const faulty = {
+        "bouncing-button": buttons.cross.verdict,
+        "dead-ps-button": buttons.ps.verdict,
+        "stick-drift": sticks.left.verdict,
+        "sticky-trigger": triggers.r2.verdict,
+      };
+      for (const [fault, verdict] of Object.entries(faulty)) {
+        expect(verdict === "approved").toBe(fault !== mode);
+      }
     });
   }
 });

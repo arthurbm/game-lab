@@ -1,77 +1,32 @@
-/// <reference types="bun" />
-import { fileURLToPath } from "node:url";
+import { Effect, Stream } from "effect";
 
 import type { StreamEvent } from "../contract";
-import { startSimulator } from "./simulator";
+import { SIMULATED_FAULTS, isSimulatedFault } from "../sources/faults";
+import { createSimulatorSource } from "../sources/simulator";
+import type { ControllerSource } from "../sources/source";
+import { evdevSource } from "./evdev-source";
 
 export interface Subscriber {
   send: (event: StreamEvent) => void;
   close: () => void;
 }
 
-const WORKER_RESTART_MS = 1000;
-const WORKER_STOP_TIMEOUT_MS = 2000;
-
-/** A partir da raiz do projeto, porque o Vite não empacota este arquivo. */
-const WORKER_PATH = fileURLToPath(new URL("evdev-worker.ts", import.meta.url));
-
-const startEvdev = (emit: (event: StreamEvent) => void): (() => void) => {
-  let stopped = false;
-  let worker: Worker | null = null;
-  let restart: ReturnType<typeof setTimeout> | undefined;
-
-  const launch = () => {
-    const current = new Worker(WORKER_PATH);
-    worker = current;
-    current.onmessage = (message: MessageEvent<StreamEvent>) => {
-      if (!stopped) {
-        emit(message.data);
-      }
-    };
-    current.onerror = (event) => {
-      event.preventDefault();
-      if (stopped || worker !== current) {
-        return;
-      }
-      worker = null;
-      current.terminate();
-      console.error("[controle] a leitura falhou, reiniciando:", event.message);
-      emit({ type: "disconnected", reason: "not-found" });
-      restart = setTimeout(launch, WORKER_RESTART_MS);
-    };
-  };
-  launch();
-
-  return () => {
-    stopped = true;
-    clearTimeout(restart);
-    const current = worker;
-    if (!current) {
-      return;
-    }
-    // O próprio worker fecha os nós, e com isso devolve o touchpad ao desktop.
-    current.postMessage("stop");
-    const force = setTimeout(() => current.terminate(), WORKER_STOP_TIMEOUT_MS);
-    current.addEventListener("close", () => clearTimeout(force));
-  };
-};
-
-const startSource = (emit: (event: StreamEvent) => void): (() => void) => {
-  const mode = process.env.LAB_SIMULADOR;
-  if (mode === "1" || mode === "ps-morto") {
-    return startSimulator(mode, emit);
+const chooseSource = (): ControllerSource => {
+  const fault = process.env.LAB_SIMULATOR;
+  if (isSimulatedFault(fault)) {
+    return createSimulatorSource(fault);
   }
-  if (mode && mode !== "0") {
+  if (fault) {
     console.warn(
-      `[controle] LAB_SIMULADOR="${mode}" não existe. Use "1" ou "ps-morto".`
+      `[controller] LAB_SIMULATOR="${fault}" does not exist. Use one of: ${SIMULATED_FAULTS.join(", ")}.`
     );
   }
-  return startEvdev(emit);
+  return evdevSource;
 };
 
 /**
- * Uma leitura para todas as páginas. Ela existe só enquanto há página aberta:
- * a primeira a liga, a última a desliga.
+ * One reading for every page. It exists only while a page is open: the first one
+ * turns it on, the last one turns it off.
  */
 class ControllerHub {
   private readonly subscribers = new Set<Subscriber>();
@@ -87,7 +42,7 @@ class ControllerHub {
     if (this.frame) {
       subscriber.send(this.frame);
     }
-    this.stopSource ??= startSource((event) => this.publish(event));
+    this.stopSource ??= this.startSource();
     return () => {
       if (this.subscribers.delete(subscriber) && this.subscribers.size === 0) {
         this.stop();
@@ -102,6 +57,23 @@ class ControllerHub {
     for (const subscriber of open) {
       subscriber.close();
     }
+  }
+
+  private startSource(): () => void {
+    let live = true;
+    const cancel = Effect.runCallback(
+      Stream.runForEach(chooseSource().events, (event) =>
+        Effect.sync(() => {
+          if (live) {
+            this.publish(event);
+          }
+        })
+      )
+    );
+    return () => {
+      live = false;
+      cancel();
+    };
   }
 
   private publish(event: StreamEvent) {
@@ -127,10 +99,12 @@ class ControllerHub {
 }
 
 /**
- * O hot reload do Vite reavalia este módulo e esqueceria o hub anterior ainda
- * lendo. O global o encontra e encerra, e as páginas reconectam no novo.
+ * Vite's hot reload evaluates this module again and would forget the previous
+ * hub, still reading. The global finds and ends it, and the pages reconnect to
+ * the new one.
  */
 const registry = globalThis as { __controllerHub?: ControllerHub };
 registry.__controllerHub?.dispose();
 
-export const hub = (registry.__controllerHub = new ControllerHub());
+export const hub = new ControllerHub();
+registry.__controllerHub = hub;

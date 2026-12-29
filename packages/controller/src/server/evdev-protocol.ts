@@ -1,11 +1,13 @@
 /**
- * Protocolo evdev, sem I/O: números de ioctl, códigos de evento e o estado
- * acumulado do controle. Códigos conferidos em hid-playstation.c (Linux 6.8)
- * e em linux/input-event-codes.h.
+ * The evdev protocol, without I/O: ioctl numbers, event codes and the
+ * controller's accumulated state. Codes checked against hid-playstation.c
+ * (Linux 6.8) and linux/input-event-codes.h.
  */
 
+import { isBitSet } from "../bits";
 import { BUTTONS, emptyFrame } from "../contract";
-import type { ButtonId, ControllerFrame, StickId, Vec3 } from "../contract";
+import type { ButtonId, ControllerFrame, StickId } from "../contract";
+import { round, roundVec, stickValue } from "../units";
 
 export const EV_SYN = 0x00;
 export const EV_KEY = 0x01;
@@ -28,24 +30,37 @@ export const ABS_MT_TRACKING_ID = 0x39;
 
 export const BTN_LEFT = 0x1_10;
 
-/** Botões do nó principal. O kernel nomeia as faces por posição, não por letra. */
+/** Buttons of the main node. The kernel names the faces by position, not letter. */
 export const MAIN_KEYS: ReadonlyMap<number, ButtonId> = new Map([
-  [0x1_30, "cross"], // BTN_SOUTH
-  [0x1_31, "circle"], // BTN_EAST
-  [0x1_33, "triangle"], // BTN_NORTH
-  [0x1_34, "square"], // BTN_WEST
-  [0x1_36, "l1"], // BTN_TL
-  [0x1_37, "r1"], // BTN_TR
-  [0x1_38, "l2"], // BTN_TL2
-  [0x1_39, "r2"], // BTN_TR2
-  [0x1_3a, "share"], // BTN_SELECT
-  [0x1_3b, "options"], // BTN_START
-  [0x1_3c, "ps"], // BTN_MODE
-  [0x1_3d, "l3"], // BTN_THUMBL
-  [0x1_3e, "r3"], // BTN_THUMBR
+  // BTN_SOUTH
+  [0x1_30, "cross"],
+  // BTN_EAST
+  [0x1_31, "circle"],
+  // BTN_NORTH
+  [0x1_33, "triangle"],
+  // BTN_WEST
+  [0x1_34, "square"],
+  // BTN_TL
+  [0x1_36, "l1"],
+  // BTN_TR
+  [0x1_37, "r1"],
+  // BTN_TL2
+  [0x1_38, "l2"],
+  // BTN_TR2
+  [0x1_39, "r2"],
+  // BTN_SELECT
+  [0x1_3a, "share"],
+  // BTN_START
+  [0x1_3b, "options"],
+  // BTN_MODE
+  [0x1_3c, "ps"],
+  // BTN_THUMBL
+  [0x1_3d, "l3"],
+  // BTN_THUMBR
+  [0x1_3e, "r3"],
 ]);
 
-/** Todos os eixos do nó principal, para a leitura do estado inicial. */
+/** Every axis of the main node, to read the initial state. */
 export const MAIN_AXES = [
   ABS_X,
   ABS_Y,
@@ -60,12 +75,14 @@ export const MOTION_AXES = [ABS_X, ABS_Y, ABS_Z, ABS_RX, ABS_RY, ABS_RZ];
 
 const READ = 2;
 const WRITE = 1;
-/** Macro _IOC do kernel para x86-64 e arm64, com tipo 'E' (evdev). */
+/** The kernel's _IOC macro for x86-64 and arm64, with type 'E' (evdev). */
 const ioc = (direction: number, number: number, size: number) =>
   direction * 2 ** 30 + size * 2 ** 16 + 0x45 * 2 ** 8 + number;
 
-export const KEY_BYTES = 96; // KEY_CNT (0x300) / 8
-export const ABSINFO_BYTES = 24; // struct input_absinfo: 6 × int32
+// KEY_CNT (0x300) / 8
+export const KEY_BYTES = 96;
+// struct input_absinfo: 6 × int32
+export const ABSINFO_BYTES = 24;
 export const EVIOCGKEY = ioc(READ, 0x18, KEY_BYTES);
 export const EVIOCGABS = (axis: number) =>
   ioc(READ, 0x40 + axis, ABSINFO_BYTES);
@@ -73,18 +90,18 @@ export const EVIOCGMTSLOTS = (bytes: number) => ioc(READ, 0x0a, bytes);
 export const EVIOCGRAB = ioc(WRITE, 0x90, 4);
 export const EVIOCSCLOCKID = ioc(WRITE, 0xa0, 4);
 
-/** struct input_event em 64 bits: timeval (16) + type (2) + code (2) + value (4). */
+/** struct input_event on 64 bits: timeval (16) + type (2) + code (2) + value (4). */
 export const EVENT_BYTES = 24;
 
 export interface RawEvent {
-  /** Instante do evento no relógio do nó, em ms. */
+  /** Instant of the event on the node's clock, in ms. */
   t: number;
   type: number;
   code: number;
   value: number;
 }
 
-export function* parseEvents(
+export const parseEvents = function* parseEvents(
   buffer: Buffer,
   length: number
 ): Generator<RawEvent> {
@@ -98,22 +115,10 @@ export function* parseEvents(
       value: buffer.readInt32LE(at + 20),
     };
   }
-}
+};
 
 export const isKeyDown = (bits: Uint8Array, code: number) =>
-  ((bits[code >> 3] ?? 0) & (1 << (code & 7))) !== 0;
-
-/** 0..255 com centro em 128, para -1..1. */
-const stickValue = (raw: number) => (raw - 128) / (raw < 128 ? 128 : 127);
-const round = (value: number, digits: number) => {
-  const scale = 10 ** digits;
-  return Math.round(value * scale) / scale;
-};
-const roundVec = (v: Vec3, digits: number): Vec3 => ({
-  x: round(v.x, digits),
-  y: round(v.y, digits),
-  z: round(v.z, digits),
-});
+  isBitSet(bits[Math.floor(code / 8)] ?? 0, code % 8);
 
 interface Slot {
   trackingId: number;
@@ -123,7 +128,7 @@ interface Slot {
 
 const SLOT_COUNT = 2;
 
-/** Estado do controle, atualizado evento a evento. */
+/** State of the controller, updated event by event. */
 export class ControllerState {
   private readonly current = emptyFrame();
   private readonly slots: Slot[] = Array.from({ length: SLOT_COUNT }, () => ({
@@ -141,7 +146,7 @@ export class ControllerState {
     }
   }
 
-  /** Unidades por g (accel) ou por grau/s (gyro) do eixo. */
+  /** The axis' units per g (accel) or per degree/s (gyro). */
   setMotionResolution(axis: number, unitsPer: number) {
     if (unitsPer > 0) {
       this.resolution.set(axis, unitsPer);
@@ -149,8 +154,8 @@ export class ControllerState {
   }
 
   /**
-   * `count: false` só na primeira leitura: um botão que já estava pressionado
-   * não desceu desde que a leitura começou.
+   * `count: false` only in the first reading: a button that was already held has
+   * not gone down since reading started.
    */
   setButton(button: ButtonId, down: boolean, count = true) {
     if (this.current.buttons[button] === down) {
@@ -234,7 +239,7 @@ export class ControllerState {
     }
   }
 
-  /** Controle ausente: solta tudo, sem perder a contagem de descidas. */
+  /** Controller gone: releases everything, keeping the count of presses. */
   release() {
     const blank = emptyFrame();
     for (const button of BUTTONS) {
@@ -249,7 +254,8 @@ export class ControllerState {
     this.slot = 0;
   }
 
-  snapshot(t: number): ControllerFrame {
+  /** `samples`: when each reading since the last snapshot arrived. */
+  snapshot(t: number, samples: readonly number[] = []): ControllerFrame {
     const { buttons, presses, sticks, triggers, motion } = this.current;
     const stick = (id: StickId) => ({
       x: round(sticks[id].x, 4),
@@ -257,7 +263,7 @@ export class ControllerState {
     });
     return {
       t: round(t, 1),
-      samples: [],
+      samples: samples.map((arrival) => round(arrival, 2)),
       buttons: { ...buttons },
       presses: { ...presses },
       sticks: { left: stick("left"), right: stick("right") },

@@ -18,8 +18,11 @@ A leitura usa `bun:ffi` e parte de `src/`, então rode sempre com `bun run dev`,
 ### Sem o controle
 
 ```sh
-LAB_SIMULADOR=1 bun run dev         # todas as entradas funcionam
-LAB_SIMULADOR=ps-morto bun run dev  # o Botão PS nunca responde
+LAB_SIMULATOR=none bun run dev             # todas as entradas funcionam
+LAB_SIMULATOR=dead-ps-button bun run dev   # o Botão PS nunca responde
+LAB_SIMULATOR=stick-drift bun run dev      # o analógico esquerdo descansa fora do centro
+LAB_SIMULATOR=sticky-trigger bun run dev   # o R2 não volta a zero
+LAB_SIMULATOR=bouncing-button bun run dev  # um botão repica
 ```
 
 O simulador alterna 3,3 s parado e 6 s com todas as entradas em uso. Nesse ritmo, o teste guiado chega ao fim sozinho em pouco mais de dois minutos.

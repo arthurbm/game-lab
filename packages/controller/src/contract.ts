@@ -86,6 +86,11 @@ export interface Capabilities {
   buttons: ButtonId[];
   /** false when L2 and R2 are plain buttons, as on Switch controllers. */
   analogTriggers: boolean;
+  /**
+   * The sticks this source can place. Absent means both: only a lone Joy-Con or
+   * a layout the browser does not know has fewer.
+   */
+  sticks?: StickId[];
   touchpad: boolean;
   motion: boolean;
   rumble: boolean;
