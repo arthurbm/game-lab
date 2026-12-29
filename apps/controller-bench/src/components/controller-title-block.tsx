@@ -4,10 +4,13 @@ import { cn } from "cn";
 import { ZapIcon } from "lucide-react";
 
 import { percent } from "@/lib/format";
+import { m } from "@/paraglide/messages.js";
+
+import { SourceTag } from "./source-tag";
 
 const Battery = ({ battery }: { battery: ControllerInfo["battery"] }) => {
   if (!battery) {
-    return "Sem leitura";
+    return m.shell_info_no_reading();
   }
   const filled = Math.round(battery.level * 10);
   return (
@@ -24,40 +27,71 @@ const Battery = ({ battery }: { battery: ControllerInfo["battery"] }) => {
       {battery.charging ? (
         <span className="inline-flex items-center gap-1 text-xs">
           <ZapIcon aria-hidden className="size-3" />
-          carregando
+          {m.shell_info_charging()}
         </span>
       ) : null}
     </span>
   );
 };
 
-/** Identificação do controle, no canto da folha. */
+const CONNECTIONS = {
+  bluetooth: m.shell_info_bluetooth,
+  unknown: m.shell_info_unknown,
+  usb: m.shell_info_usb,
+};
+
+const SOURCES = {
+  gamepad: m.shell_source_gamepad,
+  linux: m.shell_source_linux,
+  simulator: m.shell_source_simulator,
+  webhid: m.shell_source_webhid,
+};
+
+/** Hardware and firmware, when the source reports at least one of them. */
+const Versions = ({ info }: { info: ControllerInfo }) =>
+  info.hardwareVersion || info.firmwareVersion ? (
+    <>
+      <TitleCell label={m.shell_info_hardware()}>
+        <span className="type-reading">{info.hardwareVersion ?? "–"}</span>
+      </TitleCell>
+      <TitleCell label={m.shell_info_firmware()}>
+        <span className="type-reading">{info.firmwareVersion ?? "–"}</span>
+      </TitleCell>
+    </>
+  ) : null;
+
+/** The controller's identification, in the corner of the sheet. */
 export const ControllerTitleBlock = ({
   info,
   children,
   className,
 }: {
   info: ControllerInfo | null;
-  /** Células extras: data, número do laudo. */
+  /** Extra cells: date, report number. */
   children?: React.ReactNode;
   className?: string;
 }) => (
   <TitleBlock className={cn("grid-cols-2", className)}>
     {children}
-    <TitleCell label="Controle" className="col-span-2">
-      {info?.name ?? "Nenhum ligado"}
+    <TitleCell label={m.shell_info_controller()} className="col-span-2">
+      {info?.name ?? m.shell_info_none()}
     </TitleCell>
-    <TitleCell label="Conexão">
-      {info ? (info.connection === "usb" ? "Cabo USB" : "Bluetooth") : "–"}
-    </TitleCell>
-    <TitleCell label="Bateria">
-      {info ? <Battery battery={info.battery} /> : "–"}
-    </TitleCell>
-    <TitleCell label="Hardware">
-      <span className="type-reading">{info?.hardwareVersion ?? "–"}</span>
-    </TitleCell>
-    <TitleCell label="Firmware">
-      <span className="type-reading">{info?.firmwareVersion ?? "–"}</span>
-    </TitleCell>
+    {info ? (
+      <>
+        <TitleCell label={m.shell_info_source()} className="col-span-2">
+          <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+            {SOURCES[info.source]()}
+            <SourceTag source={info.source} />
+          </span>
+        </TitleCell>
+        <TitleCell label={m.shell_info_connection()}>
+          {CONNECTIONS[info.connection]()}
+        </TitleCell>
+        <TitleCell label={m.shell_info_battery()}>
+          <Battery battery={info.battery} />
+        </TitleCell>
+        <Versions info={info} />
+      </>
+    ) : null}
   </TitleBlock>
 );

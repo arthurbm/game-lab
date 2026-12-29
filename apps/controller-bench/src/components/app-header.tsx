@@ -4,27 +4,28 @@ import { Link } from "@tanstack/react-router";
 import { cn } from "cn";
 import { ContrastIcon } from "lucide-react";
 
+import { m } from "@/paraglide/messages.js";
 import { useUiStore } from "@/stores/ui";
 
+import { LanguageSwitch } from "./language-switch";
+import { LiveSourceTag } from "./source-tag";
+
 const SECTIONS = [
-  { to: "/bench", number: 1, label: "Bancada" },
-  { to: "/test", number: 2, label: "Teste guiado" },
-  { to: "/reports", number: 3, label: "Laudos" },
+  { label: m.shell_section_bench, number: 1, to: "/bench" },
+  { label: m.shell_section_test, number: 2, to: "/test" },
+  { label: m.shell_section_reports, number: 3, to: "/reports" },
 ] as const;
 
 const STATUS = {
-  connecting: "Procurando controle",
-  connected: "Controle ligado",
-  disconnected: "Sem controle",
+  connected: m.shell_status_connected,
+  connecting: m.shell_status_connecting,
+  disconnected: m.shell_status_disconnected,
 };
 
 const ConnectionLamp = () => {
   const status = useControllerStore((state) => state.connection.status);
   return (
-    <p
-      role="status"
-      className="flex items-center gap-2 text-sm whitespace-nowrap"
-    >
+    <output className="flex items-center gap-2 text-sm whitespace-nowrap">
       <span
         aria-hidden
         className={cn(
@@ -34,49 +35,56 @@ const ConnectionLamp = () => {
           status === "connecting" && "bg-rule/40 motion-safe:animate-pulse"
         )}
       />
-      {STATUS[status]}
-    </p>
+      {STATUS[status]()}
+      <LiveSourceTag />
+    </output>
   );
 };
 
-export const AppHeader = () => {
-  const setTheme = useUiStore((state) => state.setTheme);
-  const toggle = () =>
-    setTheme(useUiStore.getState().theme === "dark" ? "light" : "dark");
-  return (
-    <header className="grid grid-cols-[minmax(0,1fr)_auto] border-b-2 border-rule lg:grid-cols-[minmax(0,1fr)_auto_auto] print:hidden">
-      <div className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-0.5 px-3 py-2 sm:px-4">
-        <p className="type-plate text-base sm:text-lg">Manual de serviço</p>
-        <ConnectionLamp />
-      </div>
-      <nav
-        aria-label="Seções"
-        className="col-span-2 row-start-2 grid grid-cols-3 border-t border-rule lg:col-span-1 lg:col-start-2 lg:row-start-1 lg:flex lg:border-t-0 lg:border-l"
-      >
-        {SECTIONS.map(({ to, number, label }) => (
-          <Link
-            key={to}
-            to={to}
-            className="flex min-h-11 items-center justify-center gap-2 px-1.5 text-sm font-semibold -outline-offset-2 not-last:border-r not-last:border-rule hover:bg-accent focus-visible:outline-3 focus-visible:outline-ring aria-[current=page]:bg-primary aria-[current=page]:text-primary-foreground sm:px-5 sm:text-base"
-          >
-            <span aria-hidden className="type-reading text-xs">
-              {number}
-            </span>
-            {label}
-          </Link>
-        ))}
-      </nav>
-      <div className="flex items-center border-l border-rule px-2">
-        <Button
-          variant="ghost"
-          size="icon-lg"
-          aria-label="Trocar entre papel e cianótipo"
-          title="Trocar entre papel e cianótipo"
-          onClick={toggle}
-        >
-          <ContrastIcon />
-        </Button>
-      </div>
-    </header>
-  );
+const toggleTheme = () => {
+  const { theme, setTheme } = useUiStore.getState();
+  setTheme(theme === "dark" ? "light" : "dark");
 };
+
+export const AppHeader = () => (
+  <header className="grid grid-cols-[minmax(0,1fr)_auto] border-b-2 border-rule lg:grid-cols-[minmax(0,1fr)_auto_auto] print:hidden">
+    <div className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-0.5 px-3 py-2 sm:px-4">
+      <Link
+        to="/"
+        className="type-plate text-base underline-offset-4 hover:underline focus-visible:outline-3 focus-visible:outline-ring sm:text-lg"
+      >
+        {m.shell_product()}
+      </Link>
+      <ConnectionLamp />
+    </div>
+    <nav
+      aria-label={m.shell_sections()}
+      className="col-span-2 row-start-2 grid grid-cols-3 border-t border-rule lg:col-span-1 lg:col-start-2 lg:row-start-1 lg:flex lg:border-t-0 lg:border-l"
+    >
+      {SECTIONS.map(({ to, number, label }) => (
+        <Link
+          key={to}
+          to={to}
+          className="flex min-h-11 items-center justify-center gap-2 px-1.5 text-sm font-semibold -outline-offset-2 not-last:border-r not-last:border-rule hover:bg-accent focus-visible:outline-3 focus-visible:outline-ring aria-[current=page]:bg-primary aria-[current=page]:text-primary-foreground sm:px-5 sm:text-base"
+        >
+          <span aria-hidden className="type-reading text-xs">
+            {number}
+          </span>
+          {label()}
+        </Link>
+      ))}
+    </nav>
+    <div className="flex items-center gap-1 border-l border-rule px-2">
+      <LanguageSwitch />
+      <Button
+        variant="ghost"
+        size="icon-lg"
+        aria-label={m.shell_theme_toggle()}
+        title={m.shell_theme_toggle()}
+        onClick={toggleTheme}
+      >
+        <ContrastIcon />
+      </Button>
+    </div>
+  </header>
+);

@@ -15,6 +15,7 @@ import { cn } from "cn";
 
 import { AppHeader } from "@/components/app-header";
 import { useInputGuard } from "@/hooks/use-input-guard";
+import { m } from "@/paraglide/messages.js";
 import { getLocale } from "@/paraglide/runtime.js";
 import { THEME_SCRIPT } from "@/stores/ui";
 
@@ -34,10 +35,10 @@ const App = () => {
 const NotFound = () => (
   <main className="flex flex-1 flex-col items-start justify-center gap-5 paper-grid p-4 sm:p-10">
     <h1 className="type-poster text-6xl text-balance sm:text-8xl">
-      Esta página não está no manual
+      {m.shell_not_found_title()}
     </h1>
     <Link to="/bench" className={cn(buttonVariants({ size: "lg" }))}>
-      Voltar para a bancada
+      {m.shell_not_found_back()}
     </Link>
   </main>
 );
@@ -47,14 +48,14 @@ const Failure = ({ error, reset }: ErrorComponentProps) => (
     <Notice
       kind="danger"
       role="alert"
-      title="Esta página não abriu"
+      title={m.shell_error_title()}
       actions={
         <Button size="lg" onClick={reset}>
-          Tentar de novo
+          {m.shell_error_retry()}
         </Button>
       }
     >
-      <p>O servidor do laboratório respondeu com erro:</p>
+      <p>{m.shell_error_how()}</p>
       <pre className="overflow-x-auto type-reading text-sm">
         {error instanceof Error ? error.message : String(error)}
       </pre>
@@ -63,7 +64,7 @@ const Failure = ({ error, reset }: ErrorComponentProps) => (
 );
 
 const RootDocument = ({ children }: { children: React.ReactNode }) => (
-  // A classe do tema entra antes da hidratação, por isso o aviso é suprimido.
+  // The theme class is set before hydration, so the warning is suppressed.
   <html lang={getLocale()} suppressHydrationWarning>
     <head>
       <HeadContent />
@@ -81,12 +82,9 @@ export const Route = createRootRoute({
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "Bancada · Manual de serviço do DualShock 4" },
-      {
-        name: "description",
-        content:
-          "Testa cada botão, analógico e gatilho de um DualShock 4 e emite um laudo.",
-      },
+      // Defaults: each route replaces them through pageHead.
+      { title: m.shell_product() },
+      { name: "description", content: m.shell_meta_description() },
     ],
     links: [
       { rel: "stylesheet", href: appCss },
