@@ -17,6 +17,8 @@ import { reachOf } from "@/diagnosis/results";
 import { shortName } from "@/lib/format";
 import { stepKey, stepVerdict } from "@/lib/parts";
 
+import { findingsOf } from "./findings";
+import type { PrintFinding } from "./findings";
 import { clamp, designFor } from "./geometry";
 import type { Design, RosetteInput, TravelInput } from "./geometry";
 import { HOLES } from "./layout";
@@ -54,6 +56,8 @@ export interface Plate {
   sticks: Record<StickId, StickArea>;
   triggers: Record<TriggerId, TriggerArea>;
   touchpad: TouchpadArea;
+  /** What failed, worst first, in words. Empty while the press is running. */
+  findings: readonly PrintFinding[];
 }
 
 export interface PlateInput extends Pick<Report, "controller" | "results"> {
@@ -169,6 +173,7 @@ export const plateOf = ({
       name: printedName(controller.name),
     },
     design: designFor(identityOf(controller)),
+    findings: pending.length > 0 ? [] : findingsOf({ controller, results }),
     simulated: controller.source === "simulator",
     sticks: { left: stick("left"), right: stick("right") },
     touchpad: {

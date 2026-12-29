@@ -1,4 +1,7 @@
-/** The print on the start page. Invented readings, and it says so. */
+/**
+ * The print on the start page. Invented readings, and it says so. It has a fault,
+ * because finding one is what the print is for.
+ */
 
 import { BUTTONS, FULL_DUALSHOCK4 } from "@lab/controller/contract";
 
@@ -25,8 +28,8 @@ export const samplePlate = (): Plate => {
   results.sticks = {
     left: {
       range,
-      rest: { noise: 0.008, x: 0.03, y: -0.03 },
-      verdict: "approved",
+      rest: { noise: 0.008, x: 0.15, y: -0.1 },
+      verdict: "out-of-spec",
     },
     right: {
       range,

@@ -68,19 +68,19 @@ export const TRIOS = Object.fromEntries(
 
 export const ROSETTE_RADIUS = 172;
 export const ROSETTES: Record<StickId, Vec2> = {
-  left: { x: 312, y: 448 },
-  right: { x: 688, y: 448 },
+  left: { x: 312, y: 398 },
+  right: { x: 688, y: 398 },
 };
-export const BACKGROUND: Box = { height: 372, width: 740, x: 130, y: 252 };
+export const BACKGROUND: Box = { height: 372, width: 740, x: 130, y: 202 };
 
-export const WASH: Box = { height: 158, width: 740, x: 130, y: 690 };
+export const WASH: Box = { height: 118, width: 740, x: 130, y: 642 };
 
 export const BRAIDS: Record<TriggerId, Box> = {
-  l2: { height: 132, width: 352, x: 130, y: 906 },
-  r2: { height: 132, width: 352, x: 518, y: 906 },
+  l2: { height: 124, width: 352, x: 130, y: 818 },
+  r2: { height: 124, width: 352, x: 518, y: 818 },
 };
 
-export const FOOTER_TOP = 1096;
+export const FOOTER_TOP = 986;
 
 /** What the press works on in this step: the tool stops at its middle. */
 export const workArea = (step: Step): Box => {

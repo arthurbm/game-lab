@@ -6,10 +6,19 @@ import type { Session, Step } from "@/diagnosis/contract";
 import { stepsFor } from "@/diagnosis/steps";
 import { m } from "@/paraglide/messages.js";
 
-export const OPERATIONS = [
+export interface Operation {
+  effect: () => string;
+  kind: Step["kind"];
+  /** Where `effect` speaks to the player, the same said of a simulation. */
+  simulatedEffect?: () => string;
+  title: () => string;
+}
+
+export const OPERATIONS: readonly Operation[] = [
   {
     effect: m.press_align_effect,
     kind: "rest",
+    simulatedEffect: m.press_sim_align_effect,
     title: m.press_align_title,
   },
   {
@@ -25,6 +34,7 @@ export const OPERATIONS = [
   {
     effect: m.press_rosette_effect,
     kind: "stick",
+    simulatedEffect: m.press_sim_rosette_effect,
     title: m.press_rosette_title,
   },
   {
@@ -32,13 +42,7 @@ export const OPERATIONS = [
     kind: "touchpad",
     title: m.press_ink_title,
   },
-] as const satisfies {
-  effect: () => string;
-  kind: Step["kind"];
-  title: () => string;
-}[];
-
-export type Operation = (typeof OPERATIONS)[number];
+];
 
 export const operationOf = (step: Step): Operation =>
   OPERATIONS.find(({ kind }) => kind === step.kind) ?? OPERATIONS[0];
