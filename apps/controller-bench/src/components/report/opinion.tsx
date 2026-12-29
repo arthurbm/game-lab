@@ -1,19 +1,26 @@
 import { ToneMark } from "@lab/ui/components/manual/stamp";
 import type { StampTone } from "@lab/ui/components/manual/stamp";
 
-import type { Report } from "@/diagnosis/contract";
+import type { Description, Severity } from "@/diagnosis/describe";
+import { m } from "@/paraglide/messages.js";
 
-const SEVERITY = {
-  ok: { tone: "ok", label: "Bom" },
-  attention: { tone: "attention", label: "Atenção" },
-  fault: { tone: "fault", label: "Defeito" },
-} as const satisfies Record<string, { tone: StampTone; label: string }>;
+const SEVERITY: Record<Severity, { tone: StampTone; label: () => string }> = {
+  attention: { label: () => m.reports_severity_attention(), tone: "attention" },
+  fault: { label: () => m.reports_severity_fault(), tone: "fault" },
+  info: { label: () => m.reports_severity_info(), tone: "untested" },
+  ok: { label: () => m.reports_severity_ok(), tone: "ok" },
+};
 
-/** Parecer: o que foi encontrado e o que fazer. O título fica com a página. */
-export const OpinionBody = ({ opinion }: { opinion: Report["opinion"] }) => (
+/** The opinion: measurements, probable causes, next steps. The page has the headline. */
+export const OpinionBody = ({ opinion }: { opinion: Description }) => (
   <div className="grid gap-6 md:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] print:grid-cols-[1.3fr_1fr] print:gap-4">
     <section>
-      <h2 className="type-plate text-lg">O que foi encontrado</h2>
+      <h2 className="type-plate text-lg">{m.reports_measured_title()}</h2>
+      {opinion.note ? (
+        <p className="mt-1 max-w-prose text-base print:text-xs">
+          {opinion.note}
+        </p>
+      ) : null}
       <ul className="mt-2 divide-y divide-border border-y border-rule">
         {opinion.findings.map(({ severity, text }) => (
           <li
@@ -25,16 +32,26 @@ export const OpinionBody = ({ opinion }: { opinion: Report["opinion"] }) => (
               className="mt-0.5 size-5"
             />
             <p>
-              <span className="sr-only">{SEVERITY[severity].label}: </span>
+              <span className="sr-only">{SEVERITY[severity].label()}: </span>
               {text}
             </p>
           </li>
         ))}
       </ul>
     </section>
-    {opinion.nextSteps.length > 0 ? (
+    <div className="flex flex-col gap-6 print:gap-3">
+      {opinion.causes.length > 0 ? (
+        <section>
+          <h2 className="type-plate text-lg">{m.reports_causes_title()}</h2>
+          <ul className="mt-2 flex flex-col gap-3 border-t border-rule pt-2.5 text-base leading-snug print:gap-1.5 print:text-xs">
+            {opinion.causes.map((text) => (
+              <li key={text}>{text}</li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
       <section>
-        <h2 className="type-plate text-lg">O que fazer agora</h2>
+        <h2 className="type-plate text-lg">{m.reports_next_title()}</h2>
         <ol className="mt-2 flex flex-col gap-3 border-t border-rule pt-2.5 text-base leading-snug print:gap-1.5 print:text-xs">
           {opinion.nextSteps.map((text, i) => (
             <li key={text} className="grid grid-cols-[1.75rem_minmax(0,1fr)]">
@@ -44,6 +61,6 @@ export const OpinionBody = ({ opinion }: { opinion: Report["opinion"] }) => (
           ))}
         </ol>
       </section>
-    ) : null}
+    </div>
   </div>
 );

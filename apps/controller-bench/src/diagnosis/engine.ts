@@ -1,11 +1,11 @@
 /**
- * Motor do teste guiado. Puro: recebe quadros, devolve uma sessão nova.
+ * The guided test engine. Pure: takes frames, returns a new session.
  *
- * O tempo vem só de `frame.t`. Todo estado tem prazo, então uma entrada morta
- * nunca prende o teste.
+ * Time comes only from `frame.t`. Every state has a deadline, so a dead input
+ * never holds the test up.
  */
 
-import { BUTTONS } from "@lab/controller/contract";
+import { BUTTONS, FULL_DUALSHOCK4 } from "@lab/controller/contract";
 import type {
   ButtonId,
   ControllerFrame,
@@ -30,6 +30,7 @@ import {
   judgeTouchpad,
   judgeTrigger,
 } from "./results";
+import { stepsFor } from "./steps";
 import {
   ASKS_PER_BUTTON,
   ASK_MS,
@@ -55,26 +56,17 @@ import {
   TRIGGER_REST_MAX,
 } from "./thresholds";
 
-export const DEFAULT_STEPS: Step[] = [
-  { kind: "rest" },
-  ...BUTTONS.map((button): Step => ({ kind: "button", button })),
-  { kind: "trigger", trigger: "l2" },
-  { kind: "trigger", trigger: "r2" },
-  { kind: "stick", stick: "left" },
-  { kind: "stick", stick: "right" },
-  { kind: "touchpad" },
-];
-
 const STICKS: StickId[] = ["left", "right"];
 const TRIGGERS: TriggerId[] = ["l2", "r2"];
 
 /**
- * L2 e R2 não têm contato próprio: o controle tira o "pressionado" do curso
- * analógico. Soltar devagar oscila no limiar, e isso não é repique.
+ * Analog L2 and R2 have no contact of their own: the controller derives "pressed"
+ * from the travel. A slow release flickers at the threshold, and that is not a
+ * bounce. Digital triggers are plain buttons and are counted like any other.
  */
 const ANALOG_BUTTONS: ReadonlySet<ButtonId> = new Set(TRIGGERS);
 
-/** Média ponderada pelo tempo, com os extremos vistos. */
+/** Time-weighted mean, with the extremes seen. */
 interface AxisStats {
   sum: number;
   min: number;
@@ -84,7 +76,7 @@ interface AxisStats {
 type StepState =
   | {
       kind: "rest";
-      /** Tempo total do passo e tempo da medição atual, que pode recomeçar. */
+      /** Total time in the step, and in the current measurement, which can restart. */
       total: number;
       measured: number;
       down: ButtonId[];
@@ -94,7 +86,7 @@ type StepState =
   | {
       kind: "button";
       phase: "release" | "ask";
-      /** Tempo na fase atual e, em "release", há quanto tudo está solto. */
+      /** Time in the current phase and, in "release", since everything was let go. */
       elapsed: number;
       quiet: number;
       index: number;
@@ -108,7 +100,7 @@ type StepState =
       elapsed: number;
       min: number;
       max: number;
-      /** Menor valor visto depois do fundo do curso. */
+      /** Lowest value seen after the trigger was fully pressed. */
       restAfter: number | null;
     }
   | {
@@ -128,13 +120,14 @@ type StepState =
     };
 
 interface Scratch {
-  /** Quadro anterior, ou null quando não dá para comparar com ele. */
+  /** Previous frame, or null when it cannot be compared with. */
   previous: ControllerFrame | null;
   step: StepState;
-  /** Botões presos: ninguém espera mais que soltem. */
+  /** Stuck buttons: nobody waits for their release any more. */
   ignored: ButtonId[];
-  /** Se cada analógico completou uma volta. Rejulga quando só o repouso é refeito. */
+  /** Whether each stick completed a lap. Used to judge again when only rest is redone. */
   fullCircle: Record<StickId, boolean>;
+  analogTriggers: boolean;
 }
 
 const newStats = (): AxisStats => ({
@@ -198,7 +191,7 @@ const enter = (step: Step | undefined): StepState => {
   }
 };
 
-/** Depois de uma interrupção, o pedido em curso recomeça com o prazo cheio. */
+/** After an interruption, the current request starts over with its full time. */
 const restart = (state: StepState): StepState => {
   if (state.kind === "rest") {
     return newRest();
@@ -220,7 +213,7 @@ const restart = (state: StepState): StepState => {
 
 const scratchOf = (session: Session) => session.scratch as Scratch;
 
-/** Recalcula os campos que a UI lê a partir do estado interno. */
+/** Derives the fields the UI reads from the internal state. */
 const present = (session: Session, scratch: Scratch): Session => {
   const { step } = scratch;
   let stepProgress = 0;
@@ -267,7 +260,7 @@ const nextStep = (session: Session, scratch: Scratch): Session => {
   );
 };
 
-// Repouso
+// Rest
 
 const advanceRest = (
   session: Session,
@@ -326,7 +319,7 @@ const advanceRest = (
       y: mean(y),
       noise: Math.max(x.max - x.min, y.max - y.min) / 2,
     };
-    // Refazer só o repouso muda o parecer de um analógico já testado.
+    // Redoing only rest changes the verdict of a stick already tested.
     if (result.verdict !== "untested") {
       result.verdict = judgeStick(result, scratch.fullCircle[id]);
     }
@@ -344,7 +337,24 @@ const advanceRest = (
   );
 };
 
-// Botões
+// Buttons
+
+const countBounces = ({
+  dt,
+  presses,
+  sinceRelease,
+  wasDown,
+}: {
+  dt: number;
+  presses: number;
+  sinceRelease: number;
+  wasDown: boolean;
+}): number => {
+  // Presses that needed a release within this same gap between frames.
+  const hidden = dt <= BOUNCE_MS ? presses - (wasDown ? 0 : 1) : 0;
+  const repeated = presses > 0 && !wasDown && sinceRelease < BOUNCE_MS;
+  return Math.max(0, hidden) + (repeated ? 1 : 0);
+};
 
 const advanceButton = (
   session: Session,
@@ -359,16 +369,11 @@ const advanceButton = (
   const isDown = frame.buttons[button];
   const presses = Math.max(0, frame.presses[button] - previous.presses[button]);
 
-  // Descidas que exigiram soltar dentro deste mesmo intervalo entre quadros.
-  const hidden = Math.max(0, presses - (wasDown ? 0 : 1));
   const sinceRelease = wasDown ? 0 : state.sinceRelease + dt;
-  let bounces = dt <= BOUNCE_MS ? hidden : 0;
-  if (presses > 0 && !wasDown && sinceRelease < BOUNCE_MS) {
-    bounces += 1;
-  }
-  if (ANALOG_BUTTONS.has(button)) {
-    bounces = 0;
-  }
+  const bounces =
+    scratch.analogTriggers && ANALOG_BUTTONS.has(button)
+      ? 0
+      : countBounces({ dt, presses, sinceRelease, wasDown });
 
   const base = {
     ...state,
@@ -426,7 +431,7 @@ const advanceButton = (
   return nextStep({ ...session, results }, nextScratch);
 };
 
-// Gatilhos
+// Triggers
 
 const advanceTrigger = (
   session: Session,
@@ -467,7 +472,7 @@ const advanceTrigger = (
   return nextStep({ ...session, results }, scratch);
 };
 
-// Analógicos
+// Sticks
 
 const advanceStick = (
   session: Session,
@@ -515,7 +520,7 @@ const advanceStick = (
 
   const result = {
     rest: session.results.sticks[stick].rest,
-    // Parado fora do centro não é alcance: sem movimento, não houve resposta.
+    // Resting off center is not range: with no movement, there was no response.
     range: moved ? next.range : emptyRange(),
   };
   const fullCircle = laps > 0;
@@ -558,8 +563,8 @@ const advanceTouchpad = (
 ): Session => {
   const cells = new Set(state.cells);
   for (const touch of frame.touches) {
-    // Um dedo rápido pula células entre quadros. Liga os pontos, mas só do mesmo
-    // contato: sobre uma área morta o contato cai, e a falha aparece.
+    // A fast finger skips cells between frames. Join the points, but only within
+    // one contact: over a dead area the contact drops, and the fault shows.
     const from = state.last.find((last) => last.id === touch.id) ?? touch;
     const points = TOUCHPAD_COLUMNS * 2;
     for (let i = 0; i <= points; i += 1) {
@@ -602,8 +607,8 @@ const advance = (session: Session, frame: ControllerFrame): Session => {
   }
 
   const dt = previous ? frame.t - previous.t : 0;
-  // Primeiro quadro, reconexão ou servidor reiniciado: o quadro anterior não
-  // serve de comparação, porque a contagem de descidas pode ter recomeçado.
+  // First frame, reconnection or restarted source: the previous frame is no
+  // baseline, because the press counts may have started over.
   if (!previous || dt < 0 || dt > MAX_FRAME_GAP_MS) {
     return present(session, {
       ...scratch,
@@ -633,12 +638,16 @@ const advance = (session: Session, frame: ControllerFrame): Session => {
   return session;
 };
 
-const createSession = (steps: Step[] = DEFAULT_STEPS): Session => {
+const createSession: DiagnosisEngine["createSession"] = ({
+  capabilities = FULL_DUALSHOCK4,
+  steps = stepsFor(capabilities),
+} = {}) => {
   const scratch: Scratch = {
     previous: null,
     step: enter(steps[0]),
     ignored: [],
     fullCircle: { left: false, right: false },
+    analogTriggers: capabilities.analogTriggers,
   };
   return present(
     {
@@ -655,7 +664,7 @@ const createSession = (steps: Step[] = DEFAULT_STEPS): Session => {
   );
 };
 
-/** Limpa o resultado do que será refeito. Pular depois disso deixa "não testado". */
+/** Clears what will be redone. Skipping after this leaves it untested. */
 const clearResults = (results: Results, steps: Step[]): Results => {
   const cleared = structuredClone(results);
   const blank = emptyResults();
@@ -697,13 +706,15 @@ export const engine: DiagnosisEngine = {
     if (steps.length === 0) {
       return session;
     }
-    const fresh = createSession(steps);
+    const fresh = createSession({ steps });
+    const { analogTriggers, fullCircle } = scratchOf(session);
     return {
       ...fresh,
       results: clearResults(session.results, steps),
       scratch: {
         ...scratchOf(fresh),
-        fullCircle: scratchOf(session).fullCircle,
+        analogTriggers,
+        fullCircle,
       },
     };
   },

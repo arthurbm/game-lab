@@ -1,10 +1,13 @@
 import type {
   ButtonId,
+  Capabilities,
   ControllerFrame,
   ControllerInfo,
   StickId,
   TriggerId,
 } from "@lab/controller/contract";
+
+import { m } from "@/paraglide/messages.js";
 
 export type Verdict =
   | "approved"
@@ -13,12 +16,31 @@ export type Verdict =
   | "out-of-spec"
   | "untested";
 
-export const VERDICT_LABELS: Record<Verdict, string> = {
-  approved: "Aprovado",
-  intermittent: "Intermitente",
-  "no-response": "Sem resposta",
-  "out-of-spec": "Fora do padrão",
-  untested: "Não testado",
+export const VERDICTS = [
+  "approved",
+  "intermittent",
+  "no-response",
+  "out-of-spec",
+  "untested",
+] as const satisfies Verdict[];
+
+/** Getters, so every read follows the current locale. */
+export const VERDICT_LABELS: Readonly<Record<Verdict, string>> = {
+  get approved() {
+    return m.diagnosis_verdict_approved();
+  },
+  get intermittent() {
+    return m.diagnosis_verdict_intermittent();
+  },
+  get "no-response"() {
+    return m.diagnosis_verdict_no_response();
+  },
+  get "out-of-spec"() {
+    return m.diagnosis_verdict_out_of_spec();
+  },
+  get untested() {
+    return m.diagnosis_verdict_untested();
+  },
 };
 
 export type Step =
@@ -30,12 +52,12 @@ export type Step =
 
 export interface ButtonResult {
   verdict: Verdict;
-  /** Pedidos feitos e quantos foram atendidos dentro do prazo. */
+  /** Requests made, and how many were answered in time. */
   asked: number;
   answered: number;
-  /** Repiques: descidas repetidas rápido demais para serem um dedo. */
+  /** Contact bounces: repeated presses too fast to be a finger. */
   bounces: number;
-  /** Estava pressionado sem ninguém tocar, na medição de repouso. */
+  /** Read as pressed with nobody touching it, in the rest measurement. */
   stuck: boolean;
 }
 
@@ -47,14 +69,14 @@ export interface TriggerResult {
 
 export interface StickResult {
   verdict: Verdict;
-  /** Posição média e tremor em repouso, na escala de -1 a 1. */
+  /** Mean position and wavering at rest, on the -1 to 1 scale. */
   rest: { x: number; y: number; noise: number };
   range: { minX: number; maxX: number; minY: number; maxY: number };
 }
 
 export interface TouchpadResult {
   verdict: Verdict;
-  /** Fração da grade do touchpad percorrida, de 0 a 1. */
+  /** Fraction of the touchpad grid covered, from 0 to 1. */
   coverage: number;
 }
 
@@ -65,31 +87,35 @@ export interface Results {
   touchpad: TouchpadResult;
 }
 
-/** Estado imutável do teste guiado. O motor é puro: sem relógio e sem DOM. */
+/** Immutable state of the guided test. The engine is pure: no clock, no DOM. */
 export interface Session {
   steps: Step[];
-  /** Igual a steps.length quando o teste termina. */
+  /** Equals steps.length when the test ends. */
   index: number;
   phase: "running" | "paused" | "done";
-  /** 0 a 1 dentro do passo atual. */
+  /** 0 to 1 within the current step. */
   stepProgress: number;
-  /** Em passos de botão: qual pedido está ativo (0, 1, 2) e quanto do prazo resta (0 a 1). */
+  /** In button steps: the active request (0, 1, 2) and how much time is left (0 to 1). */
   pulse: { index: number; total: number; timeLeft: number } | null;
-  /** true quando o motor espera soltar tudo antes de pedir de novo. */
+  /** true while the engine waits for everything to be released before asking again. */
   waitingRelease: boolean;
   results: Results;
-  /** Área interna do motor. A UI não lê. */
+  /** Internal to the engine. The UI does not read it. */
   scratch: unknown;
 }
 
 export interface DiagnosisEngine {
-  createSession: (steps?: Step[]) => Session;
-  /** Chamado a cada frame. Usa apenas frame.t como relógio. */
+  /** Asks only for what `capabilities` can read, unless `steps` says otherwise. */
+  createSession: (options?: {
+    capabilities?: Capabilities;
+    steps?: Step[];
+  }) => Session;
+  /** Called on every frame. frame.t is its only clock. */
   advance: (session: Session, frame: ControllerFrame) => Session;
   skip: (session: Session) => Session;
   pause: (session: Session) => Session;
   resume: (session: Session) => Session;
-  /** Refaz só os passos dados, mantendo o resto dos resultados. */
+  /** Redoes only the given steps and keeps the other results. */
   retest: (session: Session, steps: Step[]) => Session;
   buildReport: (
     session: Session,
@@ -98,18 +124,15 @@ export interface DiagnosisEngine {
   ) => Report;
 }
 
-/** Parecer sobre o estado de cada entrada de um controle em uma data. */
+/**
+ * The findings on every input of a controller at one date. It holds only what was
+ * measured: `describeReport` writes the opinion in the reader's language.
+ */
 export interface Report {
-  schema: 1;
-  /** Seguro como nome de arquivo e em URL. Ex.: "2026-12-28-181530". */
+  schema: 2;
+  /** Safe as a file name and in a URL. E.g. "2026-12-28-181530". */
   id: string;
   createdAt: string;
   controller: ControllerInfo;
   results: Results;
-  /** Parecer em PT-BR, gerado por regras. */
-  opinion: {
-    headline: string;
-    findings: { severity: "ok" | "attention" | "fault"; text: string }[];
-    nextSteps: string[];
-  };
 }

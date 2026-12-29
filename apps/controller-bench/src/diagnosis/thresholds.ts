@@ -1,66 +1,68 @@
 /**
- * Limites do teste guiado. Não há tabela pública da Sony: os valores partem da
- * resolução do controle (analógicos e gatilhos têm 8 bits, um degrau ≈ 0,008)
- * e da folga que os jogos costumam tolerar.
+ * Limits of the guided test. Sony publishes no table: the values start from the
+ * DualShock 4's resolution (sticks and triggers have 8 bits, one step ≈ 0.008)
+ * and from the slack games usually tolerate. Other controllers are measured
+ * against the same limits, and their reports say so.
  */
 
-// Relógio
+// Clock
 
-/** O servidor manda ao menos um quadro a cada 100 ms. Um salto maior que este é
- *  falha na transmissão: o tempo do teste não corre durante ela. */
+/** The source sends at least one frame every 100 ms. A longer jump than this is a
+ *  transmission failure: test time does not run during it. */
 export const MAX_FRAME_GAP_MS = 500;
 
-// Repouso
+// Rest
 
 export const REST_MS = 3000;
-/** Mexer no controle recomeça a medição, até este total. A última vai até o fim
- *  mesmo com movimento, para um botão que dispara sozinho não prender o teste. */
+/** Moving the controller restarts the measurement, up to this total. The last one
+ *  runs to the end even with movement, so a button that fires by itself does not
+ *  hold the test up. */
 export const REST_LIMIT_MS = 10_000;
-/** Analógico além disto em repouso é mão, não desvio. */
+/** A stick beyond this at rest is a hand, not drift. */
 export const REST_HAND_DEFLECTION = 0.5;
 
-// Botões
+// Buttons
 
 export const ASKS_PER_BUTTON = 3;
 export const ASK_MS = 5000;
-/** Um dedo leva mais de 60 ms para soltar e apertar de novo. Um contato ruim
- *  repica em poucos ms. */
+/** A finger takes more than 60 ms to release and press again. A bad contact
+ *  bounces within a few ms. */
 export const BOUNCE_MS = 40;
-/** Tudo solto por este tempo antes de pedir de novo. É maior que BOUNCE_MS, para
- *  um repique ao soltar não valer como resposta ao pedido seguinte. */
+/** Everything released for this long before asking again. Longer than BOUNCE_MS, so
+ *  a bounce on release does not count as an answer to the next request. */
 export const RELEASE_SETTLE_MS = 150;
-/** Espera máxima por soltar. Depois disso o botão preso deixa de ser esperado. */
+/** Longest wait for a release. After this, a stuck button is no longer waited for. */
 export const RELEASE_LIMIT_MS = 5000;
 
-// Gatilhos, sticks e touchpad
+// Triggers, sticks and touchpad
 
-/** Sem nenhum movimento neste prazo, a entrada não responde. */
+/** With no movement within this time, the input does not respond. */
 export const START_LIMIT_MS = 8000;
-/** Movimento menor que isto é tremor, não uso. */
+/** Movement smaller than this is wavering, not use. */
 export const MOVEMENT_MIN = 0.1;
 
 export const TRIGGER_LIMIT_MS = 15_000;
-/** Fundo do curso: abaixo disto um jogo de corrida não acelera por inteiro. */
+/** Fully pressed: below this a racing game does not reach full throttle. */
 export const TRIGGER_FULL_MIN = 0.95;
-/** Solto: acima disto o jogo já pode ler um toque leve. */
+/** Released: above this a game may already read a light touch. */
 export const TRIGGER_REST_MAX = 0.05;
 
 export const STICK_LIMIT_MS = 20_000;
-/** Folga do centro. As zonas mortas comuns começam perto de 0,12: desvio maior
- *  vira movimento sozinho na tela. */
+/** Slack around the center. Common dead zones start near 0.12: a larger offset
+ *  becomes movement on screen by itself. */
 export const STICK_CENTER_MAX = 0.12;
-/** Metade da variação em repouso. Um a dois degraus é normal, cinco não é. */
+/** Half the variation at rest. One or two steps is normal, five is not. */
 export const STICK_NOISE_MAX = 0.04;
-/** Alcance nas quatro direções. Um controle são chega a 1,0. */
+/** Range in the four directions. A healthy controller reaches 1.0. */
 export const STICK_RANGE_MIN = 0.92;
-/** O círculo é dividido em setores, cada um visitado perto da borda. */
+/** The circle is split into sectors, each visited near the edge. */
 export const STICK_SECTORS = 16;
 export const STICK_EDGE_RADIUS = 0.85;
 export const STICK_LAPS = 2;
 
 export const TOUCHPAD_LIMIT_MS = 30_000;
-/** Células quase quadradas, da largura de um dedo. */
+/** Nearly square cells, as wide as a finger. */
 export const TOUCHPAD_COLUMNS = 12;
 export const TOUCHPAD_ROWS = 6;
-/** Cantos são difíceis de alcançar, por isso não se exige tudo. */
+/** Corners are hard to reach, so full coverage is not required. */
 export const TOUCHPAD_COVERAGE_MIN = 0.85;

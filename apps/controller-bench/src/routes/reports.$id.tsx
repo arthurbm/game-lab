@@ -2,47 +2,48 @@ import { Button, buttonVariants } from "@lab/ui/components/button";
 import { Stamp } from "@lab/ui/components/manual/stamp";
 import { TitleCell } from "@lab/ui/components/manual/title-block";
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@lab/ui/components/select";
-import {
+  ClientOnly,
   Link,
   createFileRoute,
-  notFound,
   useNavigate,
 } from "@tanstack/react-router";
 import { cn } from "cn";
-import { PrinterIcon } from "lucide-react";
-import { useEffect } from "react";
+import { DownloadIcon, PrinterIcon } from "lucide-react";
+import { useEffect, useState } from "react";
 
 import { ControllerTitleBlock } from "@/components/controller-title-block";
+import { DeleteButton, DeletePrompt } from "@/components/report/delete-report";
+import {
+  HistoryLoading,
+  HistoryNotice,
+} from "@/components/report/history-notice";
 import { OpinionBody } from "@/components/report/opinion";
 import { ResultsTable } from "@/components/report/results-table";
+import { SuspectFigure } from "@/components/report/suspect-figure";
 import { VerdictFigure } from "@/components/report/verdict-figure";
-import { formatDate, plural } from "@/lib/format";
-import { CHECKLIST, overallStamp, stepVerdict } from "@/lib/parts";
-import { getReport, listReports } from "@/reports/functions";
+import type { Report } from "@/diagnosis/contract";
+import { describeReport } from "@/diagnosis/describe";
+import { formatDateTime } from "@/diagnosis/format";
+import { overallVerdict } from "@/diagnosis/steps";
+import { m } from "@/paraglide/messages.js";
+import { downloadReport } from "@/reports/files";
+import { previousReport, useReports } from "@/reports/use-reports";
 import { useUiStore } from "@/stores/ui";
 
-const ReportNotFound = () => (
+const ReportMissing = () => (
   <main className="flex flex-1 flex-col items-start justify-center gap-5 paper-grid p-4 sm:p-10">
+    <HistoryNotice />
     <h1 className="type-poster text-6xl text-balance sm:text-8xl">
-      Este laudo não existe
+      {m.reports_missing_title()}
     </h1>
-    <p className="max-w-prose text-lg">
-      O endereço pode estar incompleto, ou o arquivo foi apagado da pasta
-      laudos.
-    </p>
+    <p className="max-w-prose text-lg">{m.reports_missing_text()}</p>
     <Link to="/reports" className={cn(buttonVariants({ size: "lg" }))}>
-      Ver todos os laudos
+      {m.reports_all()}
     </Link>
   </main>
 );
 
-/** Impressão sempre em papel, mesmo com a página em cianótipo. */
+/** Always prints on paper, even with the page in blueprint. */
 const usePaperOnPrint = () => {
   useEffect(() => {
     let previous = useUiStore.getState().theme;
@@ -61,7 +62,7 @@ const usePaperOnPrint = () => {
   }, []);
 };
 
-/** Troca para papel antes, para a cena redesenhar nas cores da impressão. */
+/** Switches to paper first, so the scene redraws in the printing colors. */
 const print = () => {
   const { theme, setTheme } = useUiStore.getState();
   setTheme("light", { persist: false });
@@ -78,78 +79,80 @@ const print = () => {
   wait();
 };
 
-const NONE = "nenhum";
-
-const ReportSheet = () => {
-  const { report, earlier } = Route.useLoaderData();
-  const { comparar } = Route.useSearch();
-  const navigate = useNavigate({ from: Route.fullPath });
-  usePaperOnPrint();
-
-  const other = earlier.find(({ id }) => id === comparar);
-  const { results, opinion, controller } = report;
-  const overall = overallStamp(results);
-  const changes = other
-    ? CHECKLIST.filter(
-        (step) =>
-          stepVerdict(step, results) !== stepVerdict(step, other.results)
-      ).length
-    : 0;
-  const options = [
-    { value: NONE, label: "Sem comparação" },
-    ...earlier.map(({ id, createdAt }) => ({
-      value: id,
-      label: formatDate(createdAt),
-    })),
-  ];
-
+const Toolbar = ({
+  report,
+  previous,
+}: {
+  report: Report;
+  previous: Report | undefined;
+}) => {
+  const [asking, setAsking] = useState(false);
+  const navigate = useNavigate();
   return (
-    <main className="flex flex-1 flex-col">
-      <div className="flex flex-wrap items-center gap-3 border-b border-rule px-4 py-3 sm:px-8 print:hidden">
+    <div className="border-b border-rule print:hidden">
+      <div className="flex flex-wrap items-center gap-2 px-4 py-3 sm:gap-3 sm:px-8">
         <Link
           to="/reports"
           className={cn(buttonVariants({ variant: "outline", size: "lg" }))}
         >
-          Todos os laudos
+          {m.reports_all()}
         </Link>
-        {earlier.length > 0 ? (
-          <div className="flex items-center gap-2">
-            <span id="compare-label" className="text-sm">
-              Comparar com
-            </span>
-            <Select
-              items={options}
-              value={other?.id ?? NONE}
-              onValueChange={(value) =>
-                void navigate({
-                  search: value === NONE || !value ? {} : { comparar: value },
-                  replace: true,
-                  resetScroll: false,
-                })
-              }
-            >
-              <SelectTrigger
-                aria-labelledby="compare-label"
-                className="min-w-40 data-[size=default]:h-9"
-              >
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {options.map(({ value, label }) => (
-                  <SelectItem key={value} value={value}>
-                    {label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
+        {previous ? (
+          <Link
+            to="/reports/compare"
+            search={{ after: report.id, before: previous.id }}
+            className={cn(buttonVariants({ variant: "outline", size: "lg" }))}
+          >
+            {m.reports_compare_previous()}
+          </Link>
         ) : null}
-        <Button size="lg" className="sm:ml-auto" onClick={print}>
-          <PrinterIcon data-icon="inline-start" />
-          Imprimir
-        </Button>
+        <div className="flex flex-wrap gap-2 sm:ml-auto sm:gap-3">
+          <DeleteButton
+            report={report}
+            open={asking}
+            onClick={() => setAsking(true)}
+          />
+          <Button
+            variant="outline"
+            size="lg"
+            onClick={() => downloadReport(report)}
+          >
+            <DownloadIcon data-icon="inline-start" />
+            {m.reports_export_one()}
+          </Button>
+          <Button size="lg" onClick={print}>
+            <PrinterIcon data-icon="inline-start" />
+            {m.reports_print()}
+          </Button>
+        </div>
       </div>
+      {asking ? (
+        <div className="border-t border-rule bg-secondary px-4 py-3 sm:px-8">
+          <DeletePrompt
+            report={report}
+            onClose={() => setAsking(false)}
+            onDeleted={() => navigate({ to: "/reports" })}
+          />
+        </div>
+      ) : null}
+    </div>
+  );
+};
 
+const ReportSheet = ({
+  report,
+  previous,
+}: {
+  report: Report;
+  previous: Report | undefined;
+}) => {
+  usePaperOnPrint();
+  const opinion = describeReport(report);
+  const overall = overallVerdict(report);
+
+  return (
+    <main className="flex flex-1 flex-col">
+      <Toolbar report={report} previous={previous} />
       <article className="flex flex-col gap-8 p-4 sm:p-8 print:gap-5 print:p-0">
         <header className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] print:grid-cols-2">
           <div className="flex flex-col items-start justify-between gap-6">
@@ -159,33 +162,30 @@ const ReportSheet = () => {
             <Stamp
               size="lg"
               tone={overall.tone}
-              detail={formatDate(report.createdAt)}
+              detail={formatDateTime(report.createdAt)}
               className="m-2"
             >
               {overall.label}
             </Stamp>
-            <ControllerTitleBlock info={controller} className="w-full max-w-lg">
-              <TitleCell label="Laudo" className="col-span-2">
+            <ControllerTitleBlock
+              info={report.controller}
+              className="w-full max-w-lg"
+            >
+              <TitleCell label={m.reports_number()} className="col-span-2">
                 <span className="type-reading">{report.id}</span>
               </TitleCell>
             </ControllerTitleBlock>
           </div>
-          <VerdictFigure results={results} />
+          <VerdictFigure report={report} />
         </header>
 
         <OpinionBody opinion={opinion} />
+        <SuspectFigure report={report} />
 
         <section className="min-w-0 print:break-inside-avoid">
-          <h2 className="type-plate text-lg">Relação de entradas</h2>
-          {other ? (
-            <p className="mt-1 text-base">
-              {changes === 0
-                ? `Nada mudou desde ${formatDate(other.createdAt)}.`
-                : `${plural(changes, "entrada mudou", "entradas mudaram")} desde ${formatDate(other.createdAt)}.`}
-            </p>
-          ) : null}
+          <h2 className="type-plate text-lg">{m.reports_inputs_title()}</h2>
           <div className="mt-2 border-2 border-rule bg-card">
-            <ResultsTable results={results} earlier={other?.results} />
+            <ResultsTable report={report} />
           </div>
         </section>
       </article>
@@ -193,30 +193,30 @@ const ReportSheet = () => {
   );
 };
 
+const SavedReport = () => {
+  const { id } = Route.useParams();
+  const reports = useReports();
+  const report = reports.find((other) => other.id === id);
+  return report ? (
+    <ReportSheet
+      key={report.id}
+      report={report}
+      previous={previousReport(reports, report)}
+    />
+  ) : (
+    <ReportMissing />
+  );
+};
+
+const ReportPage = () => (
+  <ClientOnly fallback={<HistoryLoading />}>
+    <SavedReport />
+  </ClientOnly>
+);
+
 export const Route = createFileRoute("/reports/$id")({
-  validateSearch: (search): { comparar?: string } =>
-    typeof search.comparar === "string" ? { comparar: search.comparar } : {},
-  loader: async ({ params }) => {
-    // Id fora do formato também é "não existe" para quem lê a página.
-    const report = await getReport({ data: params.id }).catch(() => null);
-    if (!report) {
-      throw notFound();
-    }
-    const all = await listReports();
-    return {
-      report,
-      earlier: all.filter((other) => other.createdAt < report.createdAt),
-    };
-  },
-  head: ({ loaderData }) => ({
-    meta: [
-      {
-        title: loaderData
-          ? `Laudo de ${formatDate(loaderData.report.createdAt)} · Manual de serviço`
-          : "Laudo não encontrado · Manual de serviço",
-      },
-    ],
+  head: () => ({
+    meta: [{ title: `${m.reports_title_one()} · ${m.shell_product()}` }],
   }),
-  notFoundComponent: ReportNotFound,
-  component: ReportSheet,
+  component: ReportPage,
 });
