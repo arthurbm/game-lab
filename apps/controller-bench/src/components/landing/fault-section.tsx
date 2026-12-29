@@ -1,4 +1,3 @@
-import { simulate } from "@lab/controller/browser-manager";
 import { SIMULATED_FAULTS } from "@lab/controller/sources/faults";
 import type { SimulatedFault } from "@lab/controller/sources/faults";
 import { buttonVariants } from "@lab/ui/components/button";
@@ -11,6 +10,7 @@ import type { Report } from "@/diagnosis/contract";
 import { describeReport } from "@/diagnosis/describe";
 import type { Finding } from "@/diagnosis/describe";
 import { overallVerdict, readableSteps } from "@/diagnosis/steps";
+import { demonstrate } from "@/hooks/use-demonstration";
 import {
   VERDICT_TONES,
   stepKey,
@@ -137,7 +137,7 @@ const Findings = ({
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
         <Link
           to="/test"
-          onClick={() => simulate(fault)}
+          onClick={() => demonstrate(fault)}
           className={cn(buttonVariants({ size: "lg", variant: "outline" }))}
         >
           {m.landing_fault_step()}

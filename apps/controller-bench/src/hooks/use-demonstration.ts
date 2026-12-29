@@ -17,23 +17,31 @@ const startIfSimulated = () => {
   return true;
 };
 
-/** Replaces the controller with a simulated one and starts at once: one click. */
-export const useDemonstration = () => {
-  const waiting = useRef<(() => void) | null>(null);
-  useEffect(() => () => waiting.current?.(), []);
-  return useCallback((fault: SimulatedFault) => {
-    waiting.current?.();
-    waiting.current = null;
-    useTestStore.getState().reset();
-    simulate(fault);
+/**
+ * Replaces the controller with a simulated one and starts the test as soon as it
+ * reads. Outlives the page that called it: the click may lead to another page.
+ * Returns how to give up waiting, or null when it has already started.
+ */
+export const demonstrate = (fault: SimulatedFault): (() => void) | null => {
+  useTestStore.getState().reset();
+  simulate(fault);
+  if (startIfSimulated()) {
+    return null;
+  }
+  const stop = useControllerStore.subscribe(() => {
     if (startIfSimulated()) {
-      return;
+      stop();
     }
-    const stop = useControllerStore.subscribe(() => {
-      if (startIfSimulated()) {
-        stop();
-      }
-    });
-    waiting.current = stop;
+  });
+  return stop;
+};
+
+/** `demonstrate` for the page itself: leaving it before the start cancels it. */
+export const useDemonstration = () => {
+  const cancel = useRef<(() => void) | null>(null);
+  useEffect(() => () => cancel.current?.(), []);
+  return useCallback((fault: SimulatedFault) => {
+    cancel.current?.();
+    cancel.current = demonstrate(fault);
   }, []);
 };
