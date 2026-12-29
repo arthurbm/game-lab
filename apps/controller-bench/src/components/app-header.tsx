@@ -40,7 +40,7 @@ const ConnectionLamp = () => {
           status === "connecting" && "bg-rule/40 motion-safe:animate-pulse"
         )}
       />
-      {simulated ? m.shell_status_simulated() : STATUS[status]()}
+      {simulated ? null : STATUS[status]()}
       <LiveSourceTag />
     </output>
   );
@@ -58,7 +58,7 @@ export const AppHeader = () => (
         to="/"
         className="type-plate text-base underline-offset-4 hover:underline focus-visible:outline-3 focus-visible:outline-ring sm:text-lg"
       >
-        {m.shell_product()}
+        {m.shell_brand()}
       </Link>
       <ConnectionLamp />
     </div>

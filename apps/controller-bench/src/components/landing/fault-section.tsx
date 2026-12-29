@@ -9,8 +9,15 @@ import { useEffect, useState } from "react";
 
 import type { Report } from "@/diagnosis/contract";
 import { describeReport } from "@/diagnosis/describe";
+import type { Finding } from "@/diagnosis/describe";
 import { overallVerdict, readableSteps } from "@/diagnosis/steps";
-import { VERDICT_TONES, stepKey, stepName, stepVerdict } from "@/lib/parts";
+import {
+  VERDICT_TONES,
+  stepKey,
+  stepName,
+  stepVerdict,
+  verdictName,
+} from "@/lib/parts";
 import { m } from "@/paraglide/messages.js";
 
 import { LandingSection } from "./landing-section";
@@ -54,6 +61,45 @@ const useMarks = (report: Report | null, total: number) => {
   return count;
 };
 
+/** Faults first. A clean report has only its approval to show. */
+const evidence = (findings: Finding[]) => {
+  const faults = findings.filter(
+    ({ severity }) => severity === "fault" || severity === "attention"
+  );
+  return faults.length > 0 ? faults : findings.slice(0, 1);
+};
+
+/** Every input of the sheet. The first `marks` already have their result. */
+const Sheet = ({ report, marks }: { report: Report; marks: number }) => (
+  <ol className="grid grid-cols-2 gap-x-4 p-4 text-sm sm:grid-cols-3 sm:p-6">
+    {readableSteps(report.controller).map((step, index) => {
+      const verdict = stepVerdict(step, report.results);
+      const marked = index < marks;
+      return (
+        <li
+          key={stepKey(step)}
+          className="flex min-h-8 items-center gap-2 border-b border-border"
+        >
+          <span className="flex size-4 shrink-0">
+            {marked ? <ToneMark tone={VERDICT_TONES[verdict]} /> : null}
+          </span>
+          <span
+            className={cn(
+              "min-w-0 truncate",
+              marked && verdict !== "approved" && "font-bold"
+            )}
+          >
+            {stepName(step)}
+            {marked ? (
+              <span className="sr-only">: {verdictName(verdict)}</span>
+            ) : null}
+          </span>
+        </li>
+      );
+    })}
+  </ol>
+);
+
 const Findings = ({
   report,
   fault,
@@ -64,13 +110,13 @@ const Findings = ({
   const { causes, findings, headline } = describeReport(report);
   const { label, tone } = overallVerdict(report);
   return (
-    <div className="flex flex-col items-start gap-5 border-t-2 border-rule p-4 sm:p-6">
+    <div className="flex flex-col items-start gap-5 p-4 sm:p-6">
       <Stamp hit size="lg" tone={tone} className="m-1">
         {label}
       </Stamp>
       <p className="type-plate text-xl text-balance sm:text-2xl">{headline}</p>
       <ul className="flex flex-col gap-2 text-base">
-        {findings.map(({ severity, text }) => (
+        {evidence(findings).map(({ severity, text }) => (
           <li key={text} className="flex gap-2">
             <ToneMark
               tone={severity === "info" ? "untested" : severity}
@@ -104,12 +150,10 @@ const Findings = ({
 
 /** The visitor picks a fault and the real engine finds it. */
 export const FaultSection = ({
-  ref,
   onDiagnosed,
   onPick,
   className,
 }: {
-  ref?: React.Ref<HTMLElement>;
   /** The finished report, or null while it is being written. */
   onDiagnosed: (report: Report | null) => void;
   onPick: (fault: SimulatedFault) => void;
@@ -135,7 +179,6 @@ export const FaultSection = ({
 
   return (
     <LandingSection
-      ref={ref}
       id="fault"
       figure="3"
       caption={m.landing_fault_sheet()}
@@ -167,33 +210,7 @@ export const FaultSection = ({
         ))}
       </fieldset>
       <div className="border-2 border-rule bg-card">
-        {report ? (
-          <ol className="grid grid-cols-2 gap-x-4 p-4 text-sm sm:grid-cols-3 sm:p-6">
-            {steps.map((step, index) => {
-              const verdict = stepVerdict(step, report.results);
-              return (
-                <li
-                  key={stepKey(step)}
-                  className="flex min-h-8 items-center gap-2 border-b border-border"
-                >
-                  <span className="flex size-4 shrink-0">
-                    {index < marks ? (
-                      <ToneMark tone={VERDICT_TONES[verdict]} />
-                    ) : null}
-                  </span>
-                  <span
-                    className={cn(
-                      "min-w-0 truncate",
-                      index < marks && verdict !== "approved" && "font-bold"
-                    )}
-                  >
-                    {stepName(step)}
-                  </span>
-                </li>
-              );
-            })}
-          </ol>
-        ) : (
+        {report ? null : (
           <p className="flex min-h-40 items-center justify-center paper-grid p-6 text-center text-base">
             {m.landing_fault_empty()}
           </p>
@@ -203,6 +220,15 @@ export const FaultSection = ({
             <Findings report={picked.report} fault={picked.fault} />
           ) : null}
         </div>
+        {report && !finished ? <Sheet report={report} marks={marks} /> : null}
+        {report && finished ? (
+          <details className="border-t-2 border-rule">
+            <summary className="cursor-pointer px-4 py-3 text-base font-semibold hover:bg-accent sm:px-6">
+              {m.landing_fault_all()}
+            </summary>
+            <Sheet report={report} marks={marks} />
+          </details>
+        ) : null}
       </div>
     </LandingSection>
   );

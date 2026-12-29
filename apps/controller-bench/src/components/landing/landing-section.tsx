@@ -3,7 +3,6 @@ import { cn } from "cn";
 
 /** One numbered plate of the manual. */
 export const LandingSection = ({
-  ref,
   id,
   figure,
   caption,
@@ -11,7 +10,6 @@ export const LandingSection = ({
   children,
   className,
 }: {
-  ref?: React.Ref<HTMLElement>;
   id: string;
   figure: string;
   caption: string;
@@ -20,8 +18,8 @@ export const LandingSection = ({
   className?: string;
 }) => (
   <section
-    ref={ref}
     id={id}
+    data-plate={id}
     aria-labelledby={`${id}-title`}
     className={cn(
       "@container flex min-w-0 scroll-mt-[40svh] flex-col gap-6 px-4 py-14 sm:px-8 lg:scroll-mt-0 lg:py-24",

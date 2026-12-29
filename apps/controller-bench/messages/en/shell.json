@@ -53,5 +53,5 @@
   "shell_error_title": "This page did not open",
   "shell_error_how": "Try again. If it keeps failing, this is what the page reported:",
   "shell_error_retry": "Try again",
-  "shell_status_simulated": "No real controller"
+  "shell_brand": "Game Lab"
 }

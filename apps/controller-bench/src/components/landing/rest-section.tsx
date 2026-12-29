@@ -17,34 +17,42 @@ import type { RestMeasurement } from "./rest-measurement";
 import { RestPlate } from "./rest-plate";
 
 /** Runs the measurement on every frame, but renders only when the phase changes. */
-const useRestMeasurement = (onProgress: (progress: number) => void) => {
-  const [shown, setShown] = useState<RestMeasurement>(START);
+const useRestMeasurement = (
+  /** Changes with the source or the fault: what was measured no longer holds. */
+  subject: string | null,
+  onProgress: (progress: number) => void
+) => {
+  const [shown, setShown] = useState({ measurement: START, subject });
   const state = useRef(START);
   const report = useRef(onProgress);
   useEffect(() => {
     report.current = onProgress;
   }, [onProgress]);
-  useEffect(
-    () =>
-      useControllerStore.subscribe(({ frame }, previous) => {
-        if (frame === previous.frame) {
-          return;
-        }
-        const before = state.current;
-        const next = measureRest(before, frame.sticks.left, frame.t);
-        state.current = next;
-        report.current(next.progress);
-        if (next.phase !== before.phase) {
-          setShown(next);
-        }
-      }),
-    []
-  );
+  useEffect(() => {
+    state.current = START;
+    report.current(0);
+    if (!subject) {
+      return;
+    }
+    return useControllerStore.subscribe(({ frame }, previous) => {
+      if (frame === previous.frame) {
+        return;
+      }
+      const before = state.current;
+      const next = measureRest(before, frame.sticks.left, frame.t);
+      state.current = next;
+      report.current(next.progress);
+      if (next.phase !== before.phase) {
+        setShown({ measurement: next, subject });
+      }
+    });
+  }, [subject]);
   const reset = () => {
     state.current = START;
-    setShown(START);
+    setShown({ measurement: START, subject });
   };
-  return { measurement: shown, reset };
+  const measurement = shown.subject === subject ? shown.measurement : START;
+  return { measurement, reset };
 };
 
 const DEMO_MS = 700;
@@ -80,18 +88,21 @@ const Result = ({ measurement }: { measurement: RestMeasurement }) => {
 
 /** The signature of the page: feel the drift, then see it measured. */
 export const RestSection = ({
-  ref,
   manual,
   isReal,
+  active,
   className,
 }: {
-  ref?: React.Ref<HTMLElement>;
   manual: ManualSource;
   isReal: boolean;
+  /** Measures only while the section is being read. */
+  active: boolean;
   className?: string;
 }) => {
   const ruler = useRef<TickRulerHandle>(null);
-  const { measurement, reset } = useRestMeasurement((progress) =>
+  const source = isReal ? "real" : "simulated";
+  const subject = active ? source : null;
+  const { measurement, reset } = useRestMeasurement(subject, (progress) =>
     ruler.current?.set(progress)
   );
   const demo = useRef<ReturnType<typeof setTimeout>>(undefined);
@@ -106,7 +117,6 @@ export const RestSection = ({
 
   return (
     <LandingSection
-      ref={ref}
       id="rest"
       figure="2"
       caption={m.landing_rest_plate()}
@@ -136,7 +146,7 @@ export const RestSection = ({
             {m.landing_rest_limit({ limit: formatPercent(STICK_CENTER_MAX) })}
           </p>
         </div>
-        <div className="flex min-w-0 flex-col gap-4">
+        <div className="flex min-w-0 flex-col gap-4 max-sm:order-first">
           <TickRuler ref={ruler} />
           <div aria-live="polite" className="flex min-h-36 flex-col gap-3">
             <Result measurement={measurement} />

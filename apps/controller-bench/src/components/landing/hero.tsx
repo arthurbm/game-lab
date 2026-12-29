@@ -30,33 +30,49 @@ const Actions = ({ isReal }: { isReal: boolean }) =>
     </>
   );
 
-export const Hero = ({
-  ref,
+/** The title and what to do with the drawing, which comes right after on phones. */
+export const HeroTitle = ({
   isReal,
   className,
 }: {
-  ref?: React.Ref<HTMLElement>;
   isReal: boolean;
   className?: string;
 }) => (
-  <section
-    ref={ref}
+  <header
+    data-plate="hero"
     className={cn(
-      "@container flex min-w-0 flex-col justify-center gap-5 px-4 py-8 sm:gap-7 sm:px-8 lg:min-h-[calc(100svh-7rem)]",
+      "@container flex min-w-0 flex-col justify-end gap-4 px-4 pt-6 pb-5 sm:gap-6 sm:px-8 lg:min-h-[52svh] lg:pb-4",
       className
     )}
   >
     <h1 className="type-poster text-[clamp(3rem,18cqw,11rem)] text-balance">
       {m.landing_hero_title()}
     </h1>
+    <p className="max-w-[34rem] border-l-4 border-signal pl-3 text-base leading-relaxed text-pretty">
+      {isReal ? m.landing_hero_live() : m.landing_hero_play()}
+    </p>
+  </header>
+);
+
+export const HeroOffer = ({
+  isReal,
+  className,
+}: {
+  isReal: boolean;
+  className?: string;
+}) => (
+  <section
+    data-plate="hero"
+    className={cn(
+      "flex min-w-0 flex-col gap-6 px-4 pt-8 pb-12 sm:px-8 lg:min-h-[calc(48svh-7rem)] lg:pt-4",
+      className
+    )}
+  >
     <p className="max-w-[34rem] text-lg leading-relaxed text-pretty sm:text-xl">
       {m.landing_hero_text()}
     </p>
     <div className="flex flex-wrap gap-3">
       <Actions isReal={isReal} />
     </div>
-    <p className="max-w-[34rem] border-l-4 border-signal pl-3 text-base leading-relaxed text-pretty">
-      {isReal ? m.landing_hero_live() : m.landing_hero_play()}
-    </p>
   </section>
 );
