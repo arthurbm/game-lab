@@ -1,9 +1,4 @@
-import {
-  FULL_DUALSHOCK4,
-  BUTTONS,
-  BUTTON_LABELS,
-  emptyFrame,
-} from "@lab/controller/contract";
+import { FULL_DUALSHOCK4, BUTTONS, emptyFrame } from "@lab/controller/contract";
 import type { ButtonId, ControllerFrame } from "@lab/controller/contract";
 import { useControllerStore } from "@lab/controller/store";
 import { createFileRoute } from "@tanstack/react-router";
@@ -12,6 +7,7 @@ import type { CSSProperties } from "react";
 
 import { VERDICT_LABELS } from "@/diagnosis/contract";
 import type { Verdict } from "@/diagnosis/contract";
+import { buttonName } from "@/lib/parts";
 import type {
   Anchors,
   PartId,
@@ -377,7 +373,7 @@ const SceneBench = () => {
             <button
               key={id}
               type="button"
-              title={BUTTON_LABELS[id]}
+              title={buttonName(id)}
               className="rounded border px-2 py-1 text-left"
               style={{ borderColor: palette.bodyShade }}
               onPointerDown={() => applyFrame((f) => setPressed(f, id, true))}

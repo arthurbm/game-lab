@@ -150,25 +150,3 @@ export const emptyFrame = (): ControllerFrame => ({
   touches: [],
   triggers: { l2: 0, r2: 0 },
 });
-
-// Replaced by app messages in the i18n pass.
-export const BUTTON_LABELS: Record<ButtonId, string> = {
-  cross: "Xis",
-  circle: "Círculo",
-  square: "Quadrado",
-  triangle: "Triângulo",
-  dpadUp: "Direcional para cima",
-  dpadDown: "Direcional para baixo",
-  dpadLeft: "Direcional para a esquerda",
-  dpadRight: "Direcional para a direita",
-  l1: "L1",
-  r1: "R1",
-  l2: "L2",
-  r2: "R2",
-  l3: "L3 (clique do analógico esquerdo)",
-  r3: "R3 (clique do analógico direito)",
-  share: "Share",
-  options: "Options",
-  ps: "Botão PS",
-  touchpad: "Clique do touchpad",
-};

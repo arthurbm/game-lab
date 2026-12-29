@@ -49,8 +49,6 @@
   "bench_verdict_no_response": "No response",
   "bench_verdict_out_of_spec": "Out of spec",
   "bench_verdict_untested": "Not tested",
-  "bench_overall_incomplete": "Incomplete",
-  "bench_overall_faults": "Has faults",
   "bench_guided_meta_title": "Guided test: check every part of a controller",
   "bench_guided_meta_description": "The test asks for one part at a time and ends in a diagnostic report: what works, what fails and what to do about it.",
   "bench_guided_start_title": "Press any button to start",
@@ -75,24 +73,6 @@
   "bench_guided_resume": "Resume",
   "bench_guided_discard": "End without saving",
   "bench_guided_checklist": "Checklist",
-  "bench_guided_saved": "Report saved.",
-  "bench_guided_open_report": "Open the full report",
-  "bench_guided_save_failed": "The report was not saved. The findings below exist only on this screen.",
-  "bench_guided_save_retry": "Try saving again",
-  "bench_guided_saving": "Saving the report…",
-  "bench_guided_retest": [
-    {
-      "declarations": ["input count", "local countPlural = count: plural"],
-      "selectors": ["countPlural"],
-      "match": {
-        "countPlural=one": "Hold any button on the controller to redo {count} item that did not pass",
-        "countPlural=other": "Hold any button on the controller to redo {count} items that did not pass"
-      }
-    }
-  ],
-  "bench_guided_retest_mouse": "Redo with the mouse",
-  "bench_guided_approved_count": "{approved} of {total} approved",
-  "bench_guided_restart": "Start a new test",
   "bench_ask_press": "Press",
   "bench_ask_press_how": "Press and release, once for each request.",
   "bench_ask_rest": "Touch nothing",

@@ -16,6 +16,7 @@ import { isFault, verdictCounts } from "@/diagnosis/steps";
 import { useCanvasSnapshot } from "@/hooks/use-canvas-snapshot";
 import { PARTS, VERDICT_TONES, buttonName, sceneVerdicts } from "@/lib/parts";
 import { m } from "@/paraglide/messages.js";
+import { hasModel } from "@/scene/models";
 import { useUiStore } from "@/stores/ui";
 
 /** Past this the lines cross, and the list of inputs tells it better. */
@@ -31,6 +32,7 @@ export const VerdictFigure = ({
   report: Report;
   className?: string;
 }) => {
+  const { model } = report.controller;
   const callouts = useCallouts();
   const { drawingRef, stageRef, update } = callouts;
   const verdicts = sceneVerdicts(report.results);
@@ -65,6 +67,7 @@ export const VerdictFigure = ({
         >
           <ControllerDrawing
             view="static"
+            model={hasModel(model) ? model : "dualshock4"}
             verdicts={verdicts}
             explode={snapshot.explode}
             onAnchors={(anchors) => {
@@ -92,7 +95,7 @@ export const VerdictFigure = ({
                 position={part.position}
                 reading={<ToneMark tone={VERDICT_TONES[verdict]} />}
               >
-                {buttonName(part.button, report.controller.model)}
+                {buttonName(part.button, model)}
               </CalloutLabel>
             ))}
           </div>

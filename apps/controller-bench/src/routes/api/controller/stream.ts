@@ -1,7 +1,7 @@
 import { createStreamResponse } from "@lab/controller/server/stream-response";
 import { createFileRoute } from "@tanstack/react-router";
 
-/** O caminho é o STREAM_PATH de src/controller/contract.ts. */
+/** The path is STREAM_PATH, in @lab/controller/contract. */
 export const Route = createFileRoute("/api/controller/stream")({
   server: {
     handlers: {

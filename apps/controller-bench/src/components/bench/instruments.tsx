@@ -1,4 +1,4 @@
-import type { ControllerModel } from "@lab/controller/contract";
+import type { StickId, ControllerModel } from "@lab/controller/contract";
 import { DialGauge } from "@lab/ui/components/manual/dial-gauge";
 import type { DialGaugeHandle } from "@lab/ui/components/manual/dial-gauge";
 import { FigureCaption } from "@lab/ui/components/manual/figure-caption";
@@ -36,8 +36,15 @@ export const Instrument = ({
   </section>
 );
 
+const BOTH_STICKS: StickId[] = ["left", "right"];
+
 /** Give these two a new `key` to clear what they have accumulated. */
-export const SticksInstrument = () => {
+export const SticksInstrument = ({
+  sticks: readable = BOTH_STICKS,
+}: {
+  /** The sticks this source can read. */
+  sticks?: StickId[];
+}) => {
   const left = useRef<StickPlotHandle>(null);
   const right = useRef<StickPlotHandle>(null);
   useControllerFrame(({ sticks }) => {
@@ -46,16 +53,20 @@ export const SticksInstrument = () => {
   });
   return (
     <div className="grid grid-cols-2 gap-3">
-      <StickPlot
-        ref={left}
-        label={m.bench_left_short()}
-        decimalMark={decimalMark()}
-      />
-      <StickPlot
-        ref={right}
-        label={m.bench_right_short()}
-        decimalMark={decimalMark()}
-      />
+      {readable.includes("left") ? (
+        <StickPlot
+          ref={left}
+          label={m.bench_left_short()}
+          decimalMark={decimalMark()}
+        />
+      ) : null}
+      {readable.includes("right") ? (
+        <StickPlot
+          ref={right}
+          label={m.bench_right_short()}
+          decimalMark={decimalMark()}
+        />
+      ) : null}
     </div>
   );
 };

@@ -49,8 +49,6 @@
   "bench_verdict_no_response": "Sem resposta",
   "bench_verdict_out_of_spec": "Fora do padrão",
   "bench_verdict_untested": "Não testado",
-  "bench_overall_incomplete": "Incompleto",
-  "bench_overall_faults": "Com falha",
   "bench_guided_meta_title": "Teste guiado: confira cada peça de um controle",
   "bench_guided_meta_description": "O teste pede uma peça por vez e termina em um laudo: o que funciona, o que falha e o que fazer a respeito.",
   "bench_guided_start_title": "Aperte qualquer botão para começar",
@@ -75,24 +73,6 @@
   "bench_guided_resume": "Continuar",
   "bench_guided_discard": "Encerrar sem salvar",
   "bench_guided_checklist": "Folha de verificação",
-  "bench_guided_saved": "Laudo salvo.",
-  "bench_guided_open_report": "Abrir o laudo completo",
-  "bench_guided_save_failed": "O laudo não foi salvo. O parecer abaixo existe só nesta tela.",
-  "bench_guided_save_retry": "Tentar salvar de novo",
-  "bench_guided_saving": "Salvando o laudo…",
-  "bench_guided_retest": [
-    {
-      "declarations": ["input count", "local countPlural = count: plural"],
-      "selectors": ["countPlural"],
-      "match": {
-        "countPlural=one": "Segure qualquer botão do controle para refazer {count} item que não passou",
-        "countPlural=other": "Segure qualquer botão do controle para refazer {count} itens que não passaram"
-      }
-    }
-  ],
-  "bench_guided_retest_mouse": "Refazer pelo mouse",
-  "bench_guided_approved_count": "{approved} de {total} aprovados",
-  "bench_guided_restart": "Começar um teste novo",
   "bench_ask_press": "Aperte",
   "bench_ask_press_how": "Aperte e solte, uma vez para cada pedido.",
   "bench_ask_rest": "Não toque em nada",

@@ -6,23 +6,20 @@ import { ControllerDrawing } from "@/components/controller-drawing";
 import type { Report } from "@/diagnosis/contract";
 import { suspectParts } from "@/diagnosis/describe";
 import { formatList } from "@/diagnosis/format";
-import { isCalibrated, isFault, readableSteps } from "@/diagnosis/steps";
-import { sceneVerdicts, stepName, stepVerdict } from "@/lib/parts";
+import { isFault, readableSteps } from "@/diagnosis/steps";
+import { stepName, stepVerdict } from "@/lib/parts";
 import { m } from "@/paraglide/messages.js";
+import { hasModel } from "@/scene/models";
 
-/**
- * Where the suspect parts are, with the controller taken apart. This is the only
- * place that decides how a suspect is shown: today it is the verdict color on the
- * exploded view.
- */
+/** Where the suspect parts are, with the controller taken apart. */
 export const SuspectFigure = ({ report }: { report: Report }) => {
   const [open, setOpen] = useState(true);
   const suspects = suspectParts(report);
   if (suspects.length === 0) {
     return null;
   }
-  const verdicts = sceneVerdicts(report.results);
   const { model } = report.controller;
+  const drawn = hasModel(model) ? model : "dualshock4";
   const names = readableSteps(report.controller)
     .filter((step) => isFault(stepVerdict(step, report.results)))
     .map((step) => stepName(step, model));
@@ -35,9 +32,8 @@ export const SuspectFigure = ({ report }: { report: Report }) => {
           <ControllerDrawing
             view="static"
             explode={open ? 1 : 0}
-            verdicts={Object.fromEntries(
-              suspects.map((part) => [part, verdicts[part]])
-            )}
+            model={drawn}
+            suspects={suspects}
           />
         </div>
         <figcaption className="flex flex-wrap items-center justify-between gap-3 border-t border-rule p-3">
@@ -45,7 +41,7 @@ export const SuspectFigure = ({ report }: { report: Report }) => {
             <FigureCaption figure="2">
               {m.reports_figure_suspect()}: {formatList(names)}
             </FigureCaption>
-            {isCalibrated(model) ? null : (
+            {drawn === model ? null : (
               <p className="text-sm">{m.reports_figure_reference()}</p>
             )}
           </div>

@@ -103,7 +103,7 @@ const Bench = () => {
 
   const instruments = [
     {
-      content: <SticksInstrument key={epoch} />,
+      content: <SticksInstrument key={epoch} sticks={capabilities.sticks} />,
       title: m.bench_sticks(),
     },
     capabilities.analogTriggers && {

@@ -1,4 +1,4 @@
-import { BUTTONS, FULL_DUALSHOCK4 } from "@lab/controller/contract";
+import { FULL_DUALSHOCK4 } from "@lab/controller/contract";
 import type {
   ButtonId,
   Capabilities,
@@ -250,7 +250,7 @@ export const stepVerdict = (step: Step, results: Results): Verdict => {
 
 /** Every item of a report, in checklist order, that this reading can reach. */
 export const checklistFor = (capabilities: Capabilities): Step[] => {
-  const { buttons, analogTriggers, touchpad } = capabilities;
+  const { buttons, analogTriggers, sticks, touchpad } = capabilities;
   const steps: Step[] = PARTS.filter((part) =>
     buttons.includes(part.button)
   ).map((part) => ({ button: part.button, kind: "button" }));
@@ -260,10 +260,9 @@ export const checklistFor = (capabilities: Capabilities): Step[] => {
       { kind: "trigger", trigger: "r2" }
     );
   }
-  steps.push(
-    { kind: "stick", stick: "left" },
-    { kind: "stick", stick: "right" }
-  );
+  for (const stick of sticks ?? (["left", "right"] as const)) {
+    steps.push({ kind: "stick", stick });
+  }
   if (touchpad) {
     steps.push({ kind: "touchpad" });
   }
@@ -272,20 +271,6 @@ export const checklistFor = (capabilities: Capabilities): Step[] => {
 
 /** Everything a test covers on a fully readable controller. */
 export const CHECKLIST: Step[] = checklistFor(FULL_DUALSHOCK4);
-
-/** Steps to redo. Rest joins them when the fault depends on it. */
-export const failedSteps = (
-  results: Results,
-  checklist = CHECKLIST
-): Step[] => {
-  const failed = checklist.filter(
-    (step) => stepVerdict(step, results) !== "approved"
-  );
-  const needsRest =
-    failed.some((step) => step.kind === "stick") ||
-    BUTTONS.some((button) => results.buttons[button].stuck);
-  return needsRest ? [{ kind: "rest" }, ...failed] : failed;
-};
 
 const SEVERITY: Verdict[] = [
   "no-response",
@@ -316,39 +301,4 @@ export const sceneVerdicts = (
   map.touchpad = worst([buttons.touchpad.verdict, touchpad.verdict]);
   map["touch-surface"] = map.touchpad;
   return map;
-};
-
-export const countVerdicts = (
-  results: Results,
-  checklist = CHECKLIST
-): Record<Verdict, number> => {
-  const counts: Record<Verdict, number> = {
-    approved: 0,
-    intermittent: 0,
-    "no-response": 0,
-    "out-of-spec": 0,
-    untested: 0,
-  };
-  for (const step of checklist) {
-    counts[stepVerdict(step, results)] += 1;
-  }
-  return counts;
-};
-
-const overallName = (verdict: Verdict) => {
-  if (verdict === "approved") {
-    return m.bench_verdict_approved();
-  }
-  return verdict === "untested"
-    ? m.bench_overall_incomplete()
-    : m.bench_overall_faults();
-};
-
-/** The stamp for the whole controller, from its worst item. */
-export const overallStamp = (
-  results: Results,
-  checklist = CHECKLIST
-): { tone: StampTone; label: string } => {
-  const verdict = worst(checklist.map((step) => stepVerdict(step, results)));
-  return { label: overallName(verdict), tone: VERDICT_TONES[verdict] };
 };

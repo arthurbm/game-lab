@@ -24,6 +24,9 @@ const canRead = (step: Step, capabilities: Capabilities): boolean => {
   if (step.kind === "trigger") {
     return capabilities.analogTriggers;
   }
+  if (step.kind === "stick") {
+    return capabilities.sticks?.includes(step.stick) ?? true;
+  }
   return step.kind !== "touchpad" || capabilities.touchpad;
 };
 
@@ -70,6 +73,10 @@ const hasInput = (step: Step, model: ControllerModel): boolean => {
   const { analogTriggers, buttons, touchpad } = HARDWARE[model];
   if (step.kind === "button") {
     return buttons.includes(step.button);
+  }
+  if (step.kind === "stick") {
+    // A Joy-Con has one stick, and an unknown controller may have any number.
+    return model !== "joy-con" && model !== "unknown";
   }
   return step.kind === "trigger" ? analogTriggers : touchpad;
 };
