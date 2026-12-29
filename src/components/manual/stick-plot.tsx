@@ -1,0 +1,142 @@
+import { useImperativeHandle, useRef } from "react"
+import type { Ref } from "react"
+
+import { cn } from "@/lib/utils"
+
+export interface StickPlotHandle {
+  /** Eixos de -1 a 1. Escreve direto no DOM, sem re-render. */
+  push: (x: number, y: number) => void
+  /** Apaga rastro e contorno. */
+  reset: () => void
+}
+
+const R = 50
+const TRAIL = 48
+const SECTORS = 48
+
+/** Sinal sempre presente, para o número não dançar. */
+export function formatAxis(value: number) {
+  const abs = Math.abs(value).toFixed(2).replace(".", ",")
+  return `${value < 0 && abs !== "0,00" ? "−" : "+"}${abs}`
+}
+
+/**
+ * Posição do analógico em um alvo graduado. O rastro mostra o caminho recente
+ * e o contorno, até onde o analógico já chegou em cada direção.
+ */
+export function StickPlot({
+  ref,
+  label,
+  className,
+}: {
+  ref?: Ref<StickPlotHandle>
+  label: string
+  className?: string
+}) {
+  const dot = useRef<SVGGElement>(null)
+  const older = useRef<SVGPolylineElement>(null)
+  const recent = useRef<SVGPolylineElement>(null)
+  const envelope = useRef<SVGPolygonElement>(null)
+  const readX = useRef<HTMLSpanElement>(null)
+  const readY = useRef<HTMLSpanElement>(null)
+  const trail = useRef<Array<string>>([])
+  const reach = useRef(new Float32Array(SECTORS))
+
+  useImperativeHandle(ref, () => ({
+    push: (x, y) => {
+      const px = (x * R).toFixed(1)
+      const py = (y * R).toFixed(1)
+      dot.current?.setAttribute("transform", `translate(${px} ${py})`)
+
+      const points = trail.current
+      points.push(`${px},${py}`)
+      if (points.length > TRAIL) points.shift()
+      const half = Math.max(0, points.length - TRAIL / 3)
+      older.current?.setAttribute("points", points.join(" "))
+      recent.current?.setAttribute("points", points.slice(half).join(" "))
+
+      const distance = Math.hypot(x, y)
+      const turn = (Math.atan2(y, x) / (2 * Math.PI) + 1) % 1
+      const sector = Math.round(turn * SECTORS) % SECTORS
+      if (distance > reach.current[sector]) {
+        reach.current[sector] = distance
+        const outline: Array<string> = []
+        reach.current.forEach((r, i) => {
+          const a = (i / SECTORS) * 2 * Math.PI
+          outline.push(
+            `${(Math.cos(a) * r * R).toFixed(1)},${(Math.sin(a) * r * R).toFixed(1)}`
+          )
+        })
+        envelope.current?.setAttribute("points", outline.join(" "))
+      }
+      if (readX.current) readX.current.textContent = formatAxis(x)
+      if (readY.current) readY.current.textContent = formatAxis(y)
+    },
+    reset: () => {
+      trail.current = []
+      reach.current.fill(0)
+      older.current?.setAttribute("points", "")
+      recent.current?.setAttribute("points", "")
+      envelope.current?.setAttribute("points", "")
+    },
+  }))
+
+  return (
+    <div
+      data-slot="stick-plot"
+      className={cn("flex min-w-0 flex-col items-center gap-1", className)}
+    >
+      <svg viewBox="-60 -60 120 120" className="w-full max-w-40" aria-hidden>
+        <circle r={R} className="fill-card stroke-rule" strokeWidth={1.5} />
+        <circle
+          r={R / 2}
+          fill="none"
+          className="stroke-rule/50"
+          strokeWidth={0.75}
+          strokeDasharray="2 2"
+        />
+        <path
+          d="M-58 0H58M0 -58V58"
+          className="stroke-rule/50"
+          strokeWidth={0.75}
+        />
+        {Array.from({ length: 24 }, (_, i) => (
+          <line
+            key={i}
+            x1={R}
+            x2={i % 6 === 0 ? R + 7 : R + 3.5}
+            className="stroke-rule"
+            strokeWidth={i % 6 === 0 ? 1.5 : 0.75}
+            transform={`rotate(${i * 15})`}
+          />
+        ))}
+        <polygon
+          ref={envelope}
+          className="fill-signal/20 stroke-signal"
+          strokeWidth={0.75}
+        />
+        <polyline
+          ref={older}
+          fill="none"
+          className="stroke-rule/45"
+          strokeWidth={1}
+        />
+        <polyline
+          ref={recent}
+          fill="none"
+          className="stroke-rule"
+          strokeWidth={1.75}
+        />
+        <g ref={dot}>
+          <circle r={5} className="fill-signal stroke-rule" strokeWidth={1.5} />
+        </g>
+      </svg>
+      <div className="flex flex-wrap items-baseline justify-center gap-x-2 text-sm">
+        <span className="font-semibold">{label}</span>
+        <span className="type-reading whitespace-nowrap">
+          X<span ref={readX}>+0,00</span> Y<span ref={readY}>+0,00</span>
+        </span>
+      </div>
+    </div>
+  )
+}

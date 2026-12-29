@@ -1,0 +1,380 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry.json",
+  "name": "game-console-lab",
+  "homepage": "https://github.com/arthurbm/game-console-lab",
+  "items": [
+    {
+      "name": "manual-theme",
+      "type": "registry:theme",
+      "title": "Manual de serviço",
+      "description": "Papel e tinta técnica no claro, cianótipo no escuro. Fontes, raio, cores e utilitários.",
+      "dependencies": [
+        "@fontsource-variable/archivo",
+        "@fontsource-variable/national-park",
+        "@fontsource-variable/azeret-mono"
+      ],
+      "cssVars": {
+        "theme": {
+          "font-sans": "'National Park Variable', ui-sans-serif, sans-serif",
+          "font-heading": "'Archivo Variable', ui-sans-serif, sans-serif",
+          "font-mono": "'Azeret Mono Variable', ui-monospace, monospace",
+          "color-rule": "var(--rule)",
+          "color-grid-line": "var(--grid-line)",
+          "color-signal": "var(--signal)",
+          "color-signal-foreground": "var(--signal-foreground)",
+          "color-signal-ink": "var(--signal-ink)",
+          "color-ok": "var(--ok)",
+          "color-attention": "var(--attention)",
+          "color-fault": "var(--fault)",
+          "color-offspec": "var(--offspec)",
+          "color-untested": "var(--untested)"
+        },
+        "light": {
+          "radius": "0.125rem",
+          "background": "oklch(0.952 0.007 150)",
+          "foreground": "oklch(0.29 0.085 262)",
+          "card": "oklch(0.975 0.005 150)",
+          "card-foreground": "oklch(0.29 0.085 262)",
+          "popover": "oklch(0.985 0.004 150)",
+          "popover-foreground": "oklch(0.29 0.085 262)",
+          "primary": "oklch(0.29 0.085 262)",
+          "primary-foreground": "oklch(0.975 0.005 150)",
+          "secondary": "oklch(0.905 0.014 220)",
+          "secondary-foreground": "oklch(0.29 0.085 262)",
+          "muted": "oklch(0.92 0.01 200)",
+          "muted-foreground": "oklch(0.47 0.05 258)",
+          "accent": "oklch(0.9 0.02 235)",
+          "accent-foreground": "oklch(0.29 0.085 262)",
+          "destructive": "oklch(0.46 0.19 18)",
+          "border": "oklch(0.29 0.085 262 / 38%)",
+          "input": "oklch(0.29 0.085 262 / 62%)",
+          "ring": "oklch(0.6 0.2 40)",
+          "chart-1": "oklch(0.65 0.212 41)",
+          "chart-2": "oklch(0.29 0.085 262)",
+          "chart-3": "oklch(0.45 0.11 160)",
+          "chart-4": "oklch(0.5 0.11 80)",
+          "chart-5": "oklch(0.46 0.17 305)",
+          "rule": "oklch(0.29 0.085 262)",
+          "grid-line": "oklch(0.29 0.085 262 / 9%)",
+          "signal": "oklch(0.65 0.212 41)",
+          "signal-foreground": "oklch(0.21 0.07 262)",
+          "signal-ink": "oklch(0.51 0.185 38)",
+          "ok": "oklch(0.44 0.105 160)",
+          "attention": "oklch(0.48 0.105 80)",
+          "fault": "oklch(0.46 0.19 18)",
+          "offspec": "oklch(0.46 0.17 305)",
+          "untested": "oklch(0.47 0.03 258)"
+        },
+        "dark": {
+          "background": "oklch(0.35 0.115 258)",
+          "foreground": "oklch(0.95 0.025 230)",
+          "card": "oklch(0.32 0.11 259)",
+          "card-foreground": "oklch(0.95 0.025 230)",
+          "popover": "oklch(0.29 0.1 260)",
+          "popover-foreground": "oklch(0.95 0.025 230)",
+          "primary": "oklch(0.95 0.025 230)",
+          "primary-foreground": "oklch(0.29 0.1 260)",
+          "secondary": "oklch(0.42 0.115 257)",
+          "secondary-foreground": "oklch(0.95 0.025 230)",
+          "muted": "oklch(0.4 0.11 257)",
+          "muted-foreground": "oklch(0.83 0.055 238)",
+          "accent": "oklch(0.45 0.115 256)",
+          "accent-foreground": "oklch(0.97 0.02 230)",
+          "destructive": "oklch(0.82 0.115 8)",
+          "border": "oklch(0.9 0.05 230 / 42%)",
+          "input": "oklch(0.9 0.05 230 / 65%)",
+          "ring": "oklch(0.8 0.155 58)",
+          "chart-1": "oklch(0.78 0.165 55)",
+          "chart-2": "oklch(0.95 0.025 230)",
+          "chart-3": "oklch(0.86 0.13 160)",
+          "chart-4": "oklch(0.89 0.14 98)",
+          "chart-5": "oklch(0.84 0.095 305)",
+          "rule": "oklch(0.92 0.04 230)",
+          "grid-line": "oklch(0.9 0.05 230 / 11%)",
+          "signal": "oklch(0.78 0.165 55)",
+          "signal-foreground": "oklch(0.21 0.07 262)",
+          "signal-ink": "oklch(0.82 0.14 60)",
+          "ok": "oklch(0.86 0.13 160)",
+          "attention": "oklch(0.89 0.14 98)",
+          "fault": "oklch(0.82 0.115 8)",
+          "offspec": "oklch(0.84 0.095 305)",
+          "untested": "oklch(0.8 0.03 240)"
+        }
+      },
+      "css": {
+        "@import \"@fontsource-variable/archivo/wdth.css\"": {},
+        "@import \"@fontsource-variable/national-park\"": {},
+        "@import \"@fontsource-variable/azeret-mono\"": {},
+        "@layer base": {
+          "html": {
+            "-webkit-font-smoothing": "antialiased",
+            "color-scheme": "light"
+          },
+          "html.dark": {
+            "color-scheme": "dark"
+          },
+          "@media print": {
+            ":root, :root.dark": {
+              "--background": "white",
+              "--card": "white"
+            }
+          },
+          "::selection": {
+            "background-color": "var(--signal)",
+            "color": "var(--signal-foreground)"
+          }
+        },
+        "@utility type-poster": {
+          "font-family": "var(--font-heading)",
+          "font-stretch": "62%",
+          "font-weight": "800",
+          "line-height": "1",
+          "letter-spacing": "-0.005em",
+          "text-transform": "uppercase"
+        },
+        "@utility type-plate": {
+          "font-family": "var(--font-heading)",
+          "font-stretch": "118%",
+          "font-weight": "700",
+          "line-height": "1.1"
+        },
+        "@utility type-reading": {
+          "font-family": "var(--font-mono)",
+          "font-variant-numeric": "tabular-nums",
+          "letter-spacing": "-0.03em"
+        },
+        "@utility paper-grid": {
+          "background-image": "linear-gradient(var(--grid-line) 1px, transparent 1px), linear-gradient(90deg, var(--grid-line) 1px, transparent 1px)",
+          "background-size": "24px 24px",
+          "background-position": "center center"
+        },
+        "@utility hatch": {
+          "background-image": "repeating-linear-gradient(-45deg, currentColor 0 1.5px, transparent 1.5px 6px)"
+        },
+        "@utility animate-stamp": {
+          "animation": "stamp-hit 420ms cubic-bezier(0.2, 0.9, 0.25, 1) both"
+        },
+        "@keyframes stamp-hit": {
+          "0%": {
+            "opacity": "0",
+            "transform": "scale(2.6) rotate(6deg)"
+          },
+          "45%": {
+            "opacity": "1",
+            "transform": "scale(0.94) rotate(0deg)"
+          },
+          "65%": {
+            "transform": "scale(1.03) rotate(0deg)"
+          },
+          "100%": {
+            "opacity": "1",
+            "transform": "scale(1) rotate(0deg)"
+          }
+        }
+      }
+    },
+    {
+      "name": "stamp",
+      "type": "registry:component",
+      "title": "Carimbo",
+      "description": "Carimbo de borracha com símbolo, texto e batida animada.",
+      "dependencies": [
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "arthurbm/game-console-lab/manual-theme"
+      ],
+      "files": [
+        {
+          "path": "src/components/manual/stamp.tsx",
+          "type": "registry:component",
+          "target": "@components/manual/stamp.tsx"
+        }
+      ]
+    },
+    {
+      "name": "sheet-frame",
+      "type": "registry:component",
+      "title": "Moldura da prancha",
+      "description": "Moldura de folha técnica com referências de grade em letras e números.",
+      "registryDependencies": [
+        "arthurbm/game-console-lab/manual-theme"
+      ],
+      "files": [
+        {
+          "path": "src/components/manual/sheet-frame.tsx",
+          "type": "registry:component",
+          "target": "@components/manual/sheet-frame.tsx"
+        }
+      ]
+    },
+    {
+      "name": "title-block",
+      "type": "registry:component",
+      "title": "Legenda da prancha",
+      "description": "Quadro de identificação com células rotuladas.",
+      "registryDependencies": [
+        "arthurbm/game-console-lab/manual-theme"
+      ],
+      "files": [
+        {
+          "path": "src/components/manual/title-block.tsx",
+          "type": "registry:component",
+          "target": "@components/manual/title-block.tsx"
+        }
+      ]
+    },
+    {
+      "name": "callout",
+      "type": "registry:component",
+      "title": "Chamadas",
+      "description": "Etiquetas numeradas ligadas por linhas a pontos de um desenho, atualizadas sem re-render.",
+      "registryDependencies": [
+        "arthurbm/game-console-lab/manual-theme"
+      ],
+      "files": [
+        {
+          "path": "src/components/manual/callout.tsx",
+          "type": "registry:component",
+          "target": "@components/manual/callout.tsx"
+        }
+      ]
+    },
+    {
+      "name": "dial-gauge",
+      "type": "registry:component",
+      "title": "Mostrador de ponteiro",
+      "description": "Medidor analógico com marca do máximo atingido.",
+      "registryDependencies": [
+        "arthurbm/game-console-lab/manual-theme"
+      ],
+      "files": [
+        {
+          "path": "src/components/manual/dial-gauge.tsx",
+          "type": "registry:component",
+          "target": "@components/manual/dial-gauge.tsx"
+        }
+      ]
+    },
+    {
+      "name": "stick-plot",
+      "type": "registry:component",
+      "title": "Gráfico de analógico",
+      "description": "Posição em X e Y com rastro e contorno do curso alcançado.",
+      "registryDependencies": [
+        "arthurbm/game-console-lab/manual-theme"
+      ],
+      "files": [
+        {
+          "path": "src/components/manual/stick-plot.tsx",
+          "type": "registry:component",
+          "target": "@components/manual/stick-plot.tsx"
+        }
+      ]
+    },
+    {
+      "name": "tick-ruler",
+      "type": "registry:component",
+      "title": "Régua de prazo",
+      "description": "Barra graduada para prazo ou progresso.",
+      "registryDependencies": [
+        "arthurbm/game-console-lab/manual-theme"
+      ],
+      "files": [
+        {
+          "path": "src/components/manual/tick-ruler.tsx",
+          "type": "registry:component",
+          "target": "@components/manual/tick-ruler.tsx"
+        }
+      ]
+    },
+    {
+      "name": "notice",
+      "type": "registry:component",
+      "title": "Aviso",
+      "description": "Quadro de nota, atenção ou perigo, com faixa hachurada.",
+      "registryDependencies": [
+        "arthurbm/game-console-lab/manual-theme"
+      ],
+      "files": [
+        {
+          "path": "src/components/manual/notice.tsx",
+          "type": "registry:component",
+          "target": "@components/manual/notice.tsx"
+        }
+      ]
+    },
+    {
+      "name": "figure-caption",
+      "type": "registry:component",
+      "title": "Legenda de figura",
+      "description": "Numeração e título de figura.",
+      "registryDependencies": [
+        "arthurbm/game-console-lab/manual-theme"
+      ],
+      "files": [
+        {
+          "path": "src/components/manual/figure-caption.tsx",
+          "type": "registry:component",
+          "target": "@components/manual/figure-caption.tsx"
+        }
+      ]
+    },
+    {
+      "name": "slider",
+      "type": "registry:ui",
+      "title": "Cursor deslizante",
+      "description": "Cursor deslizante do shadcn com cara de peça mecânica.",
+      "dependencies": [
+        "@base-ui/react"
+      ],
+      "registryDependencies": [
+        "arthurbm/game-console-lab/manual-theme"
+      ],
+      "files": [
+        {
+          "path": "src/components/ui/slider.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "switch",
+      "type": "registry:ui",
+      "title": "Chave",
+      "description": "Chave do shadcn com cara de peça mecânica.",
+      "dependencies": [
+        "@base-ui/react"
+      ],
+      "registryDependencies": [
+        "arthurbm/game-console-lab/manual-theme"
+      ],
+      "files": [
+        {
+          "path": "src/components/ui/switch.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "manual",
+      "type": "registry:block",
+      "title": "Manual de serviço, completo",
+      "description": "Tema e todos os componentes do manual.",
+      "registryDependencies": [
+        "arthurbm/game-console-lab/manual-theme",
+        "arthurbm/game-console-lab/stamp",
+        "arthurbm/game-console-lab/sheet-frame",
+        "arthurbm/game-console-lab/title-block",
+        "arthurbm/game-console-lab/callout",
+        "arthurbm/game-console-lab/dial-gauge",
+        "arthurbm/game-console-lab/stick-plot",
+        "arthurbm/game-console-lab/tick-ruler",
+        "arthurbm/game-console-lab/notice",
+        "arthurbm/game-console-lab/figure-caption",
+        "arthurbm/game-console-lab/slider",
+        "arthurbm/game-console-lab/switch"
+      ]
+    }
+  ]
+}

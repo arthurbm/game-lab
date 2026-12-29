@@ -1,0 +1,393 @@
+import {
+  BufferAttribute,
+  BufferGeometry,
+  Float32BufferAttribute,
+  Group,
+  Mesh,
+  MeshStandardMaterial,
+  NoColorSpace,
+  Quaternion,
+  Vector2,
+  Vector3,
+} from "three"
+import type {
+  Object3D,
+  PerspectiveCamera,
+  ShaderMaterial,
+  Texture,
+} from "three"
+
+import { AnchorProbe } from "./anchors"
+import type { BakedAnchor } from "./anchors"
+import type { Anchors, PartId } from "./contract"
+import { LiveInput, TRAIL_LENGTH } from "./live-input"
+import type { InkPalette } from "./palette"
+import {
+  KIND,
+  NODES,
+  PAD,
+  PART_IDS,
+  STICK_TRAVEL,
+  TRIGGER_TRAVEL,
+} from "./parts"
+import type { NodeSpec } from "./parts"
+import {
+  Tint,
+  createAssemblyMaterial,
+  createSharedUniforms,
+  createSurfaceMaterial,
+} from "./surface-material"
+import type { ButtonId, StickId, TriggerId } from "@/controller/contract"
+import type { Verdict } from "@/diagnosis/contract"
+
+interface Piece {
+  spec: NodeSpec
+  node: Object3D
+  home: Vector3
+  tint: Tint
+  innerTint: Tint
+  materials: Array<ShaderMaterial>
+}
+
+interface Paint {
+  tint: Tint
+  glow: number
+}
+
+export interface ModelState {
+  palette: InkPalette
+  target: PartId | null
+  /** 0 a 1: intensidade do pulso da peça pedida neste instante. */
+  pulse: number
+  verdicts: Partial<Record<PartId, Verdict>>
+  explode: number
+  /** 0 a 1: luz do controle acesa. */
+  power: number
+}
+
+/** O GLB guarda inteiros quantizados; o shader quer medidas no pivô da peça. */
+function bakeTransform(mesh: Mesh) {
+  mesh.updateMatrix()
+  const geometry = mesh.geometry.clone()
+  const { position, normal } = geometry.attributes
+  const positions = new Float32Array(position.count * 3)
+  const normals = new Float32Array(position.count * 3)
+  const v = new Vector3()
+  for (let i = 0; i < position.count; i++) {
+    v.fromBufferAttribute(position, i)
+      .applyMatrix4(mesh.matrix)
+      .toArray(positions, i * 3)
+    v.fromBufferAttribute(normal, i)
+      .normalize()
+      .toArray(normals, i * 3)
+  }
+  geometry.setAttribute("position", new BufferAttribute(positions, 3))
+  geometry.setAttribute("normal", new BufferAttribute(normals, 3))
+  geometry.computeBoundingBox()
+  geometry.computeBoundingSphere()
+  return geometry
+}
+
+/** De onde saem as linhas de montagem: um ponto por peça, quatro na carcaça. */
+const ASSEMBLY_POINTS: Record<string, Array<[number, number, number]>> = {
+  "shell-bottom": [
+    [-0.839, -0.44, 0.563],
+    [0.837, -0.44, 0.562],
+    [-0.473, -0.15, -0.236],
+    [0.471, -0.15, -0.235],
+  ],
+  touchpad: [
+    [-0.3, 0.19, -0.13],
+    [0.3, 0.19, -0.13],
+    [-0.3, 0.19, -0.4],
+    [0.3, 0.19, -0.4],
+  ],
+  ports: [],
+  "light-strip": [],
+}
+
+export class ControllerModel {
+  readonly group = new Group()
+  readonly shared = createSharedUniforms()
+  readonly input = new LiveInput()
+  readonly assembly: ShaderMaterial
+  private readonly pieces: Array<Piece> = []
+  private readonly probes: Array<AnchorProbe> = []
+  private readonly stripProbe: AnchorProbe
+  private readonly lines: Mesh
+  private readonly paints = Object.fromEntries(
+    PART_IDS.map((id) => [id, { tint: new Tint(), glow: 0 }])
+  ) as Record<PartId, Paint>
+  private readonly axis = new Vector3()
+  private readonly turn = new Quaternion()
+
+  constructor(source: Object3D) {
+    const ends: Array<{ at: Vector3; offset: Vector3 }> = []
+    for (const [index, [name, spec]] of Object.entries(NODES).entries()) {
+      const original = source.getObjectByName(name)
+      if (!original) throw new Error(`O modelo não tem a peça "${name}"`)
+      const node = new Group()
+      node.name = name
+      const home = original.position.clone()
+      node.position.copy(home)
+      const tint = new Tint()
+      const innerTint = new Tint()
+      const materials: Array<ShaderMaterial> = []
+      for (const child of original.children) {
+        if (!(child instanceof Mesh)) continue
+        const geometry = bakeTransform(child)
+        const box = geometry.boundingBox
+        let print: Texture | null = null
+        if (child.name.endsWith("-print")) {
+          const { material } = child
+          if (material instanceof MeshStandardMaterial) print = material.map
+          if (print) {
+            print.colorSpace = NoColorSpace
+            print.anisotropy = 8
+          }
+        }
+        const material = createSurfaceMaterial(this.shared, {
+          id: index + 1,
+          kind: spec.kind,
+          pivot: home,
+          tint,
+          innerTint,
+          print,
+          fill: new Vector2(box?.min.y ?? 0, box?.max.y ?? 1),
+        })
+        materials.push(material)
+        node.add(new Mesh(geometry, material))
+      }
+      this.group.add(node)
+      this.pieces.push({ spec, node, home, tint, innerTint, materials })
+
+      const anchors = original.userData.anchors as
+        Partial<Record<PartId, BakedAnchor>> | undefined
+      for (const [part, baked] of Object.entries(anchors ?? {}))
+        this.probes.push(
+          new AnchorProbe(part as PartId, node, this.group, baked)
+        )
+
+      const offset = new Vector3(...spec.explode)
+      if (offset.lengthSq() > 0)
+        for (const at of ASSEMBLY_POINTS[name] ?? [home.toArray()])
+          ends.push({ at: new Vector3(...at), offset })
+    }
+
+    // De frente, a luz que se vê é a fresta do touchpad, não a barra de trás.
+    const strip = this.pieces.find((p) => p.node.name === "light-strip")
+    const surface = source.getObjectByName("touchpad")?.userData.anchors[
+      "touch-surface"
+    ] as BakedAnchor
+    if (!strip) throw new Error("O modelo não tem a fresta de luz")
+    this.stripProbe = new AnchorProbe("lightbar", strip.node, this.group, {
+      ...surface,
+      position: [0.2, 0.012, 0],
+    })
+
+    this.assembly = createAssemblyMaterial(this.shared)
+    this.lines = new Mesh(assemblyGeometry(ends), this.assembly)
+    this.lines.frustumCulled = false
+    this.group.add(this.lines)
+  }
+
+  /** Aplica entrada, vereditos e alvo às peças. */
+  update(state: ModelState) {
+    const { palette, explode } = state
+    for (const [key, color] of [
+      ["uPaper", palette.paper],
+      ["uInk", palette.ink],
+      ["uBody", palette.body],
+      ["uShade", palette.bodyShade],
+      ["uPart", palette.part],
+      ["uActive", palette.active],
+    ] as const)
+      this.shared[key].value.copy(color)
+    this.assembly.uniforms.uExplode.value = explode
+    this.lines.visible = explode > 0.01
+    this.mixPaints(state)
+
+    for (const piece of this.pieces) {
+      const { spec, node, home } = piece
+      node.position.set(
+        home.x + spec.explode[0] * explode,
+        home.y + spec.explode[1] * explode,
+        home.z + spec.explode[2] * explode
+      )
+      this.pose(piece)
+      this.paint(piece)
+    }
+  }
+
+  private pose({ spec, node }: Piece) {
+    const { input } = this
+    const button = spec.kind === KIND.stick ? spec.inner : spec.part
+    if (spec.press && button && button in input.buttons) {
+      const { depth } = input.buttons[button as ButtonId]
+      this.axis.set(...spec.press).multiplyScalar(depth)
+      node.position.add(this.axis)
+    }
+    if (spec.kind === KIND.trigger)
+      node.rotation.x = -input.triggers[spec.part as TriggerId] * TRIGGER_TRAVEL
+    if (spec.kind === KIND.stick) {
+      const lean = this.stickOf(spec)
+      const amount = Math.min(1.1, Math.hypot(lean.x, lean.y))
+      if (amount > 1e-4)
+        this.turn.setFromAxisAngle(
+          this.axis.set(lean.y, 0, -lean.x).normalize(),
+          amount * STICK_TRAVEL
+        )
+      else this.turn.identity()
+      node.quaternion.copy(this.turn)
+    }
+  }
+
+  private stickOf(spec: NodeSpec) {
+    return this.input.sticks[spec.part?.slice("stick-".length) as StickId]
+  }
+
+  private mixPaints({ palette, target, pulse, verdicts, power }: ModelState) {
+    for (const id of PART_IDS) {
+      const paint = this.paints[id]
+      paint.tint.clear()
+      paint.glow = 0
+      const verdict = verdicts[id]
+      if (verdict)
+        paint.tint.layer(
+          palette.verdicts[verdict],
+          verdict === "untested" ? 0.4 : 0.72
+        )
+      if (id === "lightbar" && target !== id && power > 0) {
+        paint.tint.layer(palette.active, power * 0.9)
+        paint.glow = power * 0.9
+      }
+      if (target === id) {
+        paint.tint.layer(palette.target, 0.3 + pulse * 0.62)
+        paint.glow = Math.max(paint.glow, pulse * 0.9)
+      }
+      if (id in this.input.buttons) {
+        const { glow } = this.input.buttons[id as ButtonId]
+        // No gatilho a régua já mostra o curso; o clique digital só reforça.
+        const analog = id === "l2" || id === "r2"
+        paint.tint.layer(palette.active, glow * (analog ? 0.4 : 0.95))
+        paint.glow = Math.max(paint.glow * (1 - glow), glow)
+      }
+    }
+  }
+
+  private paint(piece: Piece) {
+    const { spec, tint, innerTint, materials } = piece
+    if (!spec.part) return
+    const outer = this.paints[spec.part]
+    const inner = spec.inner ? this.paints[spec.inner] : null
+    tint.value.copy(outer.tint.value)
+    if (inner) innerTint.value.copy(inner.tint.value)
+    for (const material of materials) {
+      material.uniforms.uGlow.value = outer.glow
+      material.uniforms.uInnerGlow.value = inner?.glow ?? 0
+    }
+    if (spec.kind === KIND.trigger)
+      innerTint.value.w = this.input.triggers[spec.part as TriggerId]
+    if (spec.kind === KIND.stick) {
+      const lean = this.stickOf(spec)
+      const amount = Math.hypot(lean.x, lean.y)
+      materials[0].uniforms.uLean.value.set(
+        lean.x / Math.max(amount, 1e-4),
+        lean.y / Math.max(amount, 1e-4),
+        Math.min(1, Math.max(0, (amount - 0.06) / 0.3))
+      )
+    }
+    if (spec.kind === KIND.touchpad) this.drawFingers(materials[0])
+  }
+
+  private drawFingers(material: ShaderMaterial) {
+    const trail = material.uniforms.uTrail.value as Array<Vector3>
+    const heads = material.uniforms.uFingers.value as Array<{
+      set: (x: number, y: number, z: number, w: number) => void
+    }>
+    const x = (v: number) => (v * 2 - 1) * PAD.halfWidth
+    const z = (v: number) => PAD.top + v * (PAD.bottom - PAD.top)
+    this.input.fingers.forEach((finger, f) => {
+      const head = finger.trail.at(0)
+      heads[f].set(
+        x(head?.x ?? 0),
+        z(head?.y ?? 0),
+        head ? finger.strength : 0,
+        0
+      )
+      for (let i = 0; i < TRAIL_LENGTH; i++) {
+        const point = finger.trail.at(i)
+        const slot = trail[f * TRAIL_LENGTH + i]
+        if (i < finger.trail.length && point)
+          slot.set(x(point.x), z(point.y), Math.max(0.001, 1 - point.age))
+        else slot.set(0, 0, 0)
+      }
+    })
+  }
+
+  projectAnchors(
+    into: Anchors,
+    camera: PerspectiveCamera,
+    width: number,
+    height: number
+  ) {
+    for (const probe of this.probes) probe.project(into, camera, width, height)
+    if (!into.lightbar?.visible)
+      this.stripProbe.project(into, camera, width, height)
+  }
+
+  /** Tudo que muda o desenho, para pular quadros idênticos. */
+  signature(into: Array<number>) {
+    for (const { node, tint, innerTint, materials } of this.pieces) {
+      into.push(...node.position.toArray(), node.quaternion.x)
+      into.push(node.quaternion.z, node.quaternion.w)
+      into.push(...tint.value.toArray(), ...innerTint.value.toArray())
+      if (materials.length > 0) {
+        const { uGlow, uInnerGlow } = materials[0].uniforms
+        into.push(uGlow.value, uInnerGlow.value)
+      }
+    }
+    for (const finger of this.input.fingers) {
+      into.push(finger.strength)
+      for (const p of finger.trail) into.push(p.x, p.y, p.age)
+    }
+    into.push(...this.group.quaternion.toArray())
+  }
+
+  dispose() {
+    for (const { node, materials } of this.pieces) {
+      for (const child of node.children)
+        if (child instanceof Mesh) child.geometry.dispose()
+      for (const material of materials) material.dispose()
+    }
+    this.lines.geometry.dispose()
+    this.assembly.dispose()
+  }
+}
+
+function assemblyGeometry(ends: Array<{ at: Vector3; offset: Vector3 }>) {
+  const position: Array<number> = []
+  const offsets: Array<number> = []
+  const corners: Array<number> = []
+  const index: Array<number> = []
+  for (const { at, offset } of ends) {
+    const base = position.length / 3
+    for (const [end, side] of [
+      [0, -1],
+      [0, 1],
+      [1, -1],
+      [1, 1],
+    ]) {
+      position.push(at.x, at.y, at.z)
+      offsets.push(offset.x, offset.y, offset.z)
+      corners.push(end, side)
+    }
+    index.push(base, base + 1, base + 2, base + 2, base + 1, base + 3)
+  }
+  const geometry = new BufferGeometry()
+  geometry.setAttribute("position", new Float32BufferAttribute(position, 3))
+  geometry.setAttribute("offset", new Float32BufferAttribute(offsets, 3))
+  geometry.setAttribute("corner", new Float32BufferAttribute(corners, 2))
+  geometry.setIndex(index)
+  return geometry
+}
