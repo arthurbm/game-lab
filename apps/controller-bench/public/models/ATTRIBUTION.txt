@@ -35,6 +35,7 @@ Changes made in this project (scripts/build-model.ts)
 dualsense.glb, dualsense.svg: DualSense (folder "DualSense")
 xbox-one.glb, xbox-one.svg: Xbox One (folder "Xbox One")
 switch-pro.glb, switch-pro.svg: Switch Pro (folder "Switch Pro")
+joy-con.glb, joy-con.svg: Joy-Con pair (folders "Left Joycon" and "Right Joycon")
 
 Author
 larf, "3D Controller Overlay"

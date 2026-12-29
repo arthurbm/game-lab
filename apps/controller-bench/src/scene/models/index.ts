@@ -2,6 +2,7 @@ import type { ControllerModel } from "@lab/controller/contract";
 
 import { dualsense } from "./dualsense";
 import { dualshock4 } from "./dualshock4";
+import { joyCon } from "./joy-con";
 import { switchPro } from "./switch-pro";
 import type { DrawnModel, SceneModel } from "./types";
 import { xboxOne } from "./xbox-one";
@@ -12,6 +13,7 @@ const MODELS: Partial<Record<DrawnModel, SceneModel>> = {
   dualsense,
   "xbox-one": xboxOne,
   "switch-pro": switchPro,
+  "joy-con": joyCon,
 };
 
 export const DRAWN_MODELS = Object.values(MODELS);

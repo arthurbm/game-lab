@@ -16,6 +16,7 @@ import { DRAWN_MODELS } from "../src/scene/models";
 import { assemble } from "./model/assemble";
 import { dualsense } from "./model/controllers/dualsense";
 import { dualshock4 } from "./model/controllers/dualshock4";
+import { joyCon } from "./model/controllers/joy-con";
 import { switchPro } from "./model/controllers/switch-pro";
 import { xboxOne } from "./model/controllers/xbox-one";
 import { drawStill } from "./model/still";
@@ -26,6 +27,7 @@ const BUILDS: Record<string, ControllerBuild> = {
   dualsense,
   "xbox-one": xboxOne,
   "switch-pro": switchPro,
+  "joy-con": joyCon,
 };
 
 const [model = "", source, output = "public/models"] = process.argv.slice(2);
