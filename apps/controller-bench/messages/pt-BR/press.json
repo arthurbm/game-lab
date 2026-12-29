@@ -38,7 +38,6 @@
   "press_status_pending": "a fazer",
   "press_status_kept": "mantida de antes",
   "press_status_unreadable": "não testada",
-  "press_progress": "{operation}. Item {index} de {total}: {item}.",
   "press_progress_last": "{item}: {verdict}.",
   "press_view_label": "A folha na prensa",
   "press_finished_ready": "A gravura está pronta.",

@@ -1,5 +1,9 @@
-import { SIMULATED_FAULTS } from "@lab/controller/sources/faults";
 import type { SimulatedFault } from "@lab/controller/sources/faults";
+import {
+  simulatedFaults,
+  simulatedInfo,
+} from "@lab/controller/sources/simulated-models";
+import type { SimulatedModel } from "@lab/controller/sources/simulated-models";
 import { buttonVariants } from "@lab/ui/components/button";
 import { Stamp, ToneMark } from "@lab/ui/components/manual/stamp";
 import { Link } from "@tanstack/react-router";
@@ -13,6 +17,7 @@ import { overallVerdict, readableSteps } from "@/diagnosis/steps";
 import { demonstrate } from "@/hooks/use-demonstration";
 import {
   VERDICT_TONES,
+  buttonName,
   stepKey,
   stepName,
   stepVerdict,
@@ -20,14 +25,16 @@ import {
 } from "@/lib/parts";
 import { m } from "@/paraglide/messages.js";
 
-import { LandingSection } from "./landing-section";
+import { example } from "./sample-reports";
 import { runSimulatedTest } from "./simulated-test";
 
 const FaultEngraving = lazy(() => import("./fault-engraving"));
 
-const FAULTS: Record<SimulatedFault, () => string> = {
+const FAULTS: Record<
+  Exclude<SimulatedFault, "dead-ps-button">,
+  () => string
+> = {
   "bouncing-button": m.landing_fault_bouncing_button,
-  "dead-ps-button": m.landing_fault_dead_ps_button,
   none: m.landing_fault_none,
   "stick-drift": m.landing_fault_stick_drift,
   "sticky-trigger": m.landing_fault_sticky_trigger,
@@ -40,12 +47,12 @@ const prefersStill = () =>
   window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 /** How many inputs already have their mark. */
-const useMarks = (report: Report | null, total: number) => {
+const useMarks = (report: Report, total: number, written: boolean) => {
   const [marks, setMarks] = useState({ count: 0, report });
   // A new report starts from a blank sheet, in the same render.
   const count = marks.report === report ? marks.count : 0;
   useEffect(() => {
-    if (!report) {
+    if (written) {
       return;
     }
     // By the clock, so a slow device skips marks instead of falling behind.
@@ -59,8 +66,8 @@ const useMarks = (report: Report | null, total: number) => {
       }
     }, MARK_MS);
     return () => clearInterval(timer);
-  }, [report, total]);
-  return count;
+  }, [report, total, written]);
+  return written ? total : count;
 };
 
 /** Faults first. A clean report has only its approval to show. */
@@ -91,7 +98,7 @@ const Sheet = ({ report, marks }: { report: Report; marks: number }) => (
               marked && verdict !== "approved" && "font-bold"
             )}
           >
-            {stepName(step)}
+            {stepName(step, report.controller.model)}
             {marked ? (
               <span className="sr-only">: {verdictName(verdict)}</span>
             ) : null}
@@ -105,9 +112,11 @@ const Sheet = ({ report, marks }: { report: Report; marks: number }) => (
 const Findings = ({
   report,
   fault,
+  model,
 }: {
   report: Report;
   fault: SimulatedFault;
+  model: SimulatedModel;
 }) => {
   const { causes, findings, headline } = describeReport(report);
   const { label, tone } = overallVerdict(report);
@@ -137,7 +146,7 @@ const Findings = ({
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
         <Link
           to="/test"
-          onClick={() => demonstrate(fault)}
+          onClick={() => demonstrate(fault, model)}
           className={cn(buttonVariants({ size: "lg", variant: "outline" }))}
         >
           {m.landing_fault_step()}
@@ -150,112 +159,136 @@ const Findings = ({
   );
 };
 
+export interface Pick {
+  fault: SimulatedFault;
+  model: SimulatedModel;
+  report: Report;
+  /** The one the page opens with: already written, and nobody chose it. */
+  isExample: boolean;
+}
+
+export const examplePick = (model: SimulatedModel): Pick => ({
+  fault: "stick-drift",
+  isExample: true,
+  model,
+  report: example(model),
+});
+
+/** The whole test again, on this controller, with this fault. */
+export const pickFault = (
+  fault: SimulatedFault,
+  model: SimulatedModel
+): Pick => {
+  const possible = simulatedFaults(simulatedInfo(model).capabilities);
+  const kept = possible.includes(fault) ? fault : "stick-drift";
+  return {
+    fault: kept,
+    isExample: false,
+    model,
+    report: runSimulatedTest(kept, model),
+  };
+};
+
+const EXPANDABLE =
+  "cursor-pointer px-4 py-3 text-base font-semibold hover:bg-accent focus-visible:outline-3 focus-visible:-outline-offset-3 focus-visible:outline-ring sm:px-6";
+
 /** The visitor picks a fault and the real engine finds it. */
-export const FaultSection = ({
-  onDiagnosed,
+export const FaultBlock = ({
+  picked,
   onPick,
-  className,
+  onWritten,
 }: {
-  /** The finished report, or null while it is being written. */
-  onDiagnosed: (report: Report | null) => void;
+  picked: Pick;
   onPick: (fault: SimulatedFault) => void;
-  className?: string;
+  /** Whether the report on the sheet is complete. */
+  onWritten: (written: boolean) => void;
 }) => {
-  const [picked, setPicked] = useState<{
-    fault: SimulatedFault;
-    report: Report;
-  } | null>(null);
-  const report = picked?.report ?? null;
-  const steps = report ? readableSteps(report.controller) : [];
-  const marks = useMarks(report, steps.length);
-  const finished = report !== null && marks >= steps.length;
+  const { fault, isExample, model, report } = picked;
+  const total = readableSteps(report.controller).length;
+  const marks = useMarks(report, total, isExample);
+  const finished = marks >= total;
+  const [engraved, setEngraved] = useState(false);
 
   useEffect(() => {
-    onDiagnosed(finished ? report : null);
-  }, [finished, onDiagnosed, report]);
-
-  const pick = (fault: SimulatedFault) => {
-    setPicked({ fault, report: runSimulatedTest(fault) });
-    onPick(fault);
-  };
+    onWritten(finished);
+  }, [finished, onWritten]);
 
   return (
-    <LandingSection
-      id="fault"
-      figure="3"
-      caption={m.landing_fault_sheet()}
-      title={m.landing_fault_title()}
-      className={className}
-    >
-      <p className="max-w-prose text-lg leading-relaxed">
-        {m.landing_fault_text()}
-      </p>
+    <div className="flex flex-col gap-4">
+      <div className="flex flex-col gap-1.5">
+        <h3 className="type-plate text-xl sm:text-2xl">
+          {m.landing_say_title()}
+        </h3>
+        <p className="max-w-prose text-base leading-relaxed">
+          {m.landing_say_text()}
+        </p>
+      </div>
       <fieldset className="flex flex-wrap gap-2">
         <legend className="mb-2 text-sm font-semibold">
           {m.landing_fault_pick()}
         </legend>
-        {SIMULATED_FAULTS.map((fault) => (
+        {simulatedFaults(simulatedInfo(model).capabilities).map((option) => (
           <label
-            key={fault}
-            className="flex min-h-11 cursor-pointer items-center border-2 border-rule bg-card px-3 text-base font-semibold hover:bg-accent has-checked:bg-primary has-checked:text-primary-foreground has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring"
+            key={option}
+            className="flex min-h-11 cursor-pointer items-center border-2 border-rule bg-card px-3 text-base leading-tight font-semibold hover:bg-accent has-checked:bg-primary has-checked:text-primary-foreground has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring"
           >
             <input
               type="radio"
               name="fault"
-              value={fault}
-              checked={picked?.fault === fault}
-              onChange={() => pick(fault)}
+              value={option}
+              checked={fault === option}
+              onChange={() => onPick(option)}
               className="sr-only"
             />
-            {FAULTS[fault]()}
+            {option === "dead-ps-button"
+              ? m.landing_fault_dead_button({ button: buttonName("ps", model) })
+              : FAULTS[option]()}
           </label>
         ))}
       </fieldset>
       <div className="border-2 border-rule bg-card">
-        {report ? null : (
-          <p className="flex min-h-40 items-center justify-center paper-grid p-6 text-center text-base">
-            {m.landing_fault_empty()}
-          </p>
-        )}
         <div aria-live="polite">
-          {finished && picked ? (
-            <Findings report={picked.report} fault={picked.fault} />
+          {finished ? (
+            <Findings report={report} fault={fault} model={model} />
           ) : null}
         </div>
-        {report && !finished ? <Sheet report={report} marks={marks} /> : null}
-        {report && finished ? (
-          <div className="grid items-center gap-5 border-t-2 border-rule paper-grid p-4 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] sm:p-6">
-            {/* The box keeps the print's proportions while it loads. */}
-            <div className="mx-auto aspect-[10/13] w-full max-w-72">
-              <Suspense fallback={null}>
-                <FaultEngraving report={report} />
-              </Suspense>
-            </div>
-            <div className="flex flex-col items-start gap-3">
-              <h3 className="type-plate text-lg text-balance">
-                {m.landing_press_title()}
-              </h3>
-              <p className="text-base">{m.landing_press_text()}</p>
-              <Link
-                to="/press"
-                className={cn(
-                  buttonVariants({ size: "lg", variant: "outline" })
-                )}
-              >
-                {m.landing_press_action()}
-              </Link>
-            </div>
-          </div>
-        ) : null}
-        {report && finished ? (
-          <details className="border-t-2 border-rule">
-            <summary className="cursor-pointer px-4 py-3 text-base font-semibold hover:bg-accent sm:px-6">
-              {m.landing_fault_all()}
-            </summary>
-            <Sheet report={report} marks={marks} />
-          </details>
-        ) : null}
+        {finished ? (
+          <>
+            <details className="border-t-2 border-rule">
+              <summary className={EXPANDABLE}>{m.landing_fault_all()}</summary>
+              <Sheet report={report} marks={marks} />
+            </details>
+            <details
+              className="border-t-2 border-rule"
+              onToggle={(event) => setEngraved(event.currentTarget.open)}
+            >
+              <summary className={EXPANDABLE}>
+                {m.landing_say_engraving()}
+              </summary>
+              <div className="flex flex-col items-center gap-4 border-t border-rule paper-grid p-4 sm:p-6">
+                {/* The box keeps the print's proportions while it loads. */}
+                <div className="aspect-[10/13] w-full max-w-80">
+                  {engraved ? (
+                    <Suspense fallback={null}>
+                      <FaultEngraving report={report} />
+                    </Suspense>
+                  ) : null}
+                </div>
+                <Link
+                  to="/press"
+                  className={cn(
+                    buttonVariants({ size: "lg", variant: "outline" })
+                  )}
+                >
+                  {m.landing_press_action()}
+                </Link>
+              </div>
+            </details>
+          </>
+        ) : (
+          <Sheet report={report} marks={marks} />
+        )}
       </div>
-    </LandingSection>
+    </div>
   );
 };

@@ -1,4 +1,3 @@
-import type { ManualSource } from "@lab/controller/sources/manual";
 import { useControllerStore } from "@lab/controller/store";
 import { Button } from "@lab/ui/components/button";
 import { InlineStamp } from "@lab/ui/components/manual/stamp";
@@ -14,7 +13,7 @@ import { STICK_CENTER_MAX } from "@/diagnosis/thresholds";
 import { verdictName } from "@/lib/parts";
 import { m } from "@/paraglide/messages.js";
 
-import { LandingSection } from "./landing-section";
+import { manual } from "./use-landing-source";
 
 const START = startRest(1);
 
@@ -90,17 +89,13 @@ const Result = ({ measurement }: { measurement: RestMeasurement }) => {
 };
 
 /** The signature of the page: feel the drift, then see it measured. */
-export const RestSection = ({
-  manual,
+export const RestBlock = ({
   isReal,
   active,
-  className,
 }: {
-  manual: ManualSource;
   isReal: boolean;
-  /** Measures only while the section is being read. */
+  /** Measures only while the block is being read. */
   active: boolean;
-  className?: string;
 }) => {
   const ruler = useRef<TickRulerHandle>(null);
   const source = isReal ? "real" : "simulated";
@@ -120,20 +115,11 @@ export const RestSection = ({
   };
 
   return (
-    <LandingSection
-      id="rest"
-      figure="2"
-      caption={m.landing_rest_plate()}
-      title={m.landing_rest_title()}
-      className={className}
-    >
-      <p className="max-w-prose text-lg leading-relaxed">
-        {m.landing_rest_text()}
-      </p>
+    <div className="flex flex-col gap-4">
       <p className="max-w-prose border-l-4 border-signal pl-3 text-base leading-relaxed">
         {isReal ? m.landing_rest_how_live() : m.landing_rest_how()}
       </p>
-      <div className="grid items-center gap-6 border-2 border-rule bg-card p-4 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] sm:p-6">
+      <div className="grid items-center gap-4 border-2 border-rule bg-card p-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] sm:gap-6 sm:p-6">
         <div className="flex flex-col items-center gap-2">
           <RestPlate
             stick="left"
@@ -145,15 +131,18 @@ export const RestSection = ({
                 : (position) =>
                     manual.moveStick("left", position?.x ?? 0, position?.y ?? 0)
             }
-            className="w-full max-w-72"
+            className="w-full max-w-56 sm:max-w-72"
           />
           <p className="text-center text-sm text-muted-foreground">
             {m.landing_rest_limit({ limit: formatPercent(STICK_CENTER_MAX) })}
           </p>
         </div>
-        <div className="flex min-w-0 flex-col gap-4 max-sm:order-first">
+        <div className="flex min-w-0 flex-col gap-3 max-sm:order-first sm:gap-4">
           <TickRuler ref={ruler} />
-          <div aria-live="polite" className="flex min-h-36 flex-col gap-3">
+          <div
+            aria-live="polite"
+            className="flex min-h-26 flex-col gap-2 sm:min-h-36 sm:gap-3"
+          >
             <Result measurement={measurement} />
           </div>
           <div className="flex flex-wrap gap-2">
@@ -170,6 +159,6 @@ export const RestSection = ({
           </div>
         </div>
       </div>
-    </LandingSection>
+    </div>
   );
 };

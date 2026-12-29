@@ -1,37 +1,17 @@
 import { buttonVariants } from "@lab/ui/components/button";
 import { Link } from "@tanstack/react-router";
 import { cn } from "cn";
+import { ClockIcon, GlobeIcon, LockIcon } from "lucide-react";
 
 import { m } from "@/paraglide/messages.js";
 
-const CTA = "h-12 px-5 text-base font-semibold";
+const CTA =
+  "h-12 min-w-0 px-3 text-base font-semibold whitespace-normal leading-tight text-center sm:px-5";
 const FIRST = cn(buttonVariants({ size: "lg" }), CTA);
 const SECOND = cn(buttonVariants({ size: "lg", variant: "outline" }), CTA);
 
-/** With a controller in hand, testing comes first. Without one, looking does. */
-const Actions = ({ isReal }: { isReal: boolean }) =>
-  isReal ? (
-    <>
-      <Link to="/test" className={FIRST}>
-        {m.landing_cta_start()}
-      </Link>
-      <Link to="/bench" className={SECOND}>
-        {m.landing_cta_bench()}
-      </Link>
-    </>
-  ) : (
-    <>
-      <a href="#rest" className={FIRST}>
-        {m.landing_cta_explore()}
-      </a>
-      <Link to="/bench" className={SECOND}>
-        {m.landing_cta_mine()}
-      </Link>
-    </>
-  );
-
-/** The title and what to do with the drawing, which comes right after on phones. */
-export const HeroTitle = ({
+/** What the page is for, before anything asks to be touched. */
+export const Hero = ({
   isReal,
   className,
 }: {
@@ -41,38 +21,58 @@ export const HeroTitle = ({
   <header
     data-plate="hero"
     className={cn(
-      "@container flex min-w-0 flex-col justify-end gap-4 px-4 pt-6 pb-5 sm:gap-6 sm:px-8 lg:min-h-[52svh] lg:pb-4",
+      "@container flex min-w-0 flex-col justify-center gap-4 px-4 py-5 sm:gap-7 sm:px-8 sm:py-10 lg:min-h-[calc(100svh-11rem)]",
       className
     )}
   >
     <h1 className="type-poster text-[clamp(3rem,18cqw,11rem)] text-balance">
       {m.landing_hero_title()}
     </h1>
-    <p className="max-w-[34rem] border-l-4 border-signal pl-3 text-base leading-relaxed text-pretty">
-      {isReal ? m.landing_hero_live() : m.landing_hero_play()}
+    <p className="max-w-[36rem] text-[1.0625rem] leading-normal text-pretty sm:text-xl sm:leading-relaxed">
+      {m.landing_hero_text()}
     </p>
+    <div className="flex flex-col gap-2">
+      <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:gap-3">
+        <Link to="/test" className={FIRST}>
+          {m.landing_cta_mine()}
+        </Link>
+        {isReal ? (
+          <Link to="/bench" className={SECOND}>
+            {m.landing_cta_bench()}
+          </Link>
+        ) : (
+          <a href="#try" className={SECOND}>
+            {m.landing_cta_demo()}
+          </a>
+        )}
+      </div>
+      <p className="text-sm text-muted-foreground">{m.landing_hero_free()}</p>
+    </div>
   </header>
 );
 
-export const HeroOffer = ({
-  isReal,
-  className,
-}: {
-  isReal: boolean;
-  className?: string;
-}) => (
-  <section
+const FACTS = [
+  { icon: ClockIcon, text: m.landing_fact_time },
+  { icon: GlobeIcon, text: m.landing_fact_install },
+  { icon: LockIcon, text: m.landing_fact_private },
+];
+
+export const Facts = ({ className }: { className?: string }) => (
+  <ul
     data-plate="hero"
     className={cn(
-      "flex min-w-0 flex-col gap-6 px-4 pt-8 pb-12 sm:px-8 lg:min-h-[calc(48svh-7rem)] lg:pt-4",
+      "grid grid-cols-3 border-t border-rule text-sm font-semibold sm:text-base",
       className
     )}
   >
-    <p className="max-w-[34rem] text-lg leading-relaxed text-pretty sm:text-xl">
-      {m.landing_hero_text()}
-    </p>
-    <div className="flex flex-wrap gap-3">
-      <Actions isReal={isReal} />
-    </div>
-  </section>
+    {FACTS.map(({ icon: Icon, text }) => (
+      <li
+        key={text()}
+        className="flex min-h-12 items-center justify-center gap-2 px-2 py-2 text-center leading-tight not-last:border-r not-last:border-rule sm:min-h-14"
+      >
+        <Icon aria-hidden className="size-4 shrink-0 max-sm:hidden" />
+        {text()}
+      </li>
+    ))}
+  </ul>
 );

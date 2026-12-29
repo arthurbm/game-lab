@@ -1,5 +1,6 @@
 import { simulate } from "@lab/controller/browser-manager";
 import type { SimulatedFault } from "@lab/controller/sources/faults";
+import type { SimulatedModel } from "@lab/controller/sources/simulated-models";
 import { useControllerStore } from "@lab/controller/store";
 import { useCallback, useEffect, useRef } from "react";
 
@@ -22,9 +23,12 @@ const startIfSimulated = () => {
  * reads. Outlives the page that called it: the click may lead to another page.
  * Returns how to give up waiting, or null when it has already started.
  */
-export const demonstrate = (fault: SimulatedFault): (() => void) | null => {
+export const demonstrate = (
+  fault: SimulatedFault,
+  model?: SimulatedModel
+): (() => void) | null => {
   useTestStore.getState().reset();
-  simulate(fault);
+  simulate(fault, model);
   if (startIfSimulated()) {
     return null;
   }

@@ -1,5 +1,7 @@
 import type { StickId } from "@lab/controller/contract";
 import type { ManualSource } from "@lab/controller/sources/manual";
+import { simulatedInfo } from "@lab/controller/sources/simulated-models";
+import type { SimulatedModel } from "@lab/controller/sources/simulated-models";
 
 import { PARTS, buttonName, stepName } from "@/lib/parts";
 import { m } from "@/paraglide/messages.js";
@@ -47,11 +49,19 @@ const StickKey = ({
  * The drawing answers only to a pointer. This is the same controller for the
  * keyboard: out of sight until something in it has focus.
  */
-export const StageKeys = ({ manual }: { manual: ManualSource }) => (
-  <fieldset className="absolute inset-x-0 bottom-0 z-10 flex flex-wrap gap-1.5 border-t-2 border-rule bg-card p-3 not-focus-within:sr-only">
+export const StageKeys = ({
+  manual,
+  model,
+}: {
+  manual: ManualSource;
+  model: SimulatedModel;
+}) => (
+  <fieldset className="absolute inset-x-0 bottom-0 z-10 flex min-w-0 flex-wrap gap-1.5 border-t-2 border-rule bg-card p-3 not-focus-within:sr-only">
     <legend className="sr-only">{m.landing_stage_keys()}</legend>
     <p className="w-full text-sm">{m.landing_stage_keys_hint()}</p>
-    {PARTS.map(({ button }) => (
+    {PARTS.filter(({ button }) =>
+      simulatedInfo(model).capabilities.buttons.includes(button)
+    ).map(({ button }) => (
       <button
         key={button}
         type="button"
@@ -68,7 +78,7 @@ export const StageKeys = ({ manual }: { manual: ManualSource }) => (
           }
         }}
       >
-        {buttonName(button)}
+        {buttonName(button, model)}
       </button>
     ))}
     <StickKey manual={manual} stick="left" />

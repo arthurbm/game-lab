@@ -1,28 +1,40 @@
 import type { SimulatedFault } from "@lab/controller/sources/faults";
+import type { SimulatedModel } from "@lab/controller/sources/simulated-models";
+import { useControllerStore } from "@lab/controller/store";
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import type { RefObject } from "react";
 
-import { Closing } from "@/components/landing/closing";
 import { CompatibilitySection } from "@/components/landing/compatibility-section";
-import { FaultSection } from "@/components/landing/fault-section";
-import { HeroOffer, HeroTitle } from "@/components/landing/hero";
+import {
+  FaultBlock,
+  examplePick,
+  pickFault,
+} from "@/components/landing/fault-block";
+import { Facts, Hero } from "@/components/landing/hero";
+import { HowSection } from "@/components/landing/how-section";
+import { LandingFooter } from "@/components/landing/landing-footer";
 import { RepairSection } from "@/components/landing/repair-section";
-import { RestSection } from "@/components/landing/rest-section";
+import { RestBlock } from "@/components/landing/rest-block";
 import { Stage } from "@/components/landing/stage";
+import { ToolsSection } from "@/components/landing/tools-section";
+import { TrySection } from "@/components/landing/try-section";
 import {
   manual,
   useLandingSource,
 } from "@/components/landing/use-landing-source";
-import type { Report } from "@/diagnosis/contract";
+import { useTravelingStage } from "@/components/landing/use-traveling-stage";
 import { suspectParts } from "@/diagnosis/describe";
+import { useMediaQuery } from "@/hooks/use-media-query";
 import { pageHead } from "@/lib/page-head";
 import { m } from "@/paraglide/messages.js";
+import { ControllerStill } from "@/scene/controller-still";
+import { sceneModel } from "@/scene/models";
 
 const PLATES = ["hero", "rest", "fault"] as const;
 type Plate = (typeof PLATES)[number];
 
-/** The section crossing the middle of the window decides the drawing's role. */
+/** The block crossing the middle of the window decides the drawing's role. */
 const useCurrentPlate = (page: RefObject<HTMLElement | null>): Plate => {
   const [current, setCurrent] = useState<Plate>("hero");
   useEffect(() => {
@@ -59,56 +71,118 @@ const useCurrentPlate = (page: RefObject<HTMLElement | null>): Plate => {
   return current;
 };
 
+/** Follows the visitor's own controller, when it has a drawing. */
+const useModel = () => {
+  const [model, setModel] = useState<SimulatedModel>("dualshock4");
+  useEffect(
+    () =>
+      useControllerStore.subscribe(({ connection }, previous) => {
+        if (
+          connection !== previous.connection &&
+          connection.status === "connected" &&
+          connection.info.source !== "simulator"
+        ) {
+          const drawn = sceneModel(connection.info.model);
+          if (drawn) {
+            setModel(drawn.id);
+          }
+        }
+      }),
+    []
+  );
+  useEffect(() => manual.setModel(model), [model]);
+  return [model, setModel] as const;
+};
+
 const Landing = () => {
-  const { isReal } = useLandingSource();
   const page = useRef<HTMLElement>(null);
+  const main = useRef<HTMLDivElement>(null);
+  const pinned = useRef<HTMLDivElement>(null);
   const plate = useCurrentPlate(page);
-  const [picked, setPicked] = useState<SimulatedFault>("none");
-  const [report, setReport] = useState<Report | null>(null);
+  const isWide = useMediaQuery("(min-width: 64rem)", true);
 
-  const suspects = plate === "fault" && report ? suspectParts(report) : [];
+  const [model, setModel] = useModel();
+  const [chosen, setChosen] = useState(() => examplePick(model));
+  const [written, setWritten] = useState(true);
+  // Another controller, another test: same fault, when this one can have it.
+  const picked =
+    chosen.model === model
+      ? chosen
+      : (chosen.isExample && examplePick(model)) ||
+        pickFault(chosen.fault, model);
+  if (picked !== chosen) {
+    setChosen(picked);
+  }
 
-  // The drawing has the fault its section talks about.
+  const demonstrating = plate === "fault" && !picked.isExample;
+  const { isReal } = useLandingSource(demonstrating);
+  // The simulated fault is never drawn on somebody's own controller.
+  const suspects =
+    plate === "fault" && written && !isReal ? suspectParts(picked.report) : [];
+
   useEffect(() => {
-    const faults = {
-      fault: picked,
+    const faults: Record<Plate, SimulatedFault> = {
+      fault: picked.fault,
       hero: "none",
       rest: "stick-drift",
-    } as const;
+    };
     manual.setFault(faults[plate]);
-  }, [picked, plate]);
+  }, [picked.fault, plate]);
+
+  const isPinned = !isWide && plate !== "hero";
+  const stage = useTravelingStage(
+    isPinned ? pinned : main,
+    <Stage
+      model={model}
+      onPick={setModel}
+      isReal={isReal}
+      focus={plate === "rest" ? "stick-left" : (suspects[0] ?? null)}
+      suspects={suspects}
+      compact={isPinned}
+    />
+  );
+
+  const still = (
+    <ControllerStill
+      model={model}
+      className="absolute inset-0 m-auto size-full p-4"
+    />
+  );
 
   return (
     <main ref={page} className="flex flex-1 flex-col">
+      {stage}
       <div className="lg:grid lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)]">
-        <HeroTitle isReal={isReal} className="lg:col-start-1" />
-        {/* On phones the drawing sticks across the plates below the title. */}
-        <div className="contents lg:col-start-2 lg:row-span-4 lg:row-start-1 lg:block lg:border-l-2 lg:border-rule">
-          <Stage
-            manual={manual}
-            isReal={isReal}
-            focus={plate === "rest" ? "stick-left" : (suspects[0] ?? null)}
-            suspects={suspects}
-            compact={plate === "rest"}
-            className="sticky top-0 z-10 h-[40svh] lg:h-svh"
-          />
+        <Hero isReal={isReal} className="lg:col-start-1" />
+        <div className="border-rule max-lg:border-t-2 lg:col-start-2 lg:row-span-4 lg:row-start-1 lg:border-l-2">
+          <div
+            ref={main}
+            className="relative h-[44svh] min-h-80 bg-background lg:sticky lg:top-0 lg:h-svh"
+          >
+            {/* Stands in until the drawing arrives, and while it is away. */}
+            {still}
+          </div>
         </div>
-        <HeroOffer isReal={isReal} className="lg:col-start-1" />
-        <RestSection
-          active={plate === "rest"}
-          manual={manual}
-          isReal={isReal}
-          className="lg:col-start-1 lg:border-t-2 lg:border-rule"
-        />
-        <FaultSection
-          onDiagnosed={setReport}
-          onPick={setPicked}
-          className="border-t-2 border-rule lg:col-start-1"
+        <Facts className="lg:col-start-1" />
+        <HowSection model={model} className="lg:col-start-1" />
+        <TrySection
+          slot={pinned}
+          still={still}
+          className="lg:col-start-1"
+          rest={<RestBlock isReal={isReal} active={plate === "rest"} />}
+          fault={
+            <FaultBlock
+              picked={picked}
+              onPick={(fault) => setChosen(pickFault(fault, model))}
+              onWritten={setWritten}
+            />
+          }
         />
       </div>
       <RepairSection />
+      <ToolsSection />
       <CompatibilitySection />
-      <Closing />
+      <LandingFooter />
     </main>
   );
 };

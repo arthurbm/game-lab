@@ -360,5 +360,5 @@ export const drawStill = async (
     ),
     'fill="none" stroke-width="2.6"'
   );
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${VIEW.width} ${VIEW.height}"><g id="still" transform="scale(${1 / DETAIL})" stroke="var(--still-ink)" stroke-width="1.8" stroke-linejoin="round" fill-rule="evenodd">${paths.join("")}</g></svg>\n`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${VIEW.width} ${VIEW.height}"><g id="still" transform="scale(${1 / DETAIL})" stroke="var(--still-ink)" stroke-width="var(--still-stroke,1.8)" stroke-linejoin="round" fill-rule="evenodd">${paths.join("")}</g></svg>\n`;
 };

@@ -27,6 +27,8 @@ export interface ManualSource extends ControllerSource {
   setFault: (fault: SimulatedFault) => void;
   /** Becomes another controller, as if it had just been connected. */
   setModel: (model: SimulatedModel) => void;
+  /** Tells when a hand uses it. Returns how to stop listening. */
+  onHand: (listener: () => void) => () => void;
 }
 
 const isTrigger = (button: ButtonId): button is TriggerId =>
@@ -41,12 +43,19 @@ export const createManualSource = (
   const hands = emptyFrame();
   /** Contacts that open and close again, counted in the frame after the press. */
   let pendingBounces: ButtonId[] = [];
+  const listeners = new Set<() => void>();
+  const used = () => {
+    for (const listener of listeners) {
+      listener();
+    }
+  };
 
   const setButton = (button: ButtonId, down: boolean) => {
     if (hands.buttons[button] === down) {
       return;
     }
     hands.buttons[button] = down;
+    used();
     if (!down || isDead(button, fault)) {
       return;
     }
@@ -95,6 +104,13 @@ export const createManualSource = (
       const reach = Math.max(1, Math.hypot(x, y));
       const position: Vec2 = { x: x / reach, y: y / reach };
       hands.sticks[stick] = position;
+      used();
+    },
+    onHand: (listener) => {
+      listeners.add(listener);
+      return () => {
+        listeners.delete(listener);
+      };
     },
     press: (button, down) => {
       if (isTrigger(button)) {

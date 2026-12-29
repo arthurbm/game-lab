@@ -1,56 +1,154 @@
-import type { ManualSource } from "@lab/controller/sources/manual";
+import type { ControllerInfo, StickId, Vec2 } from "@lab/controller/contract";
+import type { SimulatedModel } from "@lab/controller/sources/simulated-models";
+import { useControllerStore } from "@lab/controller/store";
 import { Button } from "@lab/ui/components/button";
 import { cn } from "cn";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import { ControllerDrawing } from "@/components/controller-drawing";
 import { m } from "@/paraglide/messages.js";
 import type { PartId } from "@/scene/contract";
+import { hasModel, sceneModel } from "@/scene/models";
 
+import { ControllerPicker } from "./controller-picker";
 import { StageKeys } from "./stage-keys";
+import { StagePanel } from "./stage-panel";
 import { StageReading } from "./stage-reading";
+import { manual } from "./use-landing-source";
+
+/** True once the visitor has moved anything on the drawing. */
+const useTouched = () => {
+  const [touched, setTouched] = useState(false);
+  useEffect(() => {
+    if (touched) {
+      return;
+    }
+    return manual.onHand(() => setTouched(true));
+  }, [touched]);
+  return touched;
+};
+
+const useRealInfo = (isReal: boolean) => {
+  const info = useControllerStore(({ connection }) =>
+    connection.status === "connected" ? connection.info : null
+  );
+  return isReal ? info : null;
+};
+
+interface StageProps {
+  model: SimulatedModel;
+  onPick: (model: SimulatedModel) => void;
+  isReal: boolean;
+  focus: PartId | null;
+  suspects: PartId[];
+  /** Small and pinned on a phone: only the drawing and its reading. */
+  compact: boolean;
+}
+
+const StageBar = ({
+  name,
+  isReal,
+  watch,
+  compact,
+  children,
+}: {
+  name?: string;
+  isReal: boolean;
+  watch: PartId | null;
+  compact: boolean;
+  children?: React.ReactNode;
+}) => (
+  <div
+    className={cn(
+      "flex items-center gap-2 border-b border-rule px-3 sm:gap-3 sm:px-4",
+      compact ? "min-h-9" : "min-h-11 lg:min-h-12"
+    )}
+  >
+    <span
+      title={isReal ? undefined : m.shell_simulation_note()}
+      className={cn(
+        "shrink-0 border-2 border-rule px-1.5 py-0.5 text-xs font-semibold",
+        isReal ? "bg-card" : "bg-signal text-signal-foreground"
+      )}
+    >
+      {isReal ? m.landing_stage_live() : m.landing_stage_simulated()}
+    </span>
+    <span className="shrink-0 text-sm font-semibold max-sm:hidden">{name}</span>
+    <StageReading watch={watch} />
+    {children}
+  </div>
+);
+
+/** Which controller is on the stage: the visitor's, or one of the five. */
+const StageController = ({
+  real,
+  model,
+  onPick,
+}: {
+  real: ControllerInfo | null;
+  model: SimulatedModel;
+  onPick: (model: SimulatedModel) => void;
+}) => (
+  <div className="border-b border-rule">
+    {real ? (
+      <p className="flex min-h-11 items-center px-3 text-sm sm:px-4">
+        {real.modelGuessed
+          ? m.shell_model_guessed()
+          : `${m.landing_stage_yours()}: ${sceneModel(real.model)?.name ?? real.name}`}
+      </p>
+    ) : (
+      <ControllerPicker
+        name="stage-model"
+        legend={m.landing_stage_pick()}
+        value={model}
+        onPick={onPick}
+        className="grid-cols-5"
+      />
+    )}
+  </div>
+);
+
+const moveStick = (stick: StickId, position: Vec2 | null) =>
+  manual.moveStick(stick, position?.x ?? 0, position?.y ?? 0);
+/** What makes the drawing answer to a hand. A real controller answers alone. */
+const GESTURES = {
+  onPartPress: manual.press,
+  onStickMove: moveStick,
+  onTriggerMove: manual.setTrigger,
+};
+
+const Hint = () =>
+  useTouched() ? null : (
+    <p className="pointer-events-none absolute inset-x-0 bottom-2 mx-auto w-fit max-w-[calc(100%-1rem)] border-2 border-rule bg-signal px-2.5 py-1 text-sm font-semibold text-signal-foreground lg:top-5 lg:bottom-auto lg:text-base">
+      {m.landing_stage_hint()}
+    </p>
+  );
 
 /**
- * The one controller of the page. It stays in view while the sections scroll by
- * and each section gives it a role. Visitors press and drag it directly.
+ * The one controller of the page. It is there from the title to the report, and
+ * each section gives it a role. Visitors press and drag it directly.
  */
 export const Stage = ({
-  manual,
+  model,
+  onPick,
   isReal,
   focus,
   suspects,
   compact,
-  className,
-}: {
-  manual: ManualSource;
-  isReal: boolean;
-  focus: PartId | null;
-  suspects: PartId[];
-  /** On phones, leaves room for the section below without moving the page. */
-  compact: boolean;
-  className?: string;
-}) => {
+}: StageProps) => {
   const [exploded, setExploded] = useState(false);
+  const real = useRealInfo(isReal);
+  const drawn = real?.model ?? model;
+  const hasDrawing = hasModel(drawn);
   return (
-    <div className={cn("pointer-events-none", className)}>
-      <div
-        className={cn(
-          "pointer-events-auto flex flex-col border-rule bg-background max-lg:border-y lg:h-full",
-          "motion-safe:transition-[height] motion-safe:duration-300",
-          compact ? "h-[26svh]" : "h-full"
-        )}
+    <div className="flex size-full flex-col bg-background">
+      <StageBar
+        name={sceneModel(drawn)?.name}
+        isReal={isReal}
+        watch={suspects[0] ?? null}
+        compact={compact}
       >
-        <div className="flex min-h-12 items-center gap-3 border-b border-rule px-3 sm:px-4">
-          <span
-            title={isReal ? undefined : m.shell_simulation_note()}
-            className={cn(
-              "shrink-0 border-2 border-rule px-1.5 py-0.5 text-xs font-semibold",
-              isReal ? "bg-card" : "bg-signal text-signal-foreground"
-            )}
-          >
-            {isReal ? m.landing_stage_live() : m.landing_stage_simulated()}
-          </span>
-          <StageReading watch={suspects[0] ?? null} />
+        {hasDrawing && !compact ? (
           <Button
             variant="outline"
             aria-pressed={exploded}
@@ -59,24 +157,29 @@ export const Stage = ({
           >
             {m.landing_stage_explode()}
           </Button>
-        </div>
-        <div className="relative min-h-0 flex-1 paper-grid">
+        ) : null}
+      </StageBar>
+      {compact ? null : (
+        <StageController real={real} model={model} onPick={onPick} />
+      )}
+      <div className="relative min-h-0 flex-1 paper-grid">
+        {real && !hasDrawing ? <StagePanel info={real} /> : null}
+        {hasDrawing ? (
           <ControllerDrawing
             view="live"
+            model={drawn}
             focus={focus}
             suspects={suspects}
-            explode={exploded ? 1 : 0}
-            onPartPress={isReal ? undefined : manual.press}
-            onStickMove={
-              isReal
-                ? undefined
-                : (stick, position) =>
-                    manual.moveStick(stick, position?.x ?? 0, position?.y ?? 0)
-            }
-            onTriggerMove={isReal ? undefined : manual.setTrigger}
+            explode={exploded && !compact ? 1 : 0}
+            {...(isReal ? undefined : GESTURES)}
           />
-          {isReal ? null : <StageKeys manual={manual} />}
-        </div>
+        ) : null}
+        {isReal ? null : (
+          <>
+            {compact ? null : <Hint />}
+            <StageKeys manual={manual} model={model} />
+          </>
+        )}
       </div>
     </div>
   );

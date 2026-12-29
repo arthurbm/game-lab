@@ -38,7 +38,6 @@
   "press_status_pending": "to do",
   "press_status_kept": "kept from before",
   "press_status_unreadable": "not tested",
-  "press_progress": "{operation}. Item {index} of {total}: {item}.",
   "press_progress_last": "{item}: {verdict}.",
   "press_view_label": "The sheet on the press",
   "press_finished_ready": "The print is ready.",
