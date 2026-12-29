@@ -9,44 +9,53 @@ import { useEffect, useRef } from "react";
 
 import { ConnectionNotice } from "@/components/connection-notice";
 import { OpinionBody } from "@/components/report/opinion";
+import { SourceTag } from "@/components/source-tag";
 import type { Report } from "@/diagnosis/contract";
-import { plural } from "@/lib/format";
-import { countVerdicts, failedSteps, overallStamp } from "@/lib/parts";
+import {
+  checklistFor,
+  countVerdicts,
+  failedSteps,
+  overallStamp,
+} from "@/lib/parts";
+import { m } from "@/paraglide/messages.js";
 import { useTestStore } from "@/stores/test-session";
 
 const SaveStatus = ({ report }: { report: Report }) => {
   const saving = useTestStore((state) => state.saving);
   const save = useTestStore((state) => state.save);
   return (
-    <div role="status" className="flex flex-wrap items-center gap-3 text-base">
+    <div
+      aria-live="polite"
+      className="flex flex-wrap items-center gap-3 text-base"
+    >
       {saving === "saved" ? (
         <>
-          <p>Laudo salvo.</p>
+          <p>{m.bench_guided_saved()}</p>
           <Link
             to="/reports/$id"
             params={{ id: report.id }}
             className={cn(buttonVariants({ variant: "outline", size: "lg" }))}
           >
-            Abrir o laudo completo
+            {m.bench_guided_open_report()}
           </Link>
         </>
-      ) : saving === "error" ? (
+      ) : null}
+      {saving === "error" ? (
         <>
           <p className="font-semibold text-fault">
-            O laudo não foi salvo. O parecer abaixo existe só nesta tela.
+            {m.bench_guided_save_failed()}
           </p>
-          <Button size="lg" onClick={() => void save()}>
-            Tentar salvar de novo
+          <Button size="lg" onClick={save}>
+            {m.bench_guided_save_retry()}
           </Button>
         </>
-      ) : (
-        <p>Salvando o laudo…</p>
-      )}
+      ) : null}
+      {saving === "saving" ? <p>{m.bench_guided_saving()}</p> : null}
     </div>
   );
 };
 
-/** Refazer pelo próprio controle: segurar qualquer botão. */
+/** Redo from the controller itself: hold any button. */
 const Retest = ({ count }: { count: number }) => {
   const ruler = useRef<TickRulerHandle>(null);
   const run = useTestStore((state) => state.run);
@@ -66,13 +75,12 @@ const Retest = ({ count }: { count: number }) => {
   return (
     <section className="flex flex-col gap-3 border-2 border-rule bg-card p-4">
       <h2 className="type-plate text-lg text-balance sm:text-xl">
-        Segure qualquer botão do controle para refazer{" "}
-        {plural(count, "item que falhou", "itens que falharam")}
+        {m.bench_guided_retest({ count })}
       </h2>
       <TickRuler ref={ruler} />
       <div>
         <Button variant="outline" size="lg" onClick={() => run("retest")}>
-          Refazer pelo mouse
+          {m.bench_guided_retest_mouse()}
         </Button>
       </div>
     </section>
@@ -84,14 +92,16 @@ export const Finished = ({ report }: { report: Report }) => {
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => heading.current?.focus(), []);
 
-  const overall = overallStamp(report.results);
-  const counts = countVerdicts(report.results);
-  const failed = failedSteps(report.results).filter((s) => s.kind !== "rest");
-  const total = Object.values(counts).reduce((sum, n) => sum + n, 0);
+  const checklist = checklistFor(report.controller.capabilities);
+  const overall = overallStamp(report.results, checklist);
+  const counts = countVerdicts(report.results, checklist);
+  const failed = failedSteps(report.results, checklist).filter(
+    (step) => step.kind !== "rest"
+  );
 
   return (
     <main className="flex flex-1 flex-col">
-      {/* Tudo que se faz com o controle na mão cabe na primeira tela. */}
+      {/* Everything done with the controller in hand fits on the first screen. */}
       <div className="grid border-b border-rule lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
         <div className="flex flex-col items-start gap-6 p-4 sm:p-8">
           <h1
@@ -105,18 +115,22 @@ export const Finished = ({ report }: { report: Report }) => {
             hit
             size="lg"
             tone={overall.tone}
-            detail={`${counts.approved} de ${total} aprovados`}
+            detail={m.bench_guided_approved_count({
+              approved: counts.approved,
+              total: checklist.length,
+            })}
             className="m-2"
           >
             {overall.label}
           </Stamp>
+          <SourceTag source={report.controller.source} />
         </div>
         <div className="flex flex-col justify-center gap-5 p-4 max-lg:pt-0 sm:p-8 lg:border-l lg:border-rule">
           {failed.length > 0 ? <Retest count={failed.length} /> : null}
           <SaveStatus report={report} />
           <div>
             <Button variant="outline" size="lg" onClick={reset}>
-              Começar um teste novo
+              {m.bench_guided_restart()}
             </Button>
           </div>
         </div>

@@ -1,15 +1,28 @@
+import type { ControllerModel } from "@lab/controller/contract";
 import { ToneMark } from "@lab/ui/components/manual/stamp";
 import type { StampTone } from "@lab/ui/components/manual/stamp";
 import { cn } from "cn";
 
-import { VERDICT_LABELS } from "@/diagnosis/contract";
 import type { Session } from "@/diagnosis/contract";
-import { VERDICT_TONES, stepKey, stepName, stepVerdict } from "@/lib/parts";
+import {
+  VERDICT_TONES,
+  stepKey,
+  stepName,
+  stepVerdict,
+  verdictName,
+} from "@/lib/parts";
+import { m } from "@/paraglide/messages.js";
 
-/** Folha de verificação: o que já passou, o atual e o que falta. */
-export const Checklist = ({ session }: { session: Session }) => (
+/** The checklist: what has passed, the current item and what is left. */
+export const Checklist = ({
+  session,
+  model,
+}: {
+  session: Pick<Session, "index" | "results" | "steps">;
+  model: ControllerModel;
+}) => (
   <ol
-    aria-label="Folha de verificação"
+    aria-label={m.bench_guided_checklist()}
     className="grid grid-cols-[repeat(auto-fill,minmax(8.5rem,1fr))] overflow-hidden border-t border-rule max-sm:hidden"
   >
     {session.steps.map((step, i) => {
@@ -30,9 +43,9 @@ export const Checklist = ({ session }: { session: Session }) => (
           <span className="flex size-4 shrink-0 items-center justify-center">
             {tone ? <ToneMark tone={tone} /> : null}
           </span>
-          <span className="min-w-0">{stepName(step)}</span>
+          <span className="min-w-0">{stepName(step, model)}</span>
           {verdict ? (
-            <span className="sr-only">: {VERDICT_LABELS[verdict]}</span>
+            <span className="sr-only">: {verdictName(verdict)}</span>
           ) : null}
         </li>
       );
