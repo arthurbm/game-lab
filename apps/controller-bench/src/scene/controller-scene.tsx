@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 
 import { m } from "@/paraglide/messages";
 
-import type { ControllerSceneProps } from "./contract";
+import type { ControllerSceneProps, ScenePalette } from "./contract";
 import { sceneModel } from "./models";
 
 /** Makes the controller's current pose the drawing's rest position. */
@@ -60,10 +60,18 @@ class DrawingBoundary extends Component<
 }
 
 /** Sits at the bottom: the static drawing stays in sight above it. */
-const Message = ({ children, color }: { children: string; color: string }) => (
+const Message = ({
+  children,
+  palette,
+}: {
+  children: string;
+  palette: ScenePalette;
+}) => (
   <output
     style={{
-      color,
+      background: palette.paper,
+      color: palette.ink,
+      fontSize: "0.875rem",
       inset: "auto 0 0",
       margin: 0,
       padding: "0.5rem 1.5rem",
@@ -90,21 +98,21 @@ export const ControllerScene = ({
     () => "pending"
   );
   const spec = sceneModel(model);
-  const { ink } = props.palette;
+  const { palette } = props;
 
   return (
     <div
       className={className}
       style={{ overflow: "hidden", position: "relative" }}
     >
-      {!spec && <Message color={ink}>{m.scene_no_model()}</Message>}
+      {!spec && <Message palette={palette}>{m.scene_no_model()}</Message>}
       {spec && support === "missing" && (
-        <Message color={ink}>{m.scene_no_webgl()}</Message>
+        <Message palette={palette}>{m.scene_no_webgl()}</Message>
       )}
       {spec && support === "ready" && (
         <DrawingBoundary
           drawing={spec.id}
-          fallback={<Message color={ink}>{m.scene_failed()}</Message>}
+          fallback={<Message palette={palette}>{m.scene_failed()}</Message>}
         >
           <Suspense fallback={null}>
             <SceneCanvas {...props} spec={spec} />
