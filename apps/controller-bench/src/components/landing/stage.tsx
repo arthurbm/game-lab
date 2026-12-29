@@ -73,8 +73,7 @@ const StageBar = ({
     >
       {isReal ? m.landing_stage_live() : m.landing_stage_simulated()}
     </span>
-    <span className="shrink-0 text-sm font-semibold max-sm:hidden">{name}</span>
-    <StageReading watch={watch} />
+    <StageReading watch={watch} name={name} />
     {children}
   </div>
 );
@@ -117,12 +116,19 @@ const GESTURES = {
   onTriggerMove: manual.setTrigger,
 };
 
-const Hint = () =>
-  useTouched() ? null : (
-    <p className="pointer-events-none absolute inset-x-0 bottom-2 mx-auto w-fit max-w-[calc(100%-1rem)] border-2 border-rule bg-signal px-2.5 py-1 text-sm font-semibold text-signal-foreground lg:top-5 lg:bottom-auto lg:text-base">
-      {m.landing_stage_hint()}
-    </p>
-  );
+/** Its own strip on a phone, so it never covers the controller. */
+const Hint = () => (
+  <p
+    className={cn(
+      "flex min-h-9 items-center justify-center border-t border-rule bg-signal px-2.5 text-sm font-semibold text-signal-foreground",
+      "lg:pointer-events-none lg:absolute lg:inset-x-0 lg:top-5 lg:mx-auto lg:min-h-0 lg:w-fit lg:border-2 lg:py-1 lg:text-base",
+      // The strip keeps its place: the drawing must not jump under a finger.
+      useTouched() && "invisible"
+    )}
+  >
+    {m.landing_stage_hint()}
+  </p>
+);
 
 /**
  * The one controller of the page. It is there from the title to the report, and
@@ -175,12 +181,19 @@ export const Stage = ({
           />
         ) : null}
         {isReal ? null : (
-          <>
-            {compact ? null : <Hint />}
-            <StageKeys manual={manual} model={model} />
-          </>
+          <StageKeys manual={manual} model={model} compact={compact} />
+        )}
+        {isReal || compact ? null : (
+          <div className="max-lg:hidden">
+            <Hint />
+          </div>
         )}
       </div>
+      {isReal || compact ? null : (
+        <div className="lg:hidden">
+          <Hint />
+        </div>
+      )}
     </div>
   );
 };

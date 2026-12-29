@@ -7,7 +7,10 @@ import { ControllerStill } from "@/scene/controller-still";
 import { sceneModel } from "@/scene/models";
 
 /** Drawn this small, the lines need more ink. */
-export const THUMB = { "--still-stroke": "11" } as CSSProperties;
+export const THUMB = {
+  "--still-ink": "var(--foreground)",
+  "--still-stroke": "15",
+} as CSSProperties;
 /** The outline alone, readable on the ink of a chosen option. */
 const CHOSEN = {
   ...THUMB,

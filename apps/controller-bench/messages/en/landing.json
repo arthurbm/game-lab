@@ -8,7 +8,6 @@
   "landing_cta_bench": "Open the test bench",
   "landing_stage_live": "Live",
   "landing_stage_simulated": "Simulation",
-  "landing_stage_idle": "Try it",
   "landing_stage_explode": "Exploded view",
   "landing_rest_title": "Let go. Is it still moving?",
   "landing_rest_text": "A healthy stick comes back to the center on its own. A worn one stops short of it, and the game reads that as movement. That is drift.",
@@ -103,5 +102,6 @@
   "landing_can_full": "In Chrome, Edge or Opera on a computer, with your permission",
   "landing_can_not_read": "Not read by this page",
   "landing_can_series": "Xbox Series controllers use the Xbox One drawing. On Windows, the system may not say which controller it is.",
-  "landing_fault_dead_button": "{button} does not respond"
+  "landing_fault_dead_button": "{button} does not respond",
+  "landing_stage_keys_close": "Close the keys"
 }

@@ -91,15 +91,20 @@ const Result = ({ measurement }: { measurement: RestMeasurement }) => {
 /** The signature of the page: feel the drift, then see it measured. */
 export const RestBlock = ({
   isReal,
+  subject: controller,
   active,
+  onEngage,
 }: {
   isReal: boolean;
+  /** Which controller is being measured: another one starts over. */
+  subject: string;
   /** Measures only while the block is being read. */
   active: boolean;
+  /** Somebody started: measure, wherever the page is scrolled to. */
+  onEngage: () => void;
 }) => {
   const ruler = useRef<TickRulerHandle>(null);
-  const source = isReal ? "real" : "simulated";
-  const subject = active ? source : null;
+  const subject = active ? controller : null;
   const { measurement, reset } = useRestMeasurement(subject, (progress) =>
     ruler.current?.set(progress)
   );
@@ -109,6 +114,7 @@ export const RestBlock = ({
   const rest = measurement.rest?.[0] ?? null;
 
   const moveForMe = () => {
+    onEngage();
     manual.moveStick("left", -0.8, 0.5);
     clearTimeout(demo.current);
     demo.current = setTimeout(() => manual.moveStick("left", 0, 0), DEMO_MS);
@@ -128,8 +134,14 @@ export const RestBlock = ({
             onMove={
               isReal
                 ? undefined
-                : (position) =>
-                    manual.moveStick("left", position?.x ?? 0, position?.y ?? 0)
+                : (position) => {
+                    onEngage();
+                    manual.moveStick(
+                      "left",
+                      position?.x ?? 0,
+                      position?.y ?? 0
+                    );
+                  }
             }
             className="w-full max-w-56 sm:max-w-72"
           />

@@ -35,7 +35,7 @@ const PLATES = ["hero", "rest", "fault"] as const;
 type Plate = (typeof PLATES)[number];
 
 /** The block crossing the middle of the window decides the drawing's role. */
-const useCurrentPlate = (page: RefObject<HTMLElement | null>): Plate => {
+const useCurrentPlate = (page: RefObject<HTMLElement | null>) => {
   const [current, setCurrent] = useState<Plate>("hero");
   useEffect(() => {
     const crossing = new Set<Element>();
@@ -68,7 +68,18 @@ const useCurrentPlate = (page: RefObject<HTMLElement | null>): Plate => {
     }
     return () => observer.disconnect();
   }, [page]);
-  return current;
+  return [current, setCurrent] as const;
+};
+
+/** Primitives, so a new battery reading does not render the page. */
+const useConnectedController = () => {
+  const name = useControllerStore(({ connection }) =>
+    connection.status === "connected" ? connection.info.name : null
+  );
+  const model = useControllerStore(({ connection }) =>
+    connection.status === "connected" ? connection.info.model : null
+  );
+  return { model, name };
 };
 
 /** Follows the visitor's own controller, when it has a drawing. */
@@ -98,7 +109,7 @@ const Landing = () => {
   const page = useRef<HTMLElement>(null);
   const main = useRef<HTMLDivElement>(null);
   const pinned = useRef<HTMLDivElement>(null);
-  const plate = useCurrentPlate(page);
+  const [plate, setPlate] = useCurrentPlate(page);
   const isWide = useMediaQuery("(min-width: 64rem)", true);
 
   const [model, setModel] = useModel();
@@ -116,6 +127,7 @@ const Landing = () => {
 
   const demonstrating = plate === "fault" && !picked.isExample;
   const { isReal } = useLandingSource(demonstrating);
+  const { name: realName, model: realModel } = useConnectedController();
   // The simulated fault is never drawn on somebody's own controller.
   const suspects =
     plate === "fault" && written && !isReal ? suspectParts(picked.report) : [];
@@ -169,7 +181,14 @@ const Landing = () => {
           slot={pinned}
           still={still}
           className="lg:col-start-1"
-          rest={<RestBlock isReal={isReal} active={plate === "rest"} />}
+          rest={
+            <RestBlock
+              isReal={isReal}
+              subject={isReal ? `real:${realName}` : `simulated:${model}`}
+              active={plate === "rest"}
+              onEngage={() => setPlate("rest")}
+            />
+          }
           fault={
             <FaultBlock
               picked={picked}
@@ -181,7 +200,11 @@ const Landing = () => {
       </div>
       <RepairSection />
       <ToolsSection />
-      <CompatibilitySection />
+      <CompatibilitySection
+        suggested={
+          isReal && realModel && !sceneModel(realModel) ? "other" : model
+        }
+      />
       <LandingFooter />
     </main>
   );

@@ -25,12 +25,14 @@ export const TrySection = ({
     id="try"
     figure="3"
     caption={m.landing_rest_plate()}
+    plate="rest"
     title={m.landing_rest_title()}
     text={m.landing_rest_text()}
     className={className}
   >
     <div
       ref={slot}
+      data-plate="rest"
       className="sticky top-0 z-10 -mx-4 h-[24svh] min-h-44 border-y-2 border-rule bg-background sm:-mx-8 lg:hidden"
     >
       {/* Stands in while the drawing is on its way here. */}

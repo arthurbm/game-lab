@@ -6,7 +6,7 @@ import { ClockIcon, GlobeIcon, LockIcon } from "lucide-react";
 import { m } from "@/paraglide/messages.js";
 
 const CTA =
-  "h-12 min-w-0 px-3 text-base font-semibold whitespace-normal leading-tight text-center sm:px-5";
+  "h-12 min-w-0 px-1.5 text-base font-semibold whitespace-normal leading-tight text-center sm:px-5";
 const FIRST = cn(buttonVariants({ size: "lg" }), CTA);
 const SECOND = cn(buttonVariants({ size: "lg", variant: "outline" }), CTA);
 

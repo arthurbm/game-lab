@@ -8,6 +8,7 @@ export const LandingSection = ({
   caption,
   title,
   text,
+  plate,
   children,
   className,
 }: {
@@ -16,6 +17,8 @@ export const LandingSection = ({
   caption: string;
   title: string;
   text: string;
+  /** The role of the drawing while the heading is being read. */
+  plate?: string;
   children: React.ReactNode;
   className?: string;
 }) => (
@@ -27,7 +30,7 @@ export const LandingSection = ({
       className
     )}
   >
-    <div className="flex flex-col gap-3 sm:gap-4">
+    <div data-plate={plate} className="flex flex-col gap-3 sm:gap-4">
       <FigureCaption figure={figure}>{caption}</FigureCaption>
       <h2
         id={`${id}-title`}

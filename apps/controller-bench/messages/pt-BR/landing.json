@@ -4,11 +4,10 @@
   "landing_meta_description": "Confira no navegador se os analógicos têm drift, se os botões respondem e se os gatilhos chegam até o fim. Grátis, sem cadastro.",
   "landing_hero_title": "Teste seu controle.",
   "landing_hero_text": "Vai comprar um controle usado ou conferir um conserto? Verifique botões, gatilhos e drift nos analógicos no navegador e gere um laudo.",
-  "landing_cta_mine": "Testar meu controle",
+  "landing_cta_mine": "Começar teste",
   "landing_cta_bench": "Abrir a bancada",
   "landing_stage_live": "Ao vivo",
   "landing_stage_simulated": "Simulação",
-  "landing_stage_idle": "Experimente",
   "landing_stage_explode": "Vista explodida",
   "landing_rest_title": "Solte o analógico. Ainda mexe?",
   "landing_rest_text": "Um analógico bom volta sozinho para o centro. Quando está gasto, para antes, e o jogo entende isso como movimento. Isso é drift.",
@@ -103,5 +102,6 @@
   "landing_can_full": "No Chrome, Edge ou Opera no computador, com sua permissão",
   "landing_can_not_read": "Esta página não lê",
   "landing_can_series": "Controles do Xbox Series usam o desenho do Xbox One. No Windows, o sistema pode não informar qual é o controle.",
-  "landing_fault_dead_button": "{button} não responde"
+  "landing_fault_dead_button": "{button} não responde",
+  "landing_stage_keys_close": "Fechar as teclas"
 }

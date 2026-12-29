@@ -63,18 +63,32 @@ const usedPart = (
   return null;
 };
 
-/** The input under suspicion, or else the last one used. */
-export const StageReading = ({ watch }: { watch: PartId | null }) => {
-  const text = useRef<HTMLParagraphElement>(null);
+/**
+ * The input under suspicion, or else the last one used. The controller's name
+ * comes first; on a phone it gives its place to the reading.
+ */
+export const StageReading = ({
+  watch,
+  name,
+}: {
+  watch: PartId | null;
+  name?: string;
+}) => {
+  const line = useRef<HTMLParagraphElement>(null);
+  const reading = useRef<HTMLSpanElement>(null);
   useEffect(() => {
     let part = watch;
+    const show = (text: string) => {
+      if (reading.current && reading.current.textContent !== text) {
+        reading.current.textContent = text;
+        line.current?.toggleAttribute("data-reading", text !== "");
+      }
+    };
     return useControllerStore.subscribe(({ connection, frame }, previous) => {
       if (connection !== previous.connection) {
         // Another controller: what the last one did says nothing about it.
         part = watch;
-        if (text.current && !watch) {
-          text.current.textContent = m.landing_stage_idle();
-        }
+        show("");
       }
       const before = previous.frame;
       // The first frame of a source counts presses from before this page.
@@ -86,19 +100,23 @@ export const StageReading = ({ watch }: { watch: PartId | null }) => {
         return;
       }
       part = watch ?? usedPart(frame, before) ?? part;
-      const reading = part && describe(part, frame, connection.info.model);
-      if (reading && text.current && text.current.textContent !== reading) {
-        text.current.textContent = reading;
+      const text = part && describe(part, frame, connection.info.model);
+      if (text) {
+        show(text);
       }
     });
   }, [watch]);
   return (
     <p
-      ref={text}
-      className="min-w-0 truncate type-reading text-sm"
-      suppressHydrationWarning
+      ref={line}
+      className="group/reading flex min-w-0 items-baseline gap-3 truncate text-sm"
     >
-      {m.landing_stage_idle()}
+      {name ? (
+        <span className="truncate font-semibold max-sm:group-data-reading/reading:hidden">
+          {name}
+        </span>
+      ) : null}
+      <span ref={reading} className="truncate type-reading" />
     </p>
   );
 };

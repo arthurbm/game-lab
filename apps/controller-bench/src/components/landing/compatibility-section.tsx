@@ -54,8 +54,14 @@ const rowsFor = (choice: Choice): [string, string][] => [
 ];
 
 /** What this controller and this browser can measure together, and the way in. */
-export const CompatibilitySection = () => {
-  const [choice, setChoice] = useState<Choice>("dualshock4");
+export const CompatibilitySection = ({
+  suggested,
+}: {
+  /** The controller on the drawing. Looking up another one is still possible. */
+  suggested: Choice;
+}) => {
+  const [looked, setLooked] = useState({ choice: suggested, suggested });
+  const choice = looked.suggested === suggested ? looked.choice : suggested;
   const hydrated = useHydrated();
   const canUseWebHid = useSourceStore((state) => state.canUseWebHid);
   return (
@@ -72,7 +78,7 @@ export const CompatibilitySection = () => {
             name="compatibility-model"
             legend={m.landing_can_pick()}
             value={choice}
-            onPick={setChoice}
+            onPick={(next) => setLooked({ choice: next, suggested })}
             extra={{ id: "other", label: m.landing_can_other() }}
             labels
             className="grid-cols-3 border-b-2 border-rule sm:grid-cols-6 max-sm:[&>label]:border-b max-sm:[&>label:nth-of-type(3n)]:border-r-0 max-sm:[&>label:nth-of-type(n+4)]:border-b-0"

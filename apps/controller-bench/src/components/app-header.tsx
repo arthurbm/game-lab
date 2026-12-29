@@ -1,6 +1,6 @@
 import { useControllerStore } from "@lab/controller/store";
 import { Button } from "@lab/ui/components/button";
-import { Link } from "@tanstack/react-router";
+import { Link, useLocation } from "@tanstack/react-router";
 import { cn } from "cn";
 import { ContrastIcon } from "lucide-react";
 
@@ -25,11 +25,16 @@ const STATUS = {
 
 const ConnectionLamp = () => {
   const status = useControllerStore((state) => state.connection.status);
+  const onLanding = useLocation({ select: ({ pathname }) => pathname === "/" });
   const simulated = useControllerStore(
     ({ connection }) =>
       connection.status === "connected" &&
       connection.info.source === "simulator"
   );
+  if (simulated && onLanding) {
+    // The drawing says it, right where the readings are.
+    return null;
+  }
   return (
     <output className="flex items-center gap-2 text-sm whitespace-nowrap">
       <span
