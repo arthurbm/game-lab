@@ -17,6 +17,7 @@ import { Running } from "@/components/guided/running";
 import type { SessionView } from "@/components/guided/running";
 import { SourceNote } from "@/components/source-note";
 import { usePressed } from "@/hooks/use-button-state";
+import { useIsSimulated } from "@/hooks/use-is-simulated";
 import { useLastController } from "@/hooks/use-last-controller";
 import { useTestFeed } from "@/hooks/use-test-feed";
 import { pageHead } from "@/lib/page-head";
@@ -43,24 +44,38 @@ const LivePanel = ({ info }: { info: ControllerInfo }) => (
   />
 );
 
+const idleTitle = (armed: boolean, simulated: boolean) => {
+  if (simulated) {
+    return m.press_sim_ready();
+  }
+  return armed ? m.bench_guided_let_go() : m.bench_guided_start_title();
+};
+
 const Idle = () => {
   const connected = useControllerStore(
     (state) => state.connection.status === "connected"
   );
   const last = useLastController();
   const armed = useTestStore((state) => state.stage === "armed");
+  const simulated = useIsSimulated();
   const run = useTestStore((state) => state.run);
   return (
     <main className="grid flex-1 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
       <section className="@container flex min-w-0 flex-col justify-center gap-6 p-4 sm:p-8 lg:border-r lg:border-rule">
         <h1 className="type-poster text-[clamp(3.25rem,17cqw,8rem)] text-balance">
-          {armed ? m.bench_guided_let_go() : m.bench_guided_start_title()}
+          {idleTitle(armed, simulated)}
         </h1>
         {connected ? (
           <>
             <div className="flex max-w-prose flex-col gap-3 text-lg leading-relaxed">
-              <p>{m.bench_guided_intro_pace()}</p>
-              <p>{m.bench_guided_intro_fault()}</p>
+              {simulated ? (
+                <p>{m.press_sim_ready_text()}</p>
+              ) : (
+                <>
+                  <p>{m.bench_guided_intro_pace()}</p>
+                  <p>{m.bench_guided_intro_fault()}</p>
+                </>
+              )}
             </div>
             <div>
               <Button variant="outline" size="lg" onClick={() => run("start")}>

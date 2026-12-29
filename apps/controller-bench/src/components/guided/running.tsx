@@ -18,6 +18,7 @@ import { ConnectionNotice } from "@/components/connection-notice";
 import { LiveSourceTag } from "@/components/source-tag";
 import type { Session, Step } from "@/diagnosis/contract";
 import { useControllerFrame } from "@/hooks/use-controller-frame";
+import { useIsSimulated } from "@/hooks/use-is-simulated";
 import { decimalMark } from "@/lib/format";
 import { VERDICT_TONES, stepName, verdictName } from "@/lib/parts";
 import { m } from "@/paraglide/messages.js";
@@ -26,7 +27,7 @@ import { useTestStore } from "@/stores/test-session";
 
 import { Checklist } from "./checklist";
 import { DrawingFigure, PanelFigure } from "./figure";
-import { requestFor } from "./request";
+import { demonstrationOf, requestFor } from "./request";
 
 /** The request's deadline or the step's progress, written on every frame. */
 export const StepRuler = () => {
@@ -171,6 +172,7 @@ export const Paused = () => {
   const connected = useControllerStore(
     (state) => state.connection.status === "connected"
   );
+  const simulated = useIsSimulated();
   const run = useTestStore((state) => state.run);
   const reset = useTestStore((state) => state.reset);
   if (!connected) {
@@ -200,7 +202,9 @@ export const Paused = () => {
         </>
       }
     >
-      <p>{m.bench_guided_resume_how()}</p>
+      <p>
+        {simulated ? m.press_sim_paused_text() : m.bench_guided_resume_how()}
+      </p>
     </Notice>
   );
 };
@@ -221,6 +225,7 @@ export const Running = ({ session }: { session: SessionView }) => {
 
   const step = session.steps[session.index];
   const { verb, target, how } = requestFor(step, model);
+  const simulated = useIsSimulated();
 
   return (
     <main className="flex flex-1 flex-col">
@@ -279,7 +284,9 @@ export const Running = ({ session }: { session: SessionView }) => {
                 {target}
               </span>
             </h1>
-            <p className="max-w-prose text-lg leading-snug sm:text-xl">{how}</p>
+            <p className="max-w-prose text-lg leading-snug sm:text-xl">
+              {simulated ? demonstrationOf(step, model) : how}
+            </p>
           </div>
 
           {stage === "running" ? (

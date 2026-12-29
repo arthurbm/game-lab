@@ -62,6 +62,14 @@ const pressed = (frame: ControllerFrame, previous: ControllerFrame) => {
   return BUTTONS.find((b) => frame.presses[b] > previous.presses[b]) ?? null;
 };
 
+/** A simulated controller presses by itself: that is not the visitor asking. */
+const isSimulated = () => {
+  const { connection } = useControllerStore.getState();
+  return (
+    connection.status === "connected" && connection.info.source === "simulator"
+  );
+};
+
 /** Different hardware or a different source means different steps and results. */
 const sameController = (a: ControllerInfo | null, b: ControllerInfo) =>
   a?.model === b.model && a.source === b.source;
@@ -144,7 +152,7 @@ export const useTestStore = create<TestStore>()((set, get) => {
     ...INITIAL,
     feed: (frame, previous) => {
       const { stage, armed, session } = get();
-      const button = pressed(frame, previous);
+      const button = isSimulated() ? null : pressed(frame, previous);
       switch (stage) {
         case "running": {
           if (session) {

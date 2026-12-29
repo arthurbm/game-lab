@@ -9,6 +9,8 @@ interface NoticeProps {
   /** What happens to the task in progress while there is no reading. */
   children?: React.ReactNode;
   className?: string;
+  /** false where the page already offers a simulation of its own. */
+  offerSimulation?: boolean;
 }
 
 const Simulate = () => {
@@ -20,12 +22,16 @@ const Simulate = () => {
   );
 };
 
-const NoController = ({ children, className }: NoticeProps) => (
+const NoController = ({
+  children,
+  className,
+  offerSimulation = true,
+}: NoticeProps) => (
   <Notice
     title={m.shell_connect_title()}
     className={className}
     aria-live="polite"
-    actions={<Simulate />}
+    actions={offerSimulation ? <Simulate /> : null}
   >
     <p>{m.shell_connect_how()}</p>
     <p>{m.shell_connect_cable()}</p>

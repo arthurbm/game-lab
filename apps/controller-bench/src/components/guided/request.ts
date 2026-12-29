@@ -104,3 +104,34 @@ export const requestFor = (step: Step, model: ControllerModel): Request => {
     }
   }
 };
+
+/** The same step told as something to watch, for a controller that plays alone. */
+export const demonstrationOf = (step: Step, model: ControllerModel): string => {
+  switch (step.kind) {
+    case "rest": {
+      return m.press_sim_rest();
+    }
+    case "button": {
+      const { button } = step;
+      return button === "ps"
+        ? m.press_sim_button_ps()
+        : m.press_sim_button({
+            button: TARGETS[button]?.() ?? buttonName(button, model),
+          });
+    }
+    case "trigger": {
+      return m.press_sim_trigger({ trigger: buttonName(step.trigger, model) });
+    }
+    case "stick": {
+      return step.stick === "left"
+        ? m.press_sim_stick_left()
+        : m.press_sim_stick_right();
+    }
+    case "touchpad": {
+      return m.press_sim_touchpad();
+    }
+    default: {
+      return step satisfies never;
+    }
+  }
+};

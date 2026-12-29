@@ -14,6 +14,7 @@ import { SourceTag } from "@/components/source-tag";
 import type { Report } from "@/diagnosis/contract";
 import { describeReport } from "@/diagnosis/describe";
 import { overallVerdict, stepsToRedo, verdictCounts } from "@/diagnosis/steps";
+import { useIsSimulated } from "@/hooks/use-is-simulated";
 import { m } from "@/paraglide/messages.js";
 import { downloadReport } from "@/reports/files";
 import { problemText } from "@/reports/problem";
@@ -98,6 +99,7 @@ export const SaveStatus = ({ report }: { report: Report }) => {
 /** Redo from the controller itself: hold any button. */
 export const Retest = ({ count }: { count: number }) => {
   const ruler = useRef<TickRulerHandle>(null);
+  const simulated = useIsSimulated();
   const run = useTestStore((state) => state.run);
   const connected = useControllerStore(
     (state) => state.connection.status === "connected"
@@ -115,9 +117,11 @@ export const Retest = ({ count }: { count: number }) => {
   return (
     <section className="flex flex-col gap-3 border-2 border-rule bg-card p-4">
       <h2 className="type-plate text-lg text-balance sm:text-xl">
-        {m.reports_retest_title({ count })}
+        {simulated
+          ? m.press_sim_retest({ count })
+          : m.reports_retest_title({ count })}
       </h2>
-      <TickRuler ref={ruler} />
+      {simulated ? null : <TickRuler ref={ruler} />}
       <div>
         <Button variant="outline" size="lg" onClick={() => run("retest")}>
           {m.reports_retest_mouse()}
