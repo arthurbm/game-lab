@@ -1,6 +1,6 @@
 import { Button } from "@lab/ui/components/button";
 import { Effect } from "effect";
-import { DownloadIcon, PrinterIcon } from "lucide-react";
+import { DownloadIcon, PrinterIcon, ZoomInIcon } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { RefObject } from "react";
 
@@ -17,7 +17,8 @@ import { prefersStill } from "@/press/motion";
 import { plateOf } from "@/press/plate";
 import { useTestStore } from "@/stores/test-session";
 
-import { Legend } from "./legend";
+import { Enlarged } from "./enlarged";
+import { Legend, LegendLinks, PRINT_ID } from "./legend";
 import { Engraving } from "./sheet";
 
 const PULL_MS = 1600;
@@ -115,6 +116,7 @@ const Exports = ({
 
 export const PressFinished = ({ report }: { report: Report }) => {
   const reset = useTestStore((state) => state.reset);
+  const [enlarged, setEnlarged] = useState(false);
   const heading = useRef<HTMLHeadingElement>(null);
   const svg = useRef<SVGSVGElement>(null);
   const paper = useRef<HTMLDivElement>(null);
@@ -132,32 +134,47 @@ export const PressFinished = ({ report }: { report: Report }) => {
     report.controller.capabilities
   ).filter(({ kind }) => kind !== "rest");
 
+  const label = m.press_print_label({
+    controller: plate.controller.name,
+    result: overall.label,
+  });
+  const text = {
+    date: formatDateTime(report.createdAt),
+    result: {
+      detail: m.reports_approved_count({
+        approved: counts.approved,
+        total,
+      }),
+      label: overall.label,
+    },
+    serial: report.id,
+  };
+
   return (
     <main className="flex flex-1 flex-col">
       <div className="grid flex-1 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] print:block">
         <div className="flex items-center justify-center bg-secondary p-4 sm:p-8 print:bg-transparent print:p-0">
           <div className="relative w-full max-w-[min(40rem,calc((100svh-9rem)/1.3))] min-w-72 print:max-w-none">
-            <div ref={paper} className="drop-shadow-lg print:drop-shadow-none">
-              <Engraving
-                ref={svg}
-                plate={plate}
-                label={m.press_print_label({
-                  controller: plate.controller.name,
-                  result: overall.label,
-                })}
-                text={{
-                  date: formatDateTime(report.createdAt),
-                  result: {
-                    detail: m.reports_approved_count({
-                      approved: counts.approved,
-                      total,
-                    }),
-                    label: overall.label,
-                  },
-                  serial: report.id,
-                }}
-                className="block w-full print:mx-auto print:h-[250mm] print:w-auto"
-              />
+            <div
+              ref={paper}
+              id={PRINT_ID}
+              className="scroll-mt-4 drop-shadow-lg print:drop-shadow-none"
+            >
+              <button
+                type="button"
+                aria-label={m.press_zoom_open()}
+                aria-haspopup="dialog"
+                onClick={() => setEnlarged(true)}
+                className="block w-full cursor-zoom-in focus-visible:outline-3 focus-visible:outline-offset-4 focus-visible:outline-ring"
+              >
+                <Engraving
+                  ref={svg}
+                  plate={plate}
+                  label={label}
+                  text={text}
+                  className="block w-full print:mx-auto print:h-[250mm] print:w-auto"
+                />
+              </button>
             </div>
             <div
               ref={cylinder}
@@ -180,6 +197,17 @@ export const PressFinished = ({ report }: { report: Report }) => {
             </h1>
             <SourceTag source={report.controller.source} />
           </div>
+          <Button
+            size="lg"
+            variant="outline"
+            aria-haspopup="dialog"
+            onClick={() => setEnlarged(true)}
+            className="h-11 self-start"
+          >
+            <ZoomInIcon data-icon="inline-start" />
+            {m.press_zoom_open()}
+          </Button>
+          <LegendLinks plate={plate} />
           <Exports id={report.id} svg={svg} />
           <SaveStatus report={report} />
           {failed.length > 0 ? <Retest count={failed.length} /> : null}
@@ -191,6 +219,16 @@ export const PressFinished = ({ report }: { report: Report }) => {
         </div>
       </div>
       <Legend report={report} plate={plate} />
+      {enlarged ? (
+        <Enlarged onClose={() => setEnlarged(false)}>
+          <Engraving
+            plate={plate}
+            label={label}
+            text={text}
+            className="block w-full"
+          />
+        </Enlarged>
+      ) : null}
     </main>
   );
 };

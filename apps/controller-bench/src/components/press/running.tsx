@@ -4,49 +4,49 @@ import { cn } from "cn";
 import { useEffect, useMemo, useRef } from "react";
 
 import { ButtonGlyph } from "@/components/button-glyph";
-import { requestFor } from "@/components/guided/request";
-import {
-  Paused,
-  Presses,
-  ReleaseHint,
-  StepRuler,
-} from "@/components/guided/running";
+import { demonstrationOf, requestFor } from "@/components/guided/request";
+import { Paused, Presses, StepRuler } from "@/components/guided/running";
 import type { SessionView } from "@/components/guided/running";
 import { LiveSourceTag } from "@/components/source-tag";
-import { stepName, verdictName } from "@/lib/parts";
+import type { Step } from "@/diagnosis/contract";
 import { m } from "@/paraglide/messages.js";
 import { OPERATIONS, operationOf } from "@/press/operations";
 import { plateOf } from "@/press/plate";
 import { useTestStore } from "@/stores/test-session";
 
+import { Announcer } from "./announcer";
 import { OperationList } from "./operation-list";
 import { PressView } from "./press-view";
+import { RequestCue, RequestTime } from "./request-cue";
 
-/** For screen readers: what just ended and what comes now. */
-const Progress = ({
-  session,
-  info,
-}: {
-  session: SessionView;
-  info: ControllerInfo;
-}) => {
-  const stamped = useTestStore((state) => state.stamped);
-  const step = session.steps[session.index];
+/** What to do now or, when nobody has to do anything, what is happening. */
+const Instruction = ({ step, info }: { step: Step; info: ControllerInfo }) => {
+  if (info.source === "simulator") {
+    return (
+      <p className="max-w-prose type-plate text-[clamp(1.125rem,4.5cqw,1.625rem)] text-balance">
+        {demonstrationOf(step, info.model)}
+      </p>
+    );
+  }
+  const { how, target, verb } = requestFor(step, info.model);
   return (
-    <p aria-live="polite" className="sr-only">
-      {stamped && stamped.step.kind !== "rest"
-        ? `${m.press_progress_last({
-            item: stepName(stamped.step, info.model),
-            verdict: verdictName(stamped.verdict),
-          })} `
-        : null}
-      {m.press_progress({
-        index: session.index + 1,
-        item: stepName(step, info.model),
-        operation: operationOf(step).title(),
-        total: session.steps.length,
-      })}
-    </p>
+    <>
+      <p className="flex flex-wrap items-center gap-x-3 type-plate text-[clamp(1.25rem,5.5cqw,2rem)]">
+        <span>{verb}:</span>
+        {step.kind === "button" ? (
+          <ButtonGlyph
+            button={step.button}
+            model={info.model}
+            className="size-[1.4em] stroke-3 text-signal-ink"
+          />
+        ) : null}
+        <span>{target}</span>
+      </p>
+      <p className="max-w-prose text-lg leading-snug">
+        {/* The guided test speaks of a needle, and here there is none. */}
+        {step.kind === "trigger" ? m.press_pressure_how() : how}
+      </p>
+    </>
   );
 };
 
@@ -81,7 +81,7 @@ export const PressRunning = ({
   const { index, results, steps } = session;
   const step = steps[index];
   const operation = operationOf(step);
-  const { how, target, verb } = requestFor(step, info.model);
+  const simulated = info.source === "simulator";
   const plate = useMemo(
     () =>
       plateOf({
@@ -98,7 +98,7 @@ export const PressRunning = ({
 
   return (
     <main className="flex flex-1 flex-col">
-      <Progress session={session} info={info} />
+      <Announcer info={info} />
       <div className="grid flex-1 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
         <section className="@container flex min-w-0 flex-col justify-between gap-5 p-4 sm:p-6 lg:border-r lg:border-rule">
           <div className="flex flex-wrap items-center justify-between gap-3">
@@ -121,35 +121,26 @@ export const PressRunning = ({
               {operation.title()}
             </h1>
             <p className="max-w-prose text-lg leading-snug">
-              {operation.effect()}
+              {(simulated && operation.simulatedEffect?.()) ||
+                operation.effect()}
             </p>
           </div>
 
           <div className="flex flex-col gap-3 border-t-2 border-rule pt-4">
-            <p className="flex flex-wrap items-center gap-x-3 type-plate text-[clamp(1.25rem,5.5cqw,2rem)]">
-              <span>{verb}:</span>
-              {step.kind === "button" ? (
-                <ButtonGlyph
-                  button={step.button}
-                  model={info.model}
-                  className="size-[1.4em] stroke-3 text-signal-ink"
-                />
-              ) : null}
-              <span>{target}</span>
-            </p>
-            <p className="max-w-prose text-lg leading-snug">
-              {/* The guided test speaks of a needle, and here there is none. */}
-              {step.kind === "trigger" ? m.press_pressure_how() : how}
-            </p>
+            <Instruction step={step} info={info} />
             {running ? (
               <div key={index} className="flex flex-col gap-4">
                 {step.kind === "button" ? (
-                  <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
-                    <Presses />
-                    <ReleaseHint />
-                  </div>
-                ) : null}
-                <StepRuler />
+                  <>
+                    <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+                      <Presses />
+                      <RequestCue />
+                    </div>
+                    <RequestTime />
+                  </>
+                ) : (
+                  <StepRuler />
+                )}
               </div>
             ) : (
               <Paused />
