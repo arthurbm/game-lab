@@ -8,6 +8,7 @@
 
 import { readFileSync, readdirSync } from "node:fs";
 
+import { FULL_DUALSHOCK4 } from "../contract";
 import type { ControllerInfo } from "../contract";
 
 const VENDOR = "054c";
@@ -109,6 +110,9 @@ const readBattery = (sysfs: string): ControllerInfo["battery"] => {
 };
 
 export const readInfo = (nodes: ControllerNodes): ControllerInfo => ({
+  model: "dualshock4",
+  source: "linux",
+  capabilities: FULL_DUALSHOCK4,
   name: nodes.name,
   hardwareVersion: shortHex(readText(`${nodes.sysfs}/hardware_version`)),
   firmwareVersion: shortHex(readText(`${nodes.sysfs}/firmware_version`)),

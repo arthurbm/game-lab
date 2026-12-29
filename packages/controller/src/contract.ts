@@ -1,8 +1,9 @@
 /**
- * Contrato entre leitura do controle (servidor), store, cena 3D, diagnóstico e UI.
- * Mudou aqui, mudou para todos: não altere sem combinar.
+ * What every controller source produces and every consumer reads: the store, the
+ * 3D scene, the diagnosis and the UI. Changing it changes all of them.
  */
 
+/** Named after the DualShock 4, but they mean positions: `cross` is the bottom face button. */
 export const BUTTONS = [
   "cross",
   "circle",
@@ -37,67 +38,115 @@ export interface Vec3 extends Vec2 {
   z: number;
 }
 
-/** Dedo no touchpad. x e y de 0 a 1, origem no canto superior esquerdo. */
+/** A finger on the touchpad. x and y go from 0 to 1, origin at the top left. */
 export interface Touch extends Vec2 {
   id: number;
 }
 
-/** Fotografia completa do controle em um instante. */
+/** A complete snapshot of the controller at one instant. */
 export interface ControllerFrame {
-  /** Relógio monotônico do servidor, em ms. */
+  /** The source's monotonic clock, in ms. */
   t: number;
   buttons: Record<ButtonId, boolean>;
   /**
-   * Total de vezes que cada botão desceu desde que a leitura começou.
-   * Cobre toques curtos que caem entre dois frames enviados à página.
+   * How many times each button has gone down since reading started. Covers
+   * short taps that fall between two frames.
    */
   presses: Record<ButtonId, number>;
-  /** -1 a 1. x positivo = direita, y positivo = para baixo. Sem zona morta. */
+  /** -1 to 1. Positive x is right, positive y is down. No dead zone. */
   sticks: Record<StickId, Vec2>;
-  /** 0 (solto) a 1 (fundo). */
+  /** 0 (released) to 1 (fully pressed). */
   triggers: Record<TriggerId, number>;
   touches: Touch[];
-  /** accel em g, gyro em graus por segundo, nos eixos crus do evdev. */
+  /** accel in g, gyro in degrees per second. */
   motion: { accel: Vec3; gyro: Vec3 };
+  /**
+   * When each raw reading since the previous frame arrived, in ms. Frames are
+   * capped at screen rate; these are not, so signal stability uses them.
+   */
+  samples: number[];
 }
 
-/** Nunca inclui o endereço do controle: o repositório é público. */
+export const CONTROLLER_MODELS = [
+  "dualshock4",
+  "dualsense",
+  "xbox-one",
+  "switch-pro",
+  "joy-con",
+  "unknown",
+] as const;
+export type ControllerModel = (typeof CONTROLLER_MODELS)[number];
+
+/** Where a reading comes from. "linux" exists only in local development. */
+export const SOURCES = ["linux", "webhid", "gamepad", "simulator"] as const;
+export type SourceId = (typeof SOURCES)[number];
+
+/** What this source can read from this controller. The rest stays untested. */
+export interface Capabilities {
+  buttons: ButtonId[];
+  /** false when L2 and R2 are plain buttons, as on Switch controllers. */
+  analogTriggers: boolean;
+  touchpad: boolean;
+  motion: boolean;
+  rumble: boolean;
+}
+
+/** Never includes the controller's address: reports can be shared. */
 export interface ControllerInfo {
+  model: ControllerModel;
+  source: SourceId;
+  /** As the device or browser reports it. */
   name: string;
-  /** Ex.: "0xb408". */
+  capabilities: Capabilities;
+  /** E.g. "0xb408". */
   hardwareVersion: string | null;
-  /** Ex.: "0xa007". */
+  /** E.g. "0xa007". */
   firmwareVersion: string | null;
-  connection: "usb" | "bluetooth";
-  /** level vai de 0 a 1. */
+  connection: "usb" | "bluetooth" | "unknown";
+  /** level goes from 0 to 1. */
   battery: { level: number; charging: boolean } | null;
 }
 
+export type DisconnectReason =
+  | "not-found"
+  | "unplugged"
+  | "no-permission"
+  | "server";
+
 export type StreamEvent =
   | { type: "connected"; info: ControllerInfo }
-  | {
-      type: "disconnected";
-      reason: "not-found" | "unplugged" | "no-permission";
-    }
+  | { type: "disconnected"; reason: DisconnectReason }
   | { type: "frame"; frame: ControllerFrame };
 
-/** GET, text/event-stream. Cada `data:` é um StreamEvent em JSON. */
+/** GET, text/event-stream. Each `data:` is a StreamEvent as JSON. */
 export const STREAM_PATH = "/api/controller/stream";
 
-export const emptyFrame = (): ControllerFrame => {
-  const fill = <T>(value: T) =>
-    Object.fromEntries(BUTTONS.map((b) => [b, value])) as Record<ButtonId, T>;
-  return {
-    t: 0,
-    buttons: fill(false),
-    presses: fill(0),
-    sticks: { left: { x: 0, y: 0 }, right: { x: 0, y: 0 } },
-    triggers: { l2: 0, r2: 0 },
-    touches: [],
-    motion: { accel: { x: 0, y: 0, z: 0 }, gyro: { x: 0, y: 0, z: 0 } },
-  };
+export const FULL_DUALSHOCK4: Capabilities = {
+  analogTriggers: true,
+  buttons: [...BUTTONS],
+  motion: true,
+  rumble: false,
+  touchpad: true,
 };
 
+const everyButton = <T>(value: T) =>
+  Object.fromEntries(BUTTONS.map((button) => [button, value])) as Record<
+    ButtonId,
+    T
+  >;
+
+export const emptyFrame = (): ControllerFrame => ({
+  buttons: everyButton(false),
+  motion: { accel: { x: 0, y: 0, z: 0 }, gyro: { x: 0, y: 0, z: 0 } },
+  presses: everyButton(0),
+  samples: [],
+  sticks: { left: { x: 0, y: 0 }, right: { x: 0, y: 0 } },
+  t: 0,
+  touches: [],
+  triggers: { l2: 0, r2: 0 },
+});
+
+// Replaced by app messages in the i18n pass.
 export const BUTTON_LABELS: Record<ButtonId, string> = {
   cross: "Xis",
   circle: "Círculo",

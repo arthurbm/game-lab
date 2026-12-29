@@ -257,6 +257,7 @@ export class ControllerState {
     });
     return {
       t: round(t, 1),
+      samples: [],
       buttons: { ...buttons },
       presses: { ...presses },
       sticks: { left: stick("left"), right: stick("right") },

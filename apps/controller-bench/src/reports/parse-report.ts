@@ -1,4 +1,4 @@
-import { BUTTONS } from "@lab/controller/contract";
+import { BUTTONS, FULL_DUALSHOCK4 } from "@lab/controller/contract";
 import type { ControllerInfo } from "@lab/controller/contract";
 
 import { VERDICT_LABELS } from "@/diagnosis/contract";
@@ -134,6 +134,9 @@ const parseController = (value: unknown): ControllerInfo => {
   const battery =
     fields.battery === null ? null : object(fields.battery, "battery");
   return {
+    model: "dualshock4",
+    source: "linux",
+    capabilities: FULL_DUALSHOCK4,
     name: text(fields.name, "controller.name"),
     hardwareVersion: optionalText("hardwareVersion"),
     firmwareVersion: optionalText("firmwareVersion"),

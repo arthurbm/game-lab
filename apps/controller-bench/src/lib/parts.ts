@@ -1,4 +1,4 @@
-import type { ButtonId } from "@lab/controller/contract";
+import type { ButtonId, ControllerModel } from "@lab/controller/contract";
 import type { CalloutSide } from "@lab/ui/components/manual/callout";
 import type { StampTone } from "@lab/ui/components/manual/stamp";
 
@@ -90,6 +90,12 @@ export const stepName = (step: Step): string => {
     }
   }
 };
+
+/** Every UI name goes through these two, so labels follow the model and locale. */
+export const buttonName = (
+  button: ButtonId,
+  _model: ControllerModel = "dualshock4"
+): string => PART_BY_BUTTON[button].name;
 
 export const stepKey = (step: Step): string => {
   switch (step.kind) {

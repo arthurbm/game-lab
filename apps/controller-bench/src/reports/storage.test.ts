@@ -4,6 +4,8 @@ import { mkdtemp, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
+import { FULL_DUALSHOCK4 } from "@lab/controller/contract";
+
 import { engine } from "@/diagnosis/engine";
 
 import { readReport, readReports, writeReport } from "./storage";
@@ -22,6 +24,9 @@ const report = (second: number) =>
       hardwareVersion: "0xb408",
       firmwareVersion: null,
       connection: "usb",
+      model: "dualshock4",
+      source: "linux",
+      capabilities: FULL_DUALSHOCK4,
       battery: { level: 0.5, charging: true },
     },
     new Date(2026, 11, 28, 18, 15, second)

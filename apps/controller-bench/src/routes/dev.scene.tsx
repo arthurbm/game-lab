@@ -1,4 +1,9 @@
-import { BUTTONS, BUTTON_LABELS, emptyFrame } from "@lab/controller/contract";
+import {
+  FULL_DUALSHOCK4,
+  BUTTONS,
+  BUTTON_LABELS,
+  emptyFrame,
+} from "@lab/controller/contract";
 import type { ButtonId, ControllerFrame } from "@lab/controller/contract";
 import { useControllerStore } from "@lab/controller/store";
 import { createFileRoute } from "@tanstack/react-router";
@@ -88,6 +93,9 @@ const SceneBench = () => {
       type: "connected",
       info: {
         name: "Bancada",
+        model: "dualshock4",
+        source: "simulator",
+        capabilities: FULL_DUALSHOCK4,
         hardwareVersion: null,
         firmwareVersion: null,
         connection: "usb",

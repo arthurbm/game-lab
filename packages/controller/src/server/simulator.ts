@@ -1,4 +1,4 @@
-import { emptyFrame } from "../contract";
+import { FULL_DUALSHOCK4, emptyFrame } from "../contract";
 import type { ButtonId, ControllerFrame, StreamEvent } from "../contract";
 import { FRAME_INTERVAL_MS } from "./frame-pacer";
 
@@ -118,7 +118,10 @@ export const startSimulator = (
   emit({
     type: "connected",
     info: {
-      name: "DualShock 4 (simulado)",
+      model: "dualshock4",
+      source: "simulator",
+      capabilities: FULL_DUALSHOCK4,
+      name: "DualShock 4",
       hardwareVersion: "0xb408",
       firmwareVersion: "0xa007",
       connection: "usb",

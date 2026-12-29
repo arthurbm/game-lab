@@ -3,7 +3,7 @@
   "tasks": {
     "build": {
       "dependsOn": ["^build"],
-      "outputs": ["dist/**"]
+      "outputs": [".cloudflare/**"]
     },
     "check-types": {
       "dependsOn": ["^check-types"]

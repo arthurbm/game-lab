@@ -15,6 +15,7 @@ import { cn } from "cn";
 
 import { AppHeader } from "@/components/app-header";
 import { useInputGuard } from "@/hooks/use-input-guard";
+import { getLocale } from "@/paraglide/runtime.js";
 import { THEME_SCRIPT } from "@/stores/ui";
 
 import appCss from "@lab/ui/globals.css?url";
@@ -63,7 +64,7 @@ const Failure = ({ error, reset }: ErrorComponentProps) => (
 
 const RootDocument = ({ children }: { children: React.ReactNode }) => (
   // A classe do tema entra antes da hidratação, por isso o aviso é suprimido.
-  <html lang="pt-BR" suppressHydrationWarning>
+  <html lang={getLocale()} suppressHydrationWarning>
     <head>
       <HeadContent />
     </head>

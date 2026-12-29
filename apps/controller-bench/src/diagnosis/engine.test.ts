@@ -1,7 +1,7 @@
 /// <reference types="bun" />
 import { describe, expect, test } from "bun:test";
 
-import { BUTTONS, emptyFrame } from "@lab/controller/contract";
+import { BUTTONS, FULL_DUALSHOCK4, emptyFrame } from "@lab/controller/contract";
 import type {
   ButtonId,
   ControllerFrame,
@@ -14,6 +14,9 @@ import { DEFAULT_STEPS, engine } from "./engine";
 
 const TICK = 16;
 const INFO: ControllerInfo = {
+  model: "dualshock4",
+  source: "simulator",
+  capabilities: FULL_DUALSHOCK4,
   name: "Teste",
   hardwareVersion: null,
   firmwareVersion: null,
