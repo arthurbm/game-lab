@@ -7,7 +7,7 @@
     "build": "vite build",
     "check-types": "bun run generate && bun check",
     "test": "bun run generate && bun test",
-    "generate": "bun scripts/generate.ts && tsr generate",
+    "generate": "bun scripts/generate.ts",
     "deploy": "cf deploy"
   },
   "dependencies": {

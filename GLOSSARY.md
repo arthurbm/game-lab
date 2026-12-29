@@ -1,29 +1,60 @@
-# game-console-lab
+# game-lab
 
-Laboratório pessoal de experimentos com videogames: diagnóstico, conserto e modificação dos consoles e controles do dono.
+A personal lab for experiments with games: diagnosing, repairing and modding the owner's consoles and controllers, and building small games.
 
 ## Language
 
 **Console**:
-O videogame em si, como o PS4. Tem botão de ligar próprio, independente do **Controle**.
-_Avoid_: videogame, aparelho
+The game machine itself, such as the PS4. It has its own power button, independent of the **Controller**.
+_Avoid_: video game, device
+_PT-BR_: Console
 
-**Controle**:
-O periférico com que se joga em um **Console**, como o DualShock 4.
-_Avoid_: joystick, manete, gamepad
+**Controller**:
+The peripheral used to play on a **Console** or a PC, such as the DualShock 4.
+_Avoid_: joystick, gamepad, pad
+_PT-BR_: Controle (never "joystick", "manete" or "gamepad")
 
-**Botão PS**:
-O botão central do **Controle**, que liga o **Controle** e o identifica no **Console**.
-_Avoid_: botão do meio, botão home, botão do PlayStation
+**PS button**:
+The center button of a PlayStation **Controller**. It turns the **Controller** on and identifies it to the **Console**.
+_Avoid_: home button, middle button
+_PT-BR_: Botão PS
 
-**Ligar o controle**:
-Fazer o **Controle** sair do estado desligado e se conectar a um **Console**. É diferente de ligar o **Console**.
-_Avoid_: ligar (sem dizer o quê)
+**Turn on the controller**:
+Take the **Controller** out of its off state and connect it to a **Console** or PC. Different from turning on the **Console**.
+_Avoid_: turn on (without saying what)
+_PT-BR_: Ligar o controle
 
-**Laudo**:
-O parecer sobre o estado de cada entrada de um **Controle** em uma data, produzido por um teste guiado.
-_Avoid_: relatório, log, resultado
+**Test bench**:
+The app where a **Controller** is tested: it shows every input live, runs the **Guided test** and keeps the **Reports**.
+_Avoid_: bench (on first mention), tester
+_PT-BR_: Bancada
 
-**Bancada**:
-O app em que se testa um **Controle**: mostra cada entrada ao vivo, conduz o teste guiado e guarda o **Laudo**.
-_Avoid_: app, site, web
+**Guided test**:
+The step-by-step check that asks for one input at a time and ends in a **Report**.
+_Avoid_: wizard, calibration
+_PT-BR_: Teste guiado
+
+**Report**:
+The dated findings on every input of a **Controller**, produced by a **Guided test**. "Diagnostic report" on first mention.
+_Avoid_: log, result, service report
+_PT-BR_: Laudo (never "relatório")
+
+**Drift**:
+A stick that reads away from its center with nobody touching it.
+_Avoid_: calibration error
+_PT-BR_: Drift
+
+**Signal stability**:
+How evenly readings from a **Controller** reach the browser: gaps, stutters and drops.
+_Avoid_: polling rate, latency
+_PT-BR_: Estabilidade do sinal
+
+**Simulated fault**:
+A made-up defect in a simulated **Controller**, always labelled as a simulation.
+_Avoid_: demo, fake
+_PT-BR_: Defeito simulado
+
+**Engraving press**:
+The game in which the player's own measurements print an engraving.
+_Avoid_: minigame, print shop
+_PT-BR_: Prensa de gravura
