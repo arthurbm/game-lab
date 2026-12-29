@@ -3,6 +3,7 @@ import type { Mesh, V3 } from "../geometry";
 import { cell, lettering } from "../print";
 import type { Art, Decal } from "../print";
 import type { ControllerBuild, PartSpec } from "../types";
+import { CIRCLE, CROSS, RING, SQUARE, TRIANGLE } from "./glyphs";
 
 const speakerHoles = [5, 4, 3]
   .flatMap((count, row) =>
@@ -19,15 +20,11 @@ const barcode = Array.from({ length: 46 }, (_, i) => {
 }).join("");
 
 const ART = {
-  triangle: cell(0, 0, `<path d="M128 34L222 196H34Z"/>`),
-  circle: cell(1, 0, `<circle cx="128" cy="128" r="88"/>`),
-  cross: cell(2, 0, `<path d="M50 50L206 206M206 50L50 206"/>`),
-  square: cell(3, 0, `<rect x="48" y="48" width="160" height="160"/>`),
-  ps: cell(
-    4,
-    0,
-    `<circle cx="128" cy="128" r="76" stroke-width="22"/><circle cx="128" cy="128" r="20" fill="#fff" stroke="none"/>`
-  ),
+  triangle: cell(0, 0, TRIANGLE),
+  circle: cell(1, 0, CIRCLE),
+  cross: cell(2, 0, CROSS),
+  square: cell(3, 0, SQUARE),
+  ps: cell(4, 0, RING),
   arrow: cell(
     5,
     0,

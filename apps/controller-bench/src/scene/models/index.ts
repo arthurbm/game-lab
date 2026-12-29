@@ -1,11 +1,13 @@
 import type { ControllerModel } from "@lab/controller/contract";
 
+import { dualsense } from "./dualsense";
 import { dualshock4 } from "./dualshock4";
 import type { DrawnModel, SceneModel } from "./types";
 
 /** Only plain data: safe to import on the server and without Three.js. */
 const MODELS: Partial<Record<DrawnModel, SceneModel>> = {
   dualshock4,
+  dualsense,
 };
 
 export const DRAWN_MODELS = Object.values(MODELS);

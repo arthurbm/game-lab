@@ -30,3 +30,41 @@ Changes made in this project (scripts/build-model.ts)
 - A light strip added at the top of the touchpad, as in the controller's second
   version.
 - Visibility data of the parts computed for the callout lines.
+
+
+dualsense.glb, dualsense.svg: DualSense (folder "DualSense")
+
+Author
+larf, "3D Controller Overlay"
+https://github.com/larfingshnew/3d-controller-overlay
+Files used: https://github.com/larfingshnew/3d-controller-overlay/tree/77dde7b5/models
+
+Licence
+MIT License, Copyright (c) 2024 Larf. Full text:
+
+  Permission is hereby granted, free of charge, to any person obtaining a copy
+  of this software and associated documentation files (the "Software"), to deal
+  in the Software without restriction, including without limitation the rights
+  to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+  copies of the Software, and to permit persons to whom the Software is
+  furnished to do so, subject to the following conditions:
+
+  The above copyright notice and this permission notice shall be included in all
+  copies or substantial portions of the Software.
+
+  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+  IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+  FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+  AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+  LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+  OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+  SOFTWARE.
+
+Changes made in this project (scripts/build-model.ts)
+- OBJ files joined into a single GLB per controller, with one node and one pivot
+  per part. Each stick's three files became one part.
+- Every triangle split in four along the curve of its normals, to round coarse
+  outlines. Normals recomputed, with breaks at the folds. Positions quantized.
+- Original textures not used, and with them no maker's logo. Symbols and letters
+  redrawn in an atlas of our own; the central button got a neutral ring.
+- Visibility data of the parts computed for the callout lines.

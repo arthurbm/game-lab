@@ -7,6 +7,7 @@ import type { Surface, V3 } from "./geometry";
 /** Single-stroke letters on a 4 x 6 grid, in technical lettering style. */
 export const LETTERS: Record<string, string> = {
   A: "M0 6L2 0L4 6M.8 4H3.2",
+  B: "M0 0V6H2.5C4.7 6 4.7 2.9 2.4 2.9H0M2.4 2.9C4.2 2.9 4.2 0 2.2 0H0",
   E: "M4 0H0V6H4M0 3H3.2",
   H: "M0 0V6M4 0V6M0 3H4",
   I: "M2 0V6",
@@ -18,6 +19,8 @@ export const LETTERS: Record<string, string> = {
   S: "M3.9 1.2C3.6-.4 .2-.4 .2 1.6C.2 3.4 4 2.6 4 4.5C4 6.4 .3 6.4 0 4.7",
   T: "M0 0H4M2 0V6",
   X: "M0 0L4 6M4 0L0 6",
+  Y: "M0 0L2 3L4 0M2 3V6",
+  Z: "M0 0H4L0 6H4",
   "1": "M.8 1.2L2.4 0V6",
   "2": "M.1 1.6C.1-.5 3.9-.5 3.9 1.6C3.9 3.2 .6 4.4 0 6H4",
 };

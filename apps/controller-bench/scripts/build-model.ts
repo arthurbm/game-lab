@@ -14,11 +14,12 @@ import { KHRMeshQuantization } from "@gltf-transform/extensions";
 
 import { DRAWN_MODELS } from "../src/scene/models";
 import { assemble } from "./model/assemble";
+import { dualsense } from "./model/controllers/dualsense";
 import { dualshock4 } from "./model/controllers/dualshock4";
 import { drawStill } from "./model/still";
 import type { ControllerBuild } from "./model/types";
 
-const BUILDS: Record<string, ControllerBuild> = { dualshock4 };
+const BUILDS: Record<string, ControllerBuild> = { dualshock4, dualsense };
 
 const [model = "", source, output = "public/models"] = process.argv.slice(2);
 const build = BUILDS[model];
