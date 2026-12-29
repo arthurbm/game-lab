@@ -1,7 +1,7 @@
 import { FULL_DUALSHOCK4, BUTTONS, emptyFrame } from "@lab/controller/contract";
 import type { ButtonId, ControllerFrame } from "@lab/controller/contract";
 import { useControllerStore } from "@lab/controller/store";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, notFound } from "@tanstack/react-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { CSSProperties } from "react";
 
@@ -492,7 +492,15 @@ const StickRanges = () => (
   </>
 );
 
-export const Route = createFileRoute("/dev/scene")({ component: SceneBench });
+export const Route = createFileRoute("/dev/scene")({
+  // A tool for whoever works on the scene, not for visitors.
+  beforeLoad: () => {
+    if (!import.meta.env.DEV) {
+      throw notFound();
+    }
+  },
+  component: SceneBench,
+});
 
 const PALETTES: Record<"light" | "dark", ScenePalette> = {
   light: {

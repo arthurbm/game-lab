@@ -4,9 +4,9 @@ A personal lab for experiments with games: diagnosing, repairing and modding con
 
 ## Experiments
 
-| App                                 | What it does                                                                                                                                               |
-| ----------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [Test bench](apps/controller-bench) | Checks whether a controller works properly, in the browser: live readings on a 3D model, a guided test and a diagnostic report. In English and Portuguese. |
+| App                                                                                                    | What it does                                                                                                                                               |
+| ------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [Test bench](apps/controller-bench) · [open it](https://controller-bench.arthurmedeiros32.workers.dev) | Checks whether a controller works properly, in the browser: live readings on a 3D model, a guided test and a diagnostic report. In English and Portuguese. |
 
 ## Run it
 
