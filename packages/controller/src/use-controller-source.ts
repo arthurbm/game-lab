@@ -9,6 +9,7 @@ import type { SourceMode } from "./browser-manager";
 import type { SourceId } from "./contract";
 import type { SimulatedFault } from "./sources/faults";
 import type { ManualSource } from "./sources/manual";
+import type { SimulatedModel } from "./sources/simulated-models";
 import type { HidRequestResult } from "./sources/webhid";
 import { useControllerStore } from "./store";
 
@@ -22,8 +23,8 @@ export interface ControllerSourceControls {
   canUseWebHid: boolean;
   /** Call it straight from a click: the browser refuses otherwise. */
   connectHid: () => Promise<HidRequestResult>;
-  /** Default fault: "none". */
-  simulate: (fault?: SimulatedFault) => void;
+  /** By default, a DualShock 4 without a fault. */
+  simulate: (fault?: SimulatedFault, model?: SimulatedModel) => void;
   driveManually: (source: ManualSource) => void;
   /** Leaves both simulations and goes back to the real controller. */
   stopSimulating: () => void;

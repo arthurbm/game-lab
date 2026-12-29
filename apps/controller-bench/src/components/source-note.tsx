@@ -20,12 +20,14 @@ export const SourceNote = ({ className }: { className?: string }) => {
 
   const readMoreFromIt = async () => {
     setFailed(false);
-    try {
-      await connectHid();
-    } catch {
-      setFailed(true);
-    }
+    const result = await connectHid();
+    setFailed(result !== "granted");
   };
+
+  const guessed = useControllerStore(
+    ({ connection }) =>
+      connection.status === "connected" && connection.info.modelGuessed === true
+  );
 
   const frame = cn(
     "flex flex-wrap items-center gap-x-4 gap-y-2 border-rule bg-card px-3 py-2 text-sm sm:px-4",
@@ -42,6 +44,9 @@ export const SourceNote = ({ className }: { className?: string }) => {
         ) : null}
       </div>
     );
+  }
+  if (guessed) {
+    return <p className={cn(frame, "max-w-none")}>{m.shell_model_guessed()}</p>;
   }
   if (!readMore) {
     return null;

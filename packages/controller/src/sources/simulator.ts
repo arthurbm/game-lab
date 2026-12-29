@@ -1,8 +1,8 @@
-/** A simulated DualShock 4 that plays by itself, on the server and in the browser. */
+/** A simulated controller that plays by itself, on the server and in the browser. */
 
 import { Effect, Queue, Stream } from "effect";
 
-import { FULL_DUALSHOCK4, emptyFrame } from "../contract";
+import { emptyFrame } from "../contract";
 import type {
   ButtonId,
   ControllerFrame,
@@ -12,6 +12,8 @@ import type {
 import { FRAME_INTERVAL_MS } from "../frame-pacer";
 import { bounces, isDead, leftStickReading, r2Reading } from "./faults";
 import type { SimulatedFault } from "./faults";
+import { limitFrame, simulatedInfo } from "./simulated-models";
+import type { SimulatedModel } from "./simulated-models";
 import type { ControllerSource } from "./source";
 
 /**
@@ -163,32 +165,36 @@ export const simulatedSamples = (from: number, to: number): number[] => {
   return samples;
 };
 
-export const SIMULATED_INFO: ControllerInfo = {
-  battery: { charging: true, level: 0.75 },
-  capabilities: FULL_DUALSHOCK4,
-  connection: "usb",
-  firmwareVersion: "0xa007",
-  hardwareVersion: "0xb408",
-  model: "dualshock4",
-  name: "DualShock 4",
-  source: "simulator",
-};
+export const SIMULATED_INFO: ControllerInfo = simulatedInfo("dualshock4");
 
-/** Connects at once, then sends what `read` returns, at screen rate. */
+/**
+ * Connects at once, then sends what `read` returns, at screen rate. `info` is
+ * asked every time: when its answer changes, another controller has connected.
+ */
 export const simulatedEvents = (
-  read: (t: number, start: number) => ControllerFrame
+  read: (t: number, start: number) => ControllerFrame,
+  info: () => ControllerInfo = () => SIMULATED_INFO
 ): Stream.Stream<StreamEvent> =>
   Stream.callback<StreamEvent>((queue) =>
     Effect.acquireRelease(
       Effect.sync(() => {
-        Queue.offerUnsafe(queue, { info: SIMULATED_INFO, type: "connected" });
+        let connected = info();
+        Queue.offerUnsafe(queue, { info: connected, type: "connected" });
         const start = performance.now();
         let previous = start;
         return setInterval(() => {
+          const current = info();
+          if (current !== connected) {
+            connected = current;
+            Queue.offerUnsafe(queue, { info: current, type: "connected" });
+          }
           const t = performance.now();
           const samples = simulatedSamples(previous, t);
           previous = t;
-          const frame = { ...read(t, start), samples, t };
+          const frame = limitFrame(
+            { ...read(t, start), samples, t },
+            current.capabilities
+          );
           Queue.offerUnsafe(queue, { frame, type: "frame" });
         }, FRAME_INTERVAL_MS);
       }),
@@ -197,8 +203,12 @@ export const simulatedEvents = (
   );
 
 export const createSimulatorSource = (
-  fault: SimulatedFault = "none"
+  fault: SimulatedFault = "none",
+  model: SimulatedModel = "dualshock4"
 ): ControllerSource => ({
-  events: simulatedEvents((t, start) => simulatedFrame(t - start, fault)),
+  events: simulatedEvents(
+    (t, start) => simulatedFrame(t - start, fault),
+    () => simulatedInfo(model)
+  ),
   id: "simulator",
 });

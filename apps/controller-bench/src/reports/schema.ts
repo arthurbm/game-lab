@@ -118,6 +118,7 @@ export const ReportSchema = Schema.Struct({
     }),
     connection: Schema.Literals(["usb", "bluetooth", "unknown"]),
     model: Schema.Literals(CONTROLLER_MODELS),
+    modelGuessed: Schema.optional(Schema.Boolean),
     source: Schema.Literals(SOURCES),
   }),
   schema: Schema.Literal(2),

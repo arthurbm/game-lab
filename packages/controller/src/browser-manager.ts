@@ -8,6 +8,7 @@ import type { SimulatedFault } from "./sources/faults";
 import { createGamepadSource } from "./sources/gamepad";
 import { createLinuxSource } from "./sources/linux";
 import type { ManualSource } from "./sources/manual";
+import type { SimulatedModel } from "./sources/simulated-models";
 import { createSimulatorSource } from "./sources/simulator";
 import { createWebHidSource } from "./sources/webhid";
 import type { HidRequestResult } from "./sources/webhid";
@@ -55,8 +56,11 @@ export const startReading = (): (() => void) => {
 };
 
 /** Replaces the real controller with one that plays by itself. */
-export const simulate = (fault: SimulatedFault = "none"): void => {
-  manager.force(createSimulatorSource(fault));
+export const simulate = (
+  fault: SimulatedFault = "none",
+  model: SimulatedModel = "dualshock4"
+): void => {
+  manager.force(createSimulatorSource(fault, model));
   useSourceStore.setState({ fault, mode: "simulator" });
 };
 

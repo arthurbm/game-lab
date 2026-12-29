@@ -81,12 +81,19 @@ const CHROME_ID =
 const FIREFOX_ID = /^(?<vendor>[\da-f]{1,4})-(?<product>[\da-f]{1,4})-/iu;
 const CHROME_SUFFIX =
   /\s*\((?:[^()]*Vendor: |[^()]*STANDARD GAMEPAD)[^()]*\)$/u;
+/**
+ * Windows hands over XInput controllers without brand or model. They all follow
+ * the Xbox layout, so that is what the page draws and names, saying it is a guess.
+ */
+const XINPUT = /xinput/iu;
 /** Some systems name a Bluetooth device after its address. */
 const ADDRESS = /(?:[\da-f]{2}[:-]){5}[\da-f]{2}/giu;
 
 export interface GamepadIdentity {
   name: string;
   model: ControllerModel;
+  /** Only the family is certain: see XINPUT. */
+  guessed: boolean;
   /** Lower-case hex, four digits. null when the browser hides them. */
   vendor: string | null;
   product: string | null;
@@ -103,12 +110,14 @@ export const identifyGamepad = (id: string): GamepadIdentity => {
     .trim();
 
   let model: ControllerModel = MODELS[`${vendor}:${product}`] ?? "unknown";
-  // Chrome on Windows calls everything behind XInput "Xbox 360 Controller" and
-  // hides the numbers. That could be any brand, so it stays unknown.
   if (vendor === MICROSOFT && product && XBOX_ONE_PRODUCTS.has(product)) {
     model = "xbox-one";
   }
-  return { model, name, product, vendor };
+  const guessed = model === "unknown" && vendor === null && XINPUT.test(id);
+  if (guessed) {
+    model = "xbox-one";
+  }
+  return { guessed, model, name, product, vendor };
 };
 
 /**

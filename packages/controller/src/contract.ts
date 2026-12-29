@@ -99,6 +99,8 @@ export interface Capabilities {
 /** Never includes the controller's address: reports can be shared. */
 export interface ControllerInfo {
   model: ControllerModel;
+  /** true when the system hides the model and only its family is known. */
+  modelGuessed?: boolean;
   source: SourceId;
   /** As the device or browser reports it. */
   name: string;

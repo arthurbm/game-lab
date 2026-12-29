@@ -56,6 +56,7 @@ const infoOf = (pad: GamepadLike): ControllerInfo => {
     firmwareVersion: null,
     hardwareVersion: null,
     model: identity.model,
+    ...(identity.guessed && { modelGuessed: true }),
     name: identity.name,
     source: "gamepad",
   };

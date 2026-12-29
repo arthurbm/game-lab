@@ -61,6 +61,7 @@ describe("identification", () => {
       "54c-9cc-Wireless Controller",
     ]) {
       expect(identifyGamepad(id)).toEqual({
+        guessed: false,
         model: "dualshock4",
         name: "Wireless Controller",
         product: "09cc",
@@ -79,10 +80,22 @@ describe("identification", () => {
     expect(model("054c-0ce6-DualSense Wireless Controller")).toBe("dualsense");
   });
 
-  test("XInput hides who made it", () => {
+  test("XInput hides who made it: the family is a guess, and says so", () => {
     expect(
       identifyGamepad("Xbox 360 Controller (XInput STANDARD GAMEPAD)")
-    ).toMatchObject({ model: "unknown", name: "Xbox 360 Controller" });
+    ).toMatchObject({
+      guessed: true,
+      model: "xbox-one",
+      name: "Xbox 360 Controller",
+    });
+    expect(identifyGamepad("xinput")).toMatchObject({
+      guessed: true,
+      model: "xbox-one",
+    });
+    // A brand we do not draw is not an Xbox just because it is a gamepad.
+    expect(
+      identifyGamepad("Pad (STANDARD GAMEPAD Vendor: 2dc8 Product: 3106)")
+    ).toMatchObject({ guessed: false, model: "unknown" });
   });
 
   test("an address in the name does not go through", () => {
