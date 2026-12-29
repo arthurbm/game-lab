@@ -11,3 +11,6 @@ export const RING = `<circle cx="128" cy="128" r="76" stroke-width="22"/><circle
 /** One letter, or a short name, centred in the cell. */
 export const name = (text: string, height = 126) =>
   lettering(text, 128, 128, height, height / 7);
+
+export const PLUS = `<path stroke-width="34" d="M128 44V212M44 128H212"/>`;
+export const MINUS = `<path stroke-width="34" d="M44 128H212"/>`;
