@@ -1,36 +1,44 @@
 import { useControllerStore } from "@lab/controller/store";
 import type { RootState } from "@react-three/fiber";
-import { MathUtils, PerspectiveCamera, Quaternion } from "three";
+import {
+  MathUtils,
+  PerspectiveCamera,
+  Quaternion,
+  Raycaster,
+  Vector2,
+  Vector3,
+} from "three";
 import type { Object3D } from "three";
 
+import { FIELD_OF_VIEW } from "./camera-rig";
 import type { CameraRig } from "./camera-rig";
-import type { Anchors, ControllerSceneProps } from "./contract";
+import type { Anchors, ControllerSceneProps, PartId } from "./contract";
 import { ControllerModel } from "./controller-model";
+import type { Picked } from "./controller-model";
 import { InkPipeline } from "./ink-pipeline";
 import { motionFusion } from "./motion-fusion";
 import type { InkPalette } from "./palette";
+import { settle } from "./spring";
 
 /** Target samples per device pixel, from the best to the lightest. */
-const QUALITY = [2, 1.5, 1];
+const QUALITY = [2, 1.5, 1, 0.75];
 const MAX_BUFFER_PIXELS = 7_000_000;
+/** Identical frames in a row before the loop goes to sleep. */
+const STILL_FRAMES = 12;
 
 export type LoopProps = Omit<ControllerSceneProps, "className" | "palette"> & {
+  hovered: PartId | null;
   palette: InkPalette;
   rig: CameraRig;
   reducedMotion: boolean;
 };
 
-/** Eases towards the goal and lands on it, so the drawing can come to rest. */
-const settle = (
-  value: number,
-  goal: number,
-  speed: number,
-  dt: number,
-  slack: number
-) => {
-  const next = MathUtils.damp(value, goal, speed, dt);
-  return Math.abs(next - goal) < slack ? goal : next;
-};
+const NOBODY: PartId[] = [];
+
+/** CSS pixels that one unit of the model takes, around the framed point. */
+export const pixelsPerUnit = ({ size }: RootState, rig: CameraRig) =>
+  size.height /
+  (2 * rig.distance * Math.tan((FIELD_OF_VIEW * MathUtils.DEG2RAD) / 2));
 
 /** Everything that happens on a frame, outside React. */
 export class SceneLoop {
@@ -38,6 +46,9 @@ export class SceneLoop {
   private readonly ink: InkPipeline;
   private readonly anchors: Anchors = {};
   private readonly turn = new Quaternion();
+  private readonly offset = new Vector3();
+  private readonly raycaster = new Raycaster();
+  private readonly pointer = new Vector2();
   private explode: number;
   private power = 0;
   private clock = 0;
@@ -47,6 +58,7 @@ export class SceneLoop {
   private quality = 0;
   private slow = 0;
   private counted = 0;
+  private still = 0;
 
   constructor(source: Object3D, explode: number) {
     this.model = new ControllerModel(source);
@@ -54,23 +66,18 @@ export class SceneLoop {
     this.explode = explode;
   }
 
+  /** Returns true while there is movement left to draw. */
   frame(state: RootState, rawDelta: number, props: LoopProps) {
     const { scene, camera, size } = state;
     if (!(camera instanceof PerspectiveCamera)) {
-      return;
+      return false;
     }
-    // After the tab sleeps, the first interval is huge.
-    const dt = Math.min(rawDelta, 0.05);
+    // After a pause, the first interval counts the whole time asleep.
+    const asleep = this.still >= STILL_FRAMES;
+    const dt = asleep ? 1 / 60 : Math.min(rawDelta, 0.05);
     this.clock += dt;
     this.updateModel(props, dt);
-    props.rig.update(camera, {
-      aspect: size.width / Math.max(1, size.height),
-      dt,
-      explode: this.explode,
-      guided: props.view === "guided",
-      instant: props.reducedMotion,
-      target: props.target ?? null,
-    });
+    this.aim(camera, size.width / Math.max(1, size.height), props, dt);
     scene.updateMatrixWorld();
 
     if (props.onAnchors) {
@@ -80,10 +87,54 @@ export class SceneLoop {
 
     if (this.unchanged(state, camera, props.palette)) {
       this.counted = 0;
-      return;
+      this.still += 1;
+      if (this.still === STILL_FRAMES && this.quality > 0) {
+        // Movement hides a coarse drawing; at rest there is time for a fine one.
+        this.draw(state, camera, QUALITY[0]);
+      }
+      return this.still < STILL_FRAMES;
     }
-    this.watchPace(rawDelta);
-    this.draw(state, camera);
+    if (!asleep) {
+      this.watchPace(rawDelta);
+    }
+    this.still = 0;
+    this.draw(state, camera, QUALITY[this.quality]);
+    return true;
+  }
+
+  /** Draws again even if nothing changed: the canvas lost what it had. */
+  forget() {
+    this.drawn.length = 0;
+    this.still = 0;
+  }
+
+  /**
+   * The part at a point of the canvas, in CSS pixels. `slop` widens the aim for
+   * fingers and small drawings: the exact point always wins.
+   */
+  pick({ camera, size }: RootState, x: number, y: number, slop: number) {
+    const at = (px: number, py: number): Picked | null => {
+      this.pointer.set((px / size.width) * 2 - 1, 1 - (py / size.height) * 2);
+      this.raycaster.setFromCamera(this.pointer, camera);
+      return this.model.pick(this.raycaster);
+    };
+    const exact = at(x, y);
+    if (exact) {
+      return exact;
+    }
+    for (const reach of slop > 0 ? [slop / 2, slop] : []) {
+      for (let i = 0; i < 8; i += 1) {
+        const angle = (i * Math.PI) / 4;
+        const near = at(
+          x + Math.cos(angle) * reach,
+          y + Math.sin(angle) * reach
+        );
+        if (near) {
+          return near;
+        }
+      }
+    }
+    return null;
   }
 
   private updateModel(props: LoopProps, dt: number) {
@@ -114,12 +165,39 @@ export class SceneLoop {
     }
 
     model.update({
+      dt,
       explode: this.explode,
+      hovered: props.hovered,
+      instant: reducedMotion,
       palette,
       power: this.power,
       pulse: reducedMotion ? 0.8 : 0.5 - 0.5 * Math.cos(this.clock * 5.2),
+      suspects: props.suspects ?? NOBODY,
       target: props.target ?? null,
       verdicts: props.verdicts ?? {},
+    });
+  }
+
+  private aim(
+    camera: PerspectiveCamera,
+    aspect: number,
+    props: LoopProps,
+    dt: number
+  ) {
+    const requested = props.view === "guided" ? props.target : null;
+    const framed = props.focus ?? requested ?? null;
+    if (framed) {
+      this.model.offsetOf(framed, this.explode, this.offset);
+    } else {
+      this.offset.set(0, 0, 0);
+    }
+    props.rig.update(camera, {
+      aspect,
+      dt,
+      explode: this.explode,
+      framed,
+      instant: props.reducedMotion,
+      offset: this.offset,
     });
   }
 
@@ -157,10 +235,14 @@ export class SceneLoop {
   /** Lowers the density if the graphics card cannot keep the screen's pace. */
   private watchPace(rawDelta: number) {
     this.counted += 1;
-    if (rawDelta > 0.024 && rawDelta < 0.2) {
+    // The slower the frame, the sooner to give up on the current density.
+    if (rawDelta > 0.05 && rawDelta < 2) {
+      this.slow += Math.min(20, rawDelta * 60);
+    } else if (rawDelta > 0.024) {
       this.slow += 1;
     }
-    if (this.counted >= 90) {
+    const verySlow = this.slow > 60;
+    if (this.counted >= 90 || verySlow) {
       if (this.slow > 45 && this.quality < QUALITY.length - 1) {
         this.quality += 1;
       }
@@ -169,11 +251,15 @@ export class SceneLoop {
     }
   }
 
-  private draw({ gl, scene, size }: RootState, camera: PerspectiveCamera) {
+  private draw(
+    { gl, scene, size }: RootState,
+    camera: PerspectiveCamera,
+    density: number
+  ) {
     const ratio = gl.getPixelRatio();
     const pixels = size.width * size.height * ratio * ratio;
     const samples = Math.min(
-      QUALITY[this.quality] / Math.min(ratio, 1.6),
+      density / Math.min(ratio, 1.6),
       Math.sqrt(MAX_BUFFER_PIXELS / pixels)
     );
     this.ink.resize(gl, samples);

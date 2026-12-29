@@ -11,7 +11,12 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 import { VERDICT_LABELS } from "@/diagnosis/contract";
 import type { Verdict } from "@/diagnosis/contract";
-import type { Anchors, PartId, ScenePalette } from "@/scene/contract";
+import type {
+  Anchors,
+  PartId,
+  SceneGestures,
+  ScenePalette,
+} from "@/scene/contract";
 import { ControllerScene, recentreMotion } from "@/scene/controller-scene";
 import { PART_IDS } from "@/scene/parts";
 
@@ -26,6 +31,9 @@ interface Bench {
   theme: "light" | "dark";
   view: "live" | "guided" | "static";
   target: PartId | null;
+  focus: PartId | null;
+  suspects: PartId[];
+  interactive: boolean;
   explode: number;
   followMotion: boolean;
   verdicts: boolean;
@@ -71,11 +79,33 @@ const setPressed = (frame: ControllerFrame, id: ButtonId, down: boolean) => {
   frame.buttons[id] = down;
 };
 
+/** What a page has to do with the gestures: write them to the store. */
+const INTERACTIVE: SceneGestures = {
+  onPartPress: (part, down) =>
+    applyFrame((frame) => setPressed(frame, part, down)),
+  onStickMove: (stick, position) =>
+    applyFrame((frame) => {
+      frame.sticks[stick] = position ?? { x: 0, y: 0 };
+    }),
+  onTriggerMove: (trigger, value) =>
+    applyFrame((frame) => {
+      frame.triggers[trigger] = value;
+    }),
+};
+
+const PART_OPTIONS = {
+  "": "None",
+  ...Object.fromEntries(PART_IDS.map((id) => [id, id])),
+};
+
 const SceneBench = () => {
   const [bench, setBench] = useState<Bench>({
     theme: "light",
     view: "live",
     target: null,
+    focus: null,
+    suspects: [],
+    interactive: false,
     explode: 0,
     followMotion: false,
     verdicts: false,
@@ -162,7 +192,7 @@ const SceneBench = () => {
   return (
     <main
       style={{ background: palette.paper, color: palette.ink }}
-      className="fixed inset-0 z-50 grid grid-cols-[1fr_17rem] text-sm"
+      className="fixed inset-0 z-50 grid grid-cols-1 grid-rows-2 text-sm md:grid-cols-[1fr_17rem] md:grid-rows-1"
     >
       <div className="relative min-w-0">
         <ControllerScene
@@ -174,6 +204,9 @@ const SceneBench = () => {
           followMotion={bench.followMotion}
           verdicts={verdicts}
           onAnchors={onAnchors}
+          focus={bench.focus}
+          suspects={bench.suspects}
+          {...(bench.interactive ? INTERACTIVE : {})}
         />
         {bench.anchors && (
           <div className="pointer-events-none absolute inset-0 overflow-hidden">
@@ -221,11 +254,40 @@ const SceneBench = () => {
         <Choice<PartId | "">
           label="Requested part"
           value={bench.target ?? ""}
-          options={{
-            "": "None",
-            ...Object.fromEntries(PART_IDS.map((id) => [id, id])),
-          }}
+          options={PART_OPTIONS}
           onChange={(id) => patch({ target: id || null })}
+        />
+        <Choice<PartId | "">
+          label="Focus"
+          value={bench.focus ?? ""}
+          options={PART_OPTIONS}
+          onChange={(id) => patch({ focus: id || null })}
+        />
+        <label className="flex flex-col gap-1">
+          Suspects
+          <select
+            multiple
+            size={4}
+            className="rounded border bg-transparent px-2 py-1"
+            value={bench.suspects}
+            onChange={(e) => {
+              const chosen = new Set(
+                [...e.target.selectedOptions].map((o) => o.value)
+              );
+              patch({ suspects: PART_IDS.filter((id) => chosen.has(id)) });
+            }}
+          >
+            {PART_IDS.map((id) => (
+              <option key={id} value={id}>
+                {id}
+              </option>
+            ))}
+          </select>
+        </label>
+        <Toggle
+          label="Interactive"
+          checked={bench.interactive}
+          onChange={(on) => patch({ interactive: on })}
         />
         <Range
           label="Explode"

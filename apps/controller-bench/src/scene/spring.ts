@@ -1,3 +1,17 @@
+import { MathUtils } from "three";
+
+/** Eases towards the goal and lands on it, so the drawing can come to rest. */
+export const settle = (
+  value: number,
+  goal: number,
+  speed: number,
+  dt: number,
+  slack: number
+) => {
+  const next = MathUtils.damp(value, goal, speed, dt);
+  return Math.abs(next - goal) < slack ? goal : next;
+};
+
 /** Critically damped spring, stable at any frame length. */
 export class Spring {
   value: number;

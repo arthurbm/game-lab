@@ -97,6 +97,10 @@ export class CameraRig {
   private started = false;
   private dragging = false;
 
+  get distance() {
+    return this.channels.distance.value;
+  }
+
   drag(dx: number, dy: number) {
     this.dragging = true;
     this.orbit.azimuth -= dx * 0.008;
@@ -109,6 +113,14 @@ export class CameraRig {
 
   zoom(factor: number) {
     this.orbit.zoom = MathUtils.clamp(this.orbit.zoom * factor, 0.45, 1.5);
+  }
+
+  /** Turns a movement on screen into the controller's own left-right, front-back. */
+  toController(dx: number, dy: number) {
+    const { value } = this.channels.azimuth;
+    const cos = Math.cos(value);
+    const sin = Math.sin(value);
+    return { x: dx * cos + dy * sin, y: dy * cos - dx * sin };
   }
 
   /** Back to the rest pose by the shortest way. */
@@ -125,18 +137,20 @@ export class CameraRig {
   update(
     camera: PerspectiveCamera,
     options: {
-      guided: boolean;
-      target: PartId | null;
+      /** Part to frame. null leaves the camera to the user. */
+      framed: PartId | null;
+      /** Where the exploded view took the framed part. */
+      offset: Vector3;
       explode: number;
       aspect: number;
       instant: boolean;
       dt: number;
     }
   ) {
-    const { guided, target, explode, aspect, instant, dt } = options;
-    const base = guided && target ? GUIDED[target] : HOME;
-    const spread = guided && target ? 0 : explode;
-    if (guided && (this.orbit.azimuth || this.orbit.polar)) {
+    const { framed, offset, explode, aspect, instant, dt } = options;
+    const base = framed ? GUIDED[framed] : HOME;
+    const spread = framed ? 0 : explode;
+    if (framed && (this.orbit.azimuth || this.orbit.polar)) {
       this.reset();
     }
 
@@ -152,9 +166,9 @@ export class CameraRig {
       Math.max(height / slope, width / (slope * aspect)) * this.orbit.zoom;
 
     const goals = {
-      x: mix(base.target.x, EXPLODED.target.x, spread),
-      y: mix(base.target.y, EXPLODED.target.y, spread),
-      z: mix(base.target.z, EXPLODED.target.z, spread),
+      x: mix(base.target.x, EXPLODED.target.x, spread) + offset.x,
+      y: mix(base.target.y, EXPLODED.target.y, spread) + offset.y,
+      z: mix(base.target.z, EXPLODED.target.z, spread) + offset.z,
       azimuth: azimuth + this.orbit.azimuth,
       polar: polar + this.orbit.polar,
       distance,

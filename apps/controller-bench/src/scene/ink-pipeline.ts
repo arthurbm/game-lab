@@ -64,7 +64,8 @@ const inkShader = `
   uniform float uBold;     // reach of the outer outline
   uniform float uNear, uFar;
   uniform vec2 uSlope;     // tangent of the half angle, per axis
-  uniform vec3 uInk;
+  uniform vec3 uInk, uPaper, uFault;
+  uniform float uSuspicion;
 
   float viewZ(float depth) {
     return (uNear * uFar) / ((uFar - uNear) * depth - uFar);
@@ -79,8 +80,33 @@ const inkShader = `
     return vec3(xy, sqrt(max(0.0, 1.0 - dot(xy, xy))));
   }
 
+  // The part number carries fading below 0.5 and suspicion above it.
+  float fadeOf(float part) {
+    float f = fract(part);
+    return f < 0.45 ? f / 0.4 : 0.0;
+  }
+
+  float suspicionOf(float part) {
+    float f = fract(part);
+    return f > 0.45 ? (f - 0.5) / 0.4 : 0.0;
+  }
+
+  // Ring around the suspects, on both sides of their border.
+  float suspectEdge(vec2 uv, float part) {
+    float own = suspicionOf(part);
+    float ring = 0.0;
+    float strength = own;
+    for (int i = 0; i < 12; i++) {
+      float a = float(i) * 0.5235988;
+      float other = suspicionOf(texture(uData, uv + vec2(cos(a), sin(a)) * uTexel * uBold * 2.2).z);
+      strength = max(strength, other);
+      if ((other > 0.0) != (own > 0.0)) ring += 0.34;
+    }
+    return min(1.0, ring) * strength;
+  }
+
   // x: silhouette outline, y: border between parts, z: edge within a part.
-  vec3 edgesAt(vec2 uv, vec4 data, float depth) {
+  vec3 edgesAt(vec2 uv, vec4 data, float depth, inout float fade) {
     bool empty = depth >= 1.0;
     vec3 edges = vec3(0.0);
 
@@ -92,6 +118,7 @@ const inkShader = `
       // An assembly line is not a part: it gets no outline.
       if (empty && texture(uData, at).z == ${LINE_ID.toFixed(1)}) continue;
       edges.x += 0.4;
+      if (empty) fade = max(fade, fadeOf(texture(uData, at).z));
     }
     // The closer to the border, the more neighbours differ: hence the soft edge.
     edges.x = min(1.0, edges.x);
@@ -127,9 +154,14 @@ const inkShader = `
       vec4 data = texture(uData, uv);
       float depth = texture(uDepth, uv).r;
       vec4 surface = depth < 1.0 ? vec4(texture(uColor, uv).rgb, 1.0) : vec4(0.0);
-      vec3 edges = edgesAt(uv, data, depth);
+      float fade = fadeOf(data.z);
+      vec3 edges = edgesAt(uv, data, depth, fade);
       float ink = max(edges.x, max(edges.y * 0.92, edges.z * 0.62));
-      total += mix(surface, vec4(uInk, 1.0), ink);
+      vec4 inked = mix(surface, vec4(mix(uInk, uPaper, fade * 0.62), 1.0), ink);
+      if (uSuspicion > 0.0) {
+        inked = mix(inked, vec4(uFault, 1.0), suspectEdge(uv, data.z));
+      }
+      total += inked;
     }
     total *= 0.25;
 
@@ -194,6 +226,9 @@ export class InkPipeline {
       fragmentShader: inkShader,
       uniforms: {
         uInk: shared.uInk,
+        uPaper: shared.uPaper,
+        uFault: shared.uFault,
+        uSuspicion: shared.uSuspicion,
         uColor: { value: this.data.textures[0] },
         uData: { value: this.data.textures[1] },
         uDepth: { value: this.data.depthTexture },

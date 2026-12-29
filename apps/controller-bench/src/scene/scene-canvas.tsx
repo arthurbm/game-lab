@@ -1,41 +1,109 @@
-import { Canvas, useFrame, useLoader, useThree } from "@react-three/fiber";
-import { Suspense, useEffect, useMemo, useRef, useState } from "react";
+import { useControllerStore } from "@lab/controller/store";
+import {
+  Canvas,
+  invalidate,
+  useFrame,
+  useLoader,
+  useThree,
+} from "@react-three/fiber";
+import type { RootState } from "@react-three/fiber";
+import {
+  Suspense,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
+import type { RefObject } from "react";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 
 import { CameraRig, FIELD_OF_VIEW } from "./camera-rig";
-import type { ControllerSceneProps } from "./contract";
+import type { ControllerSceneProps, PartId, SceneGestures } from "./contract";
+import { OrbitGestures } from "./orbit-gestures";
 import { readPalette } from "./palette";
-import { SceneLoop } from "./scene-loop";
+import { PartGestures } from "./part-gestures";
+import { SceneLoop, pixelsPerUnit } from "./scene-loop";
 
 const MODEL_URL = "/models/dualshock4.glb";
+/** Callouts move with the page too: idle anchors are still sent this often. */
+const ANCHOR_HEARTBEAT_MS = 250;
+/** Drag that tilts a stick all the way, in units of the model. */
+const STICK_REACH = 0.15;
+/** Below this a finger could not choose the tilt. */
+const MIN_STICK_REACH = 26;
+
+/** The running loop and the canvas it draws on. */
+interface Running {
+  loop: SceneLoop;
+  root: () => RootState;
+}
 
 type StageProps = Omit<ControllerSceneProps, "className"> & {
   rig: CameraRig;
   reducedMotion: boolean;
+  hovered: PartId | null;
+  connect: (running: Running | null) => void;
+  onReady?: () => void;
 };
 
 const Stage = (props: StageProps) => {
+  const { connect, onReady } = props;
   const gltf = useLoader(GLTFLoader, MODEL_URL);
   const get = useThree((state) => state.get);
   const palette = useMemo(() => readPalette(props.palette), [props.palette]);
-  const loop = useRef<SceneLoop | null>(null);
+  const running = useRef<SceneLoop | null>(null);
+  const announced = useRef(false);
+  const heartbeat = useRef<ReturnType<typeof setTimeout>>(undefined);
   // A drawing that starts open does not play the opening.
   const explodeAtStart = useRef(props.explode ?? 0);
 
   useEffect(() => {
-    const made = new SceneLoop(gltf.scene, explodeAtStart.current);
-    loop.current = made;
-    const { scene } = get();
-    scene.add(made.model.group);
-    return () => {
-      loop.current = null;
-      scene.remove(made.model.group);
-      made.dispose();
+    const loop = new SceneLoop(gltf.scene, explodeAtStart.current);
+    running.current = loop;
+    connect({ loop, root: get });
+    const { gl, scene } = get();
+    scene.add(loop.model.group);
+    const redraw = () => {
+      loop.forget();
+      invalidate();
     };
-  }, [gltf, get]);
+    gl.domElement.addEventListener("webglcontextrestored", redraw);
+    invalidate();
+    return () => {
+      running.current = null;
+      connect(null);
+      gl.domElement.removeEventListener("webglcontextrestored", redraw);
+      scene.remove(loop.model.group);
+      loop.dispose();
+    };
+  }, [gltf, get, connect]);
+
+  // The canvas draws on demand. What asks for a frame: a new render of this
+  // component, the controller, and movement that has not ended yet.
+  useEffect(() => {
+    invalidate();
+  });
+  useEffect(() => {
+    const unsubscribe = useControllerStore.subscribe(() => invalidate());
+    return () => {
+      unsubscribe();
+      clearTimeout(heartbeat.current);
+    };
+  }, []);
 
   useFrame((state, delta) => {
-    loop.current?.frame(state, delta, { ...props, palette });
+    const moving = running.current?.frame(state, delta, { ...props, palette });
+    clearTimeout(heartbeat.current);
+    if (moving) {
+      invalidate();
+      if (!announced.current) {
+        announced.current = true;
+        onReady?.();
+      }
+    } else if (props.onAnchors) {
+      heartbeat.current = setTimeout(invalidate, ANCHOR_HEARTBEAT_MS);
+    }
   }, 1);
 
   return null;
@@ -76,80 +144,109 @@ const useOnScreen = () => {
   return { ref, onScreen };
 };
 
-export default function SceneCanvas(props: ControllerSceneProps) {
-  const { view } = props;
+type SceneCanvasProps = Omit<ControllerSceneProps, "className"> & {
+  /** Called once, when the drawing first reaches the screen. */
+  onReady?: () => void;
+};
+
+/** Reports presses and stick movement while `active`. */
+const usePartGestures = (
+  element: RefObject<HTMLElement | null>,
+  running: RefObject<Running | null>,
+  rig: CameraRig,
+  active: boolean,
+  props: SceneCanvasProps
+) => {
+  const [hovered, setHovered] = useState<PartId | null>(null);
+  const callbacks = useRef<SceneGestures>(props);
+
+  useEffect(() => {
+    callbacks.current = props;
+  }, [props]);
+
+  useEffect(() => {
+    if (!active || !element.current) {
+      return;
+    }
+    const target = element.current;
+    const made = new PartGestures(target, {
+      callbacks: () => callbacks.current,
+      onHover: setHovered,
+      pick: (x, y, slop) => {
+        if (!running.current) {
+          return null;
+        }
+        const { loop, root } = running.current;
+        const box = target.getBoundingClientRect();
+        return loop.pick(root(), x - box.x, y - box.y, slop);
+      },
+      stickReach: () => {
+        const unit = running.current
+          ? pixelsPerUnit(running.current.root(), rig)
+          : 0;
+        return Math.max(MIN_STICK_REACH, unit * STICK_REACH);
+      },
+      toController: (dx, dy) => rig.toController(dx, dy),
+    });
+    return () => made.dispose();
+  }, [active, element, running, rig]);
+
+  return hovered;
+};
+
+/**
+ * One canvas for as long as the component lives: changing the view, the focus
+ * or the theme keeps it.
+ */
+export default function SceneCanvas(props: SceneCanvasProps) {
+  const { view, focus, onPartPress, onStickMove, onTriggerMove } = props;
   const rig = useMemo(() => new CameraRig(), []);
   const reducedMotion = useReducedMotion();
   const { ref, onScreen } = useOnScreen();
-  const pointers = useRef(new Map<number, { x: number; y: number }>());
-  const orbit = view === "live";
+  const running = useRef<Running | null>(null);
+  const connect = useCallback((next: Running | null) => {
+    running.current = next;
+  }, []);
+  const interactive = Boolean(onPartPress ?? onStickMove ?? onTriggerMove);
+  const orbit = view === "live" && !interactive && !focus;
+  const hovered = usePartGestures(ref, running, rig, interactive, props);
 
   useEffect(() => {
-    if (!orbit) {
-      pointers.current.clear();
-      rig.endDrag();
-      rig.reset();
+    if (!orbit || !ref.current) {
+      return;
     }
-  }, [orbit, rig]);
+    const gestures = new OrbitGestures(ref.current, rig, invalidate);
+    return () => gestures.dispose();
+  }, [orbit, ref, rig]);
 
   return (
     <div
       ref={ref}
       style={{
-        position: "absolute",
         inset: 0,
+        position: "absolute",
+        // In interactive mode the page scrolls from anywhere but the sticks,
+        // which PartGestures holds on its own.
         touchAction: orbit ? "none" : "auto",
-        cursor: orbit ? "grab" : "default",
+        userSelect: interactive ? "none" : undefined,
       }}
-      onPointerDown={(e) => {
-        if (!orbit) {
-          return;
-        }
-        e.currentTarget.setPointerCapture(e.pointerId);
-        pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
-      }}
-      onPointerMove={(e) => {
-        const last = pointers.current.get(e.pointerId);
-        if (!last) {
-          return;
-        }
-        const others = [...pointers.current].filter(
-          ([id]) => id !== e.pointerId
-        );
-        if (others.length === 0) {
-          rig.drag(e.clientX - last.x, e.clientY - last.y);
-        } else {
-          const [[, other]] = others;
-          const before = Math.hypot(last.x - other.x, last.y - other.y);
-          const after = Math.hypot(e.clientX - other.x, e.clientY - other.y);
-          if (after > 0) {
-            rig.zoom(before / after);
-          }
-        }
-        pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
-      }}
-      onPointerUp={(e) => {
-        pointers.current.delete(e.pointerId);
-        if (pointers.current.size === 0) {
-          rig.endDrag();
-        }
-      }}
-      onPointerCancel={(e) => {
-        pointers.current.delete(e.pointerId);
-        rig.endDrag();
-      }}
-      onDoubleClick={() => rig.reset()}
     >
       <Canvas
         flat
         linear
         dpr={[1, 2]}
-        frameloop={onScreen ? "always" : "never"}
+        frameloop={onScreen ? "demand" : "never"}
         camera={{ fov: FIELD_OF_VIEW, position: [0, 6, 4] }}
-        gl={{ antialias: false, alpha: true, stencil: false, depth: false }}
+        gl={{ alpha: true, antialias: false, depth: false, stencil: false }}
       >
         <Suspense fallback={null}>
-          <Stage {...props} rig={rig} reducedMotion={reducedMotion} />
+          <Stage
+            {...props}
+            connect={connect}
+            hovered={hovered}
+            rig={rig}
+            reducedMotion={reducedMotion}
+          />
         </Suspense>
       </Canvas>
     </div>

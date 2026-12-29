@@ -14,6 +14,7 @@ import {
 import type {
   Object3D,
   PerspectiveCamera,
+  Raycaster,
   ShaderMaterial,
   Texture,
 } from "three";
@@ -34,6 +35,7 @@ import {
   TRIGGER_TRAVEL,
 } from "./parts";
 import type { NodeSpec } from "./parts";
+import { settle } from "./spring";
 import {
   Tint,
   createAssemblyMaterial,
@@ -48,6 +50,15 @@ interface Piece {
   tint: Tint;
   innerTint: Tint;
   materials: ShaderMaterial[];
+  /** 0 to 1: how suspicious the part looks, and how faded. */
+  mark: number;
+  fade: number;
+}
+
+/** What lies under a point of the screen. */
+export interface Picked {
+  part: PartId;
+  button: ButtonId | null;
 }
 
 interface Paint {
@@ -61,6 +72,12 @@ export interface ModelState {
   /** 0 to 1: how strong the requested part's pulse is right now. */
   pulse: number;
   verdicts: Partial<Record<PartId, Verdict>>;
+  suspects: PartId[];
+  /** Part under the mouse. */
+  hovered: PartId | null;
+  dt: number;
+  /** Jump instead of easing. */
+  instant: boolean;
   explode: number;
   /** 0 to 1: the controller's light is on. */
   power: number;
@@ -105,6 +122,19 @@ const ASSEMBLY_POINTS: Record<string, [number, number, number][]> = {
   ],
   ports: [],
   "light-strip": [],
+};
+
+/** Moves a part towards suspicion or towards the faded background. */
+const accuse = (
+  piece: Piece,
+  { suspects, dt, instant }: Pick<ModelState, "suspects" | "dt" | "instant">
+) => {
+  const { part, inner } = piece.spec;
+  const accused = suspects.some((id) => id === part || id === inner);
+  const mark = accused ? 1 : 0;
+  const fade = suspects.length > 0 && !accused ? 1 : 0;
+  piece.mark = instant ? mark : settle(piece.mark, mark, 9, dt, 0.004);
+  piece.fade = instant ? fade : settle(piece.fade, fade, 9, dt, 0.004);
 };
 
 const padX = (v: number) => (v * 2 - 1) * PAD.halfWidth;
@@ -169,7 +199,16 @@ export class ControllerModel {
         node.add(new Mesh(geometry, material));
       }
       this.group.add(node);
-      this.pieces.push({ spec, node, home, tint, innerTint, materials });
+      this.pieces.push({
+        fade: 0,
+        home,
+        innerTint,
+        mark: 0,
+        materials,
+        node,
+        spec,
+        tint,
+      });
 
       const anchors = original.userData.anchors as
         | Partial<Record<PartId, BakedAnchor>>
@@ -217,12 +256,15 @@ export class ControllerModel {
       ["uShade", palette.bodyShade],
       ["uPart", palette.part],
       ["uActive", palette.active],
+      ["uFault", palette.verdicts["no-response"]],
     ] as const) {
       this.shared[key].value.copy(color);
     }
     this.assembly.uniforms.uExplode.value = explode;
     this.lines.visible = explode > 0.01;
     this.mixPaints(state);
+    let suspicion = 0;
+    let faded = 0;
 
     for (const piece of this.pieces) {
       const { spec, node, home } = piece;
@@ -232,8 +274,13 @@ export class ControllerModel {
         home.z + spec.explode[2] * explode
       );
       this.pose(piece);
+      accuse(piece, state);
       this.paint(piece);
+      suspicion = Math.max(suspicion, piece.mark);
+      faded = Math.max(faded, piece.fade);
     }
+    this.shared.uSuspicion.value = suspicion;
+    this.assembly.uniforms.uFade.value = faded;
   }
 
   private pose({ spec, node }: Piece) {
@@ -267,7 +314,8 @@ export class ControllerModel {
     return this.input.sticks[spec.part?.slice("stick-".length) as StickId];
   }
 
-  private mixPaints({ palette, target, pulse, verdicts, power }: ModelState) {
+  private mixPaints(state: ModelState) {
+    const { palette, target, pulse, verdicts, power, hovered } = state;
     for (const id of PART_IDS) {
       const paint = this.paints[id];
       paint.tint.clear();
@@ -287,6 +335,9 @@ export class ControllerModel {
         paint.tint.layer(palette.target, 0.3 + pulse * 0.62);
         paint.glow = Math.max(paint.glow, pulse * 0.9);
       }
+      if (hovered === id) {
+        paint.tint.layer(palette.active, 0.22);
+      }
       if (id in this.input.buttons) {
         const { glow } = this.input.buttons[id as ButtonId];
         // The trigger's gauge already shows its travel; the digital click only adds to it.
@@ -299,6 +350,10 @@ export class ControllerModel {
 
   private paint(piece: Piece) {
     const { spec, tint, innerTint, materials } = piece;
+    for (const material of materials) {
+      material.uniforms.uMark.value = piece.mark;
+      material.uniforms.uFade.value = piece.fade;
+    }
     if (!spec.part) {
       return;
     }
@@ -372,10 +427,39 @@ export class ControllerModel {
     }
   }
 
+  /** Where the exploded view takes a part. */
+  offsetOf(part: PartId, explode: number, into: Vector3) {
+    const piece = this.pieces.find(
+      ({ spec }) => spec.part === part || spec.inner === part
+    );
+    return into
+      .set(...(piece?.spec.explode ?? [0, 0, 0]))
+      .multiplyScalar(explode);
+  }
+
+  /** The nearest thing on the ray, if it is a part and not the shell. */
+  pick(raycaster: Raycaster): Picked | null {
+    const [hit] = raycaster.intersectObject(this.group, true);
+    const piece = this.pieces.find(({ node }) => node === hit?.object.parent);
+    if (!piece?.spec.part) {
+      return null;
+    }
+    const { part, inner, kind } = piece.spec;
+    const button = kind === KIND.stick ? inner : part;
+    return {
+      button:
+        button && button in this.input.buttons ? (button as ButtonId) : null,
+      part,
+    };
+  }
+
   /** Everything that changes the drawing, to skip identical frames. */
   signature(into: number[]) {
-    for (const { node, tint, innerTint, materials } of this.pieces) {
+    for (const piece of this.pieces) {
+      const { node, tint, innerTint, materials } = piece;
       into.push(
+        piece.mark,
+        piece.fade,
         ...node.position.toArray(),
         node.quaternion.x,
         node.quaternion.z,

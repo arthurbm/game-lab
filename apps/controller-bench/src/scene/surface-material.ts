@@ -48,6 +48,9 @@ export interface SharedUniforms {
   uShade: IUniform<Color>;
   uPart: IUniform<Color>;
   uActive: IUniform<Color>;
+  uFault: IUniform<Color>;
+  /** 0 to 1: strongest suspicion in the scene. 0 skips its outline. */
+  uSuspicion: IUniform<number>;
   [name: string]: IUniform;
 }
 
@@ -58,6 +61,8 @@ export const createSharedUniforms = (): SharedUniforms => ({
   uShade: { value: new Color() },
   uPart: { value: new Color() },
   uActive: { value: new Color() },
+  uFault: { value: new Color() },
+  uSuspicion: { value: 0 },
 });
 
 /* glsl */
@@ -86,8 +91,8 @@ const fragmentShader = `
   in vec3 vHatch;
   in vec2 vMapUv;
 
-  uniform vec3 uPaper, uInk, uBody, uShade, uPart, uActive;
-  uniform float uId;
+  uniform vec3 uPaper, uInk, uBody, uShade, uPart, uActive, uFault;
+  uniform float uId, uMark, uFade;
   uniform int uKind;
   uniform vec4 uTint, uInnerTint;
   uniform float uGlow, uInnerGlow;
@@ -111,6 +116,11 @@ const fragmentShader = `
     return length(p - a - ab * t);
   }
 
+  // The part's number, with its suspicion or its fading in the fraction.
+  float partData() {
+    return uId + (uMark > 0.01 ? 0.5 + 0.4 * uMark : 0.4 * uFade);
+  }
+
   void main() {
     vec3 n = normalize(vNormalView);
     bool inside = !gl_FrontFacing;
@@ -123,8 +133,9 @@ const fragmentShader = `
       vec3 under = uPart * (1.0 - uTint.a) + uTint.rgb;
       const vec3 luma = vec3(0.3, 0.59, 0.11);
       float gain = abs(dot(uPaper - under, luma)) - abs(dot(uInk - under, luma));
-      outColor = vec4(mix(uInk, uPaper, smoothstep(-0.02, 0.06, gain)), 0.0);
-      outData = vec4(n.xy, uId, uKind == ${KIND.shell} ? 0.4 : 1.0);
+      vec3 stamp = mix(uInk, uPaper, smoothstep(-0.02, 0.06, gain));
+      outColor = vec4(mix(stamp, uPaper, uFade * 0.72), 0.0);
+      outData = vec4(n.xy, partData(), uKind == ${KIND.shell} ? 0.4 : 1.0);
       return;
     }
 
@@ -216,10 +227,12 @@ const fragmentShader = `
     float shadow = (inside ? 0.6 : dark) * (1.0 - glow * 0.85);
     color = mix(color, uInk, hatch * shadow * 0.32 * (1.0 - smoothstep(0.16, 0.4, px)));
 
-    outColor = vec4(color, glow);
+    color = mix(color, uFault, uMark * 0.3);
+    color = mix(color, uPaper, uFade * 0.6);
+    outColor = vec4(color, glow * (1.0 - uFade * 0.7));
     // The shell is all curves: only a sharp fold becomes an edge on it.
     // 2.0 marks lights: too thin to share space with their own outline.
-    outData = vec4(n.xy, uId, uKind == ${KIND.shell} ? 0.4 : uKind == ${KIND.light} ? 2.0 : 1.0);
+    outData = vec4(n.xy, partData(), uKind == ${KIND.shell} ? 0.4 : uKind == ${KIND.light} ? 2.0 : 1.0);
   }
 `;
 
@@ -250,6 +263,8 @@ export const createSurfaceMaterial = (
       uPivot: { value: options.pivot },
       uTint: options.tint,
       uInnerTint: options.innerTint,
+      uFade: { value: 0 },
+      uMark: { value: 0 },
       uGlow: { value: 0 },
       uInnerGlow: { value: 0 },
       uLean: { value: new Vector3() },
@@ -298,18 +313,20 @@ export const createAssemblyMaterial = (shared: SharedUniforms) =>
       layout(location = 0) out vec4 outColor;
       layout(location = 1) out vec4 outData;
       in float vAlong;
-      uniform vec3 uInk;
+      uniform vec3 uInk, uPaper;
+      uniform float uFade;
 
       void main() {
         float t = fract(vAlong / 0.052);
         if ((t > 0.6 && t < 0.73) || t > 0.87) discard;
-        outColor = vec4(uInk, 0.0);
+        outColor = vec4(mix(uInk, uPaper, uFade * 0.45), 0.0);
         outData = vec4(0.0, 0.0, ${LINE_ID.toFixed(1)}, 1.0);
       }
     `,
     uniforms: {
       ...shared,
       uExplode: { value: 0 },
+      uFade: { value: 0 },
       uViewport: { value: new Vector2(1, 1) },
       uWidth: { value: 2 },
     },
