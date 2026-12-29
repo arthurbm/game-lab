@@ -4,6 +4,7 @@ import { describe, expect, test } from "bun:test";
 import { Effect, Stream } from "effect";
 
 import type { StreamEvent } from "../contract";
+import { until } from "../until";
 import { FakeDevice } from "./hid/fake-device";
 import type { Hid, HidDevice } from "./hid/web-hid";
 import { createWebHidSource } from "./webhid";
@@ -47,24 +48,22 @@ describe("WebHID source", () => {
     const device = new FakeDevice();
     hid.granted = [device];
     const { kinds, source, stop } = listenTo(hid);
-    await Bun.sleep(5);
-    expect(device.opened).toBe(true);
+    await until(() => device.opened && device.asked.length === 2);
     // Connected only once there is something to read.
     expect(kinds()).toEqual([]);
     device.report();
-    await Bun.sleep(5);
+    await until(() => kinds().includes("frame"));
     expect(kinds().slice(0, 2)).toEqual(["connected", "frame"]);
     expect(device.asked).toEqual([0x02, 0xa3]);
 
     await source.rumbler?.()?.start({ strong: 1, weak: 0 }, 100);
     stop();
-    await Bun.sleep(5);
+    await until(() => !device.opened);
     // The motors stop before the device closes.
     expect(device.sent).toEqual([
       [0x05, 1, 0, 0, 0, 255],
       [0x05, 1, 0, 0, 0, 0],
     ]);
-    expect(device.opened).toBe(false);
     expect(source.rumbler?.()).toBeNull();
   });
 
@@ -73,18 +72,19 @@ describe("WebHID source", () => {
     const device = new FakeDevice();
     hid.granted = [device];
     const { kinds, stop } = listenTo(hid);
-    await Bun.sleep(5);
+    await until(() => device.opened);
     device.report();
+    await until(() => kinds().includes("frame"));
     hid.granted = [];
     hid.tell("disconnect", device);
-    await Bun.sleep(5);
-    expect(kinds().at(-1)).toBe("unplugged");
+    await until(() => kinds().at(-1) === "unplugged" && !device.opened);
+    const before = kinds().length;
     hid.granted = [device];
     hid.tell("connect", device);
-    await Bun.sleep(5);
+    await until(() => device.opened);
     device.report();
-    await Bun.sleep(5);
-    expect(kinds().filter((kind) => kind === "connected")).toHaveLength(2);
+    await until(() => kinds().slice(before).includes("frame"));
+    expect(kinds()[before]).toBe("connected");
     stop();
   });
 
@@ -94,7 +94,7 @@ describe("WebHID source", () => {
     device.refuses = true;
     hid.granted = [device];
     const { kinds, stop } = listenTo(hid);
-    await Bun.sleep(1300);
+    await until(() => kinds().length > 0);
     expect(kinds()).toEqual(["no-permission"]);
     stop();
   });
@@ -110,7 +110,7 @@ describe("WebHID source", () => {
 
   test("without WebHID it only says there is nothing", async () => {
     const { kinds, stop } = listenTo(null);
-    await Bun.sleep(5);
+    await until(() => kinds().length > 0);
     expect(kinds()).toEqual(["not-found"]);
     stop();
   });
