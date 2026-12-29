@@ -69,6 +69,13 @@ export const StageReading = ({ watch }: { watch: PartId | null }) => {
   useEffect(() => {
     let part = watch;
     return useControllerStore.subscribe(({ connection, frame }, previous) => {
+      if (connection !== previous.connection) {
+        // Another controller: what the last one did says nothing about it.
+        part = watch;
+        if (text.current && !watch) {
+          text.current.textContent = m.landing_stage_idle();
+        }
+      }
       const before = previous.frame;
       // The first frame of a source counts presses from before this page.
       if (
