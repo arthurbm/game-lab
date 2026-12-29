@@ -94,7 +94,7 @@
       }
     }
   ],
-  "reports_retest_mouse": "Refazer pelo mouse",
+  "reports_retest_mouse": "Refazer pela tela",
   "reports_new_test": "Começar um teste novo",
   "reports_approved_count": "{approved} de {total} aprovados",
   "reports_missing_title": "Este laudo não está aqui",
@@ -109,7 +109,7 @@
   "reports_next_title": "O que fazer agora",
   "reports_severity_ok": "Bom",
   "reports_severity_attention": "Atenção",
-  "reports_severity_fault": "Defeito",
+  "reports_severity_fault": "Falha",
   "reports_severity_info": "Observação",
   "reports_inputs_title": "Relação de entradas",
   "reports_column_number": "Nº",
@@ -179,7 +179,7 @@
   "reports_metric_bounces": "Repiques",
   "reports_metric_stuck": "Pressionado em repouso",
   "reports_metric_rest": "Solto",
-  "reports_metric_max": "Fundo",
+  "reports_metric_max": "Até o fundo",
   "reports_metric_off_center": "Fora do centro",
   "reports_metric_noise": "Tremor em repouso",
   "reports_metric_reach_left": "Alcance à esquerda",

@@ -118,7 +118,7 @@
   "diagnosis_cause_film_all": "Quase todos os botões da película condutiva falharam juntos. O mais provável é a película mal encaixada na placa, ou danificada perto do conector.",
   "diagnosis_cause_film_left": "As falhas de botão se concentram no lado esquerdo da película condutiva. Isso sugere uma causa comum: sujeira, líquido ou uma trilha rompida nessa região.",
   "diagnosis_cause_film_right": "As falhas de botão se concentram no lado direito da película condutiva. Isso sugere uma causa comum: sujeira, líquido ou uma trilha rompida nessa região.",
-  "diagnosis_cause_film_shared": "Os {count} botões com falha dividem a mesma película condutiva. Uma película gasta ou mal encaixada explica todos de uma vez, melhor do que defeitos separados.",
+  "diagnosis_cause_film_shared": "Os {count} botões com falha dividem a mesma película condutiva. Uma película gasta ou mal encaixada pode explicar todos de uma vez, mais provável do que defeitos separados.",
   "diagnosis_cause_stuck": "{names}: aparecer pressionado em repouso sugere botão preso ou contato em curto.",
   "diagnosis_cause_stick_module": "{stick} e {click} falharam juntos. Os dois ficam no mesmo módulo, então o módulo é a causa provável.",
   "diagnosis_cause_stick_wear": "{stick}: desgaste ou sujeira dentro do módulo do analógico é a causa provável.",
@@ -132,7 +132,7 @@
   "diagnosis_next_stick": "{names}: limpe em volta da base. Se a falha continuar, o próximo passo é trocar o módulo, que é soldado na placa.",
   "diagnosis_next_touchpad": "Limpe a superfície do touchpad e, com o controle aberto, confira o encaixe do cabo na placa.",
   "diagnosis_next_other_clean": "Limpe em volta dessas entradas com o controle desligado e teste de novo.",
-  "diagnosis_next_other_connection": "Repita o teste por outra conexão, como o cabo, para descartar o sinal.",
+  "diagnosis_next_other_connection": "Repita o teste por outra conexão, como um cabo USB, para descartar falha na conexão.",
   "diagnosis_next_other_guide": "Se o resultado se repetir, procure um guia de reparo deste modelo exato antes de abrir.",
   "diagnosis_next_untested": "Teste o que ficou de fora para fechar o laudo.",
   "diagnosis_next_none": "Nada a fazer por enquanto. Guarde este laudo para comparar com os próximos."

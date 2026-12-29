@@ -94,7 +94,7 @@
       }
     }
   ],
-  "reports_retest_mouse": "Redo with the mouse",
+  "reports_retest_mouse": "Redo on screen",
   "reports_new_test": "Start a new test",
   "reports_approved_count": "{approved} of {total} approved",
   "reports_missing_title": "This report is not here",
