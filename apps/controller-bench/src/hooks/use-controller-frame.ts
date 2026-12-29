@@ -3,8 +3,8 @@ import { useControllerStore } from "@lab/controller/store";
 import { useEffect, useRef } from "react";
 
 /**
- * Entrega o frame mais recente no máximo uma vez por quadro da tela.
- * Escreva em refs aqui dentro, nunca em estado do React.
+ * Delivers the latest frame, at most once per screen refresh.
+ * Write to refs in here, never to React state.
  */
 export const useControllerFrame = (
   onFrame: (frame: ControllerFrame) => void

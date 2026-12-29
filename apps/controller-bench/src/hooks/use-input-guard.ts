@@ -17,17 +17,22 @@ const EVENTS = [
 ] as const;
 
 /**
- * O sistema usa o touchpad como mouse, e o Steam traduz botões em teclas.
- * Descarta cliques, teclas e rolagem que chegam junto com o controle, para
- * que testar uma peça nunca acione a página. Só mudança conta: um botão
- * preso não bloqueia o mouse e o teclado de verdade.
+ * The system uses the touchpad as a mouse, and Steam turns buttons into keys.
+ * Drops clicks, keys and scrolling that arrive together with the controller, so
+ * testing a part never operates the page. Only changes count: a stuck button
+ * does not block the real mouse and keyboard. A simulated controller sends the
+ * system nothing, so it never blocks them either.
  */
 export const useInputGuard = () => {
   useEffect(() => {
     let lastActivity = -Infinity;
-    const unsubscribe = useControllerStore.subscribe(({ frame }, previous) => {
+    const unsubscribe = useControllerStore.subscribe((state, previous) => {
+      const { connection, frame } = state;
       const before = previous.frame;
-      if (frame === before) {
+      const simulated =
+        connection.status === "connected" &&
+        connection.info.source === "simulator";
+      if (frame === before || simulated) {
         return;
       }
       const moved =
