@@ -54,5 +54,5 @@
   "shell_error_how": "Tente de novo. Se continuar falhando, foi isto que a página informou:",
   "shell_error_retry": "Tentar de novo",
   "shell_brand": "Game Lab",
-  "shell_model_guessed": "O sistema não informou qual é este controle. Ele usa a disposição do Xbox, por isso a página o desenha e nomeia assim."
+  "shell_model_guessed": "O sistema não informou qual é este controle. Ele usa o padrão do Xbox, por isso a página mostra o desenho e os nomes do Xbox."
 }

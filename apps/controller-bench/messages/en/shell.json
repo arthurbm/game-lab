@@ -54,5 +54,5 @@
   "shell_error_how": "Try again. If it keeps failing, this is what the page reported:",
   "shell_error_retry": "Try again",
   "shell_brand": "Game Lab",
-  "shell_model_guessed": "The system did not say which controller this is. It uses the Xbox layout, so the page draws and names it as one."
+  "shell_model_guessed": "The system did not say which controller this is. It uses the Xbox layout, so this page shows it as an Xbox controller."
 }
