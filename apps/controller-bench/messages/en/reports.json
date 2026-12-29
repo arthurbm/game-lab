@@ -24,13 +24,8 @@
   "reports_import_results": "Import result",
   "reports_import_added": [
     {
-      "declarations": [
-        "input count",
-        "local countPlural = count: plural"
-      ],
-      "selectors": [
-        "countPlural"
-      ],
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
       "match": {
         "countPlural=one": "{count} report added.",
         "countPlural=*": "{count} reports added."
@@ -39,13 +34,8 @@
   ],
   "reports_import_known": [
     {
-      "declarations": [
-        "input count",
-        "local countPlural = count: plural"
-      ],
-      "selectors": [
-        "countPlural"
-      ],
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
       "match": {
         "countPlural=one": "{count} report was already here.",
         "countPlural=*": "{count} reports were already here."
@@ -60,9 +50,7 @@
         "input reason",
         "local countPlural = count: plural"
       ],
-      "selectors": [
-        "countPlural"
-      ],
+      "selectors": ["countPlural"],
       "match": {
         "countPlural=one": "{count} report not imported. {reason}",
         "countPlural=*": "{count} reports not imported. {reason}"
@@ -99,13 +87,8 @@
   "reports_simulated_text": "This report comes from a simulated controller. It is not kept with your reports.",
   "reports_retest_title": [
     {
-      "declarations": [
-        "input count",
-        "local countPlural = count: plural"
-      ],
-      "selectors": [
-        "countPlural"
-      ],
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
       "match": {
         "countPlural=one": "Hold any button on the controller to redo {count} input that was not approved",
         "countPlural=*": "Hold any button on the controller to redo {count} inputs that were not approved"
@@ -138,13 +121,8 @@
   "reports_measure_button": "{answered} of {asked} requests",
   "reports_measure_bounces": [
     {
-      "declarations": [
-        "input count",
-        "local countPlural = count: plural"
-      ],
-      "selectors": [
-        "countPlural"
-      ],
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
       "match": {
         "countPlural=one": "{count} bounce",
         "countPlural=*": "{count} bounces"
@@ -169,13 +147,8 @@
   "reports_compare_unit_note": "Reports do not identify the individual controller. Check that both come from the same one.",
   "reports_compare_summary": [
     {
-      "declarations": [
-        "input count",
-        "local countPlural = count: plural"
-      ],
-      "selectors": [
-        "countPlural"
-      ],
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
       "match": {
         "countPlural=one": "{count} input changed.",
         "countPlural=*": "{count} inputs changed."
@@ -185,13 +158,8 @@
   "reports_compare_same": "No input changed between these two reports.",
   "reports_compare_unchanged": [
     {
-      "declarations": [
-        "input count",
-        "local countPlural = count: plural"
-      ],
-      "selectors": [
-        "countPlural"
-      ],
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
       "match": {
         "countPlural=one": "{count} input has no measurable change.",
         "countPlural=*": "{count} inputs have no measurable change."

@@ -10,13 +10,8 @@
   "diagnosis_headline_ok_readable": "Nenhuma falha no que esta conexão consegue ler.",
   "diagnosis_headline_ok_partial": [
     {
-      "declarations": [
-        "input count",
-        "local countPlural = count: plural"
-      ],
-      "selectors": [
-        "countPlural"
-      ],
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
       "match": {
         "countPlural=one": "Nenhuma falha no que foi testado. {count} entrada ficou sem teste.",
         "countPlural=*": "Nenhuma falha no que foi testado. {count} entradas ficaram sem teste."
@@ -35,9 +30,7 @@
         "input names",
         "local countPlural = count: plural"
       ],
-      "selectors": [
-        "countPlural"
-      ],
+      "selectors": ["countPlural"],
       "match": {
         "countPlural=one": "{count} entrada fora dos limites de referência: {names}.",
         "countPlural=*": "{count} entradas fora dos limites de referência: {names}."
@@ -58,9 +51,7 @@
         "input name",
         "local askedPlural = asked: plural"
       ],
-      "selectors": [
-        "askedPlural"
-      ],
+      "selectors": ["askedPlural"],
       "match": {
         "askedPlural=one": "{name}: não respondeu ao único pedido feito.",
         "askedPlural=*": "{name}: não respondeu a nenhum dos {asked} pedidos."
@@ -77,9 +68,7 @@
         "input asked",
         "local countPlural = count: plural"
       ],
-      "selectors": [
-        "countPlural"
-      ],
+      "selectors": ["countPlural"],
       "match": {
         "countPlural=one": "{name}: respondeu a {answered} de {asked} pedidos, com {count} repique.",
         "countPlural=*": "{name}: respondeu a {answered} de {asked} pedidos, com {count} repiques."
@@ -89,13 +78,8 @@
   "diagnosis_button_stuck": "Apareceu pressionado sem ninguém tocar.",
   "diagnosis_buttons_all_ok": [
     {
-      "declarations": [
-        "input count",
-        "local countPlural = count: plural"
-      ],
-      "selectors": [
-        "countPlural"
-      ],
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
       "match": {
         "countPlural=one": "O único botão testado respondeu a todos os pedidos, sem repique.",
         "countPlural=*": "Todos os {count} botões responderam a todos os pedidos, sem repique."
@@ -104,13 +88,8 @@
   ],
   "diagnosis_buttons_some_ok": [
     {
-      "declarations": [
-        "input count",
-        "local countPlural = count: plural"
-      ],
-      "selectors": [
-        "countPlural"
-      ],
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
       "match": {
         "countPlural=one": "{count} botão respondeu a todos os pedidos, sem repique.",
         "countPlural=*": "{count} botões responderam a todos os pedidos, sem repique."

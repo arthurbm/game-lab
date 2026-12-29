@@ -10,13 +10,8 @@
   "diagnosis_headline_ok_readable": "No fault in what this connection can read.",
   "diagnosis_headline_ok_partial": [
     {
-      "declarations": [
-        "input count",
-        "local countPlural = count: plural"
-      ],
-      "selectors": [
-        "countPlural"
-      ],
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
       "match": {
         "countPlural=one": "No fault in what was tested. {count} input was left untested.",
         "countPlural=*": "No fault in what was tested. {count} inputs were left untested."
@@ -35,9 +30,7 @@
         "input names",
         "local countPlural = count: plural"
       ],
-      "selectors": [
-        "countPlural"
-      ],
+      "selectors": ["countPlural"],
       "match": {
         "countPlural=one": "{count} input outside the reference limits: {names}.",
         "countPlural=*": "{count} inputs outside the reference limits: {names}."
@@ -58,9 +51,7 @@
         "input name",
         "local askedPlural = asked: plural"
       ],
-      "selectors": [
-        "askedPlural"
-      ],
+      "selectors": ["askedPlural"],
       "match": {
         "askedPlural=one": "{name}: did not answer the {asked} request made.",
         "askedPlural=*": "{name}: did not answer any of the {asked} requests."
@@ -77,9 +68,7 @@
         "input asked",
         "local countPlural = count: plural"
       ],
-      "selectors": [
-        "countPlural"
-      ],
+      "selectors": ["countPlural"],
       "match": {
         "countPlural=one": "{name}: answered {answered} of {asked} requests, with {count} contact bounce.",
         "countPlural=*": "{name}: answered {answered} of {asked} requests, with {count} contact bounces."
@@ -89,13 +78,8 @@
   "diagnosis_button_stuck": "It read as pressed with nobody touching it.",
   "diagnosis_buttons_all_ok": [
     {
-      "declarations": [
-        "input count",
-        "local countPlural = count: plural"
-      ],
-      "selectors": [
-        "countPlural"
-      ],
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
       "match": {
         "countPlural=one": "The only button tested answered every request, with no bounce.",
         "countPlural=*": "All {count} buttons answered every request, with no bounce."
@@ -104,13 +88,8 @@
   ],
   "diagnosis_buttons_some_ok": [
     {
-      "declarations": [
-        "input count",
-        "local countPlural = count: plural"
-      ],
-      "selectors": [
-        "countPlural"
-      ],
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
       "match": {
         "countPlural=one": "{count} button answered every request, with no bounce.",
         "countPlural=*": "{count} buttons answered every request, with no bounce."

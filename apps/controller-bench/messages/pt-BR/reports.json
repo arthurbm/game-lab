@@ -24,13 +24,8 @@
   "reports_import_results": "Resultado da importação",
   "reports_import_added": [
     {
-      "declarations": [
-        "input count",
-        "local countPlural = count: plural"
-      ],
-      "selectors": [
-        "countPlural"
-      ],
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
       "match": {
         "countPlural=one": "{count} laudo adicionado.",
         "countPlural=*": "{count} laudos adicionados."
@@ -39,13 +34,8 @@
   ],
   "reports_import_known": [
     {
-      "declarations": [
-        "input count",
-        "local countPlural = count: plural"
-      ],
-      "selectors": [
-        "countPlural"
-      ],
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
       "match": {
         "countPlural=one": "{count} laudo já estava aqui.",
         "countPlural=*": "{count} laudos já estavam aqui."
@@ -60,9 +50,7 @@
         "input reason",
         "local countPlural = count: plural"
       ],
-      "selectors": [
-        "countPlural"
-      ],
+      "selectors": ["countPlural"],
       "match": {
         "countPlural=one": "{count} laudo não importado. {reason}",
         "countPlural=*": "{count} laudos não importados. {reason}"
@@ -99,13 +87,8 @@
   "reports_simulated_text": "Este laudo vem de um controle simulado. Ele não é guardado com os seus laudos.",
   "reports_retest_title": [
     {
-      "declarations": [
-        "input count",
-        "local countPlural = count: plural"
-      ],
-      "selectors": [
-        "countPlural"
-      ],
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
       "match": {
         "countPlural=one": "Segure qualquer botão do controle para refazer {count} item não aprovado",
         "countPlural=*": "Segure qualquer botão do controle para refazer {count} itens não aprovados"
@@ -138,13 +121,8 @@
   "reports_measure_button": "{answered} de {asked} pedidos",
   "reports_measure_bounces": [
     {
-      "declarations": [
-        "input count",
-        "local countPlural = count: plural"
-      ],
-      "selectors": [
-        "countPlural"
-      ],
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
       "match": {
         "countPlural=one": "{count} repique",
         "countPlural=*": "{count} repiques"
@@ -169,13 +147,8 @@
   "reports_compare_unit_note": "Os laudos não identificam o controle individual. Confira se os dois são do mesmo.",
   "reports_compare_summary": [
     {
-      "declarations": [
-        "input count",
-        "local countPlural = count: plural"
-      ],
-      "selectors": [
-        "countPlural"
-      ],
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
       "match": {
         "countPlural=one": "{count} entrada mudou.",
         "countPlural=*": "{count} entradas mudaram."
@@ -185,13 +158,8 @@
   "reports_compare_same": "Nenhuma entrada mudou entre estes dois laudos.",
   "reports_compare_unchanged": [
     {
-      "declarations": [
-        "input count",
-        "local countPlural = count: plural"
-      ],
-      "selectors": [
-        "countPlural"
-      ],
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
       "match": {
         "countPlural=one": "{count} entrada sem mudança mensurável.",
         "countPlural=*": "{count} entradas sem mudança mensurável."
