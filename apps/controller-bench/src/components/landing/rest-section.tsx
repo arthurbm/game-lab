@@ -6,15 +6,17 @@ import { TickRuler } from "@lab/ui/components/manual/tick-ruler";
 import type { TickRulerHandle } from "@lab/ui/components/manual/tick-ruler";
 import { useEffect, useRef, useState } from "react";
 
+import { measureRest, startRest } from "@/checks/rest-measurement";
+import type { RestMeasurement } from "@/checks/rest-measurement";
+import { RestPlate } from "@/components/rest-plate";
 import { formatPercent } from "@/diagnosis/format";
 import { STICK_CENTER_MAX } from "@/diagnosis/thresholds";
 import { verdictName } from "@/lib/parts";
 import { m } from "@/paraglide/messages.js";
 
 import { LandingSection } from "./landing-section";
-import { START, measureRest } from "./rest-measurement";
-import type { RestMeasurement } from "./rest-measurement";
-import { RestPlate } from "./rest-plate";
+
+const START = startRest(1);
 
 /** Runs the measurement on every frame, but renders only when the phase changes. */
 const useRestMeasurement = (onProgress: (progress: number) => void) => {
@@ -31,7 +33,7 @@ const useRestMeasurement = (onProgress: (progress: number) => void) => {
           return;
         }
         const before = state.current;
-        const next = measureRest(before, frame.sticks.left, frame.t);
+        const next = measureRest(before, [frame.sticks.left], frame.t);
         state.current = next;
         report.current(next.progress);
         if (next.phase !== before.phase) {
@@ -50,7 +52,8 @@ const useRestMeasurement = (onProgress: (progress: number) => void) => {
 const DEMO_MS = 700;
 
 const Result = ({ measurement }: { measurement: RestMeasurement }) => {
-  const { phase, rest } = measurement;
+  const { phase } = measurement;
+  const rest = measurement.rest?.[0];
   if (!rest) {
     return (
       <p className="text-lg">
@@ -96,7 +99,8 @@ export const RestSection = ({
   );
   const demo = useRef<ReturnType<typeof setTimeout>>(undefined);
   useEffect(() => () => clearTimeout(demo.current), []);
-  const { phase, rest } = measurement;
+  const { phase } = measurement;
+  const rest = measurement.rest?.[0] ?? null;
 
   const moveForMe = () => {
     manual.moveStick("left", -0.8, 0.5);
@@ -122,6 +126,7 @@ export const RestSection = ({
       <div className="grid items-center gap-6 border-2 border-rule bg-card p-4 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] sm:p-6">
         <div className="flex flex-col items-center gap-2">
           <RestPlate
+            stick="left"
             zoomed={phase === "measuring" || phase === "done"}
             rest={rest}
             onMove={

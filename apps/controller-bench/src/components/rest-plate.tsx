@@ -1,4 +1,4 @@
-import type { Vec2 } from "@lab/controller/contract";
+import type { StickId, Vec2 } from "@lab/controller/contract";
 import { useControllerStore } from "@lab/controller/store";
 import { cn } from "cn";
 import { useEffect, useRef } from "react";
@@ -12,8 +12,8 @@ const ZOOM = 2.6;
 const TICKS = Array.from({ length: 36 }, (_, i) => i * 10);
 
 /** The distance from the center, drawn like a dimension on a blueprint. */
-const Dimension = ({ rest }: { rest: Vec2 }) => {
-  const [x, y] = [rest.x * R * ZOOM, rest.y * R * ZOOM];
+const Dimension = ({ rest, scale }: { rest: Vec2; scale: number }) => {
+  const [x, y] = [rest.x * R * scale, rest.y * R * scale];
   const length = Math.hypot(x, y);
   if (length < 2) {
     return null;
@@ -43,19 +43,24 @@ const Dimension = ({ rest }: { rest: Vec2 }) => {
 };
 
 /**
- * The left stick from above. It follows the controller store, and `onMove` lets
- * visitors drag it: only the cap captures the finger, so the page still scrolls.
+ * A stick from above. It follows the controller store, and `onMove` lets visitors
+ * drag it: only the cap captures the finger, so the page still scrolls.
  */
 export const RestPlate = ({
+  stick,
   zoomed,
   rest,
   onMove,
+  children,
   className,
 }: {
+  stick: StickId;
   zoomed: boolean;
   rest: Vec2 | null;
   /** null when released. Absent when a real controller is in charge. */
   onMove?: (position: Vec2 | null) => void;
+  /** Drawn under the stick, 100 units from the center to the edge. */
+  children?: React.ReactNode;
   className?: string;
 }) => {
   const svg = useRef<SVGSVGElement>(null);
@@ -68,11 +73,11 @@ export const RestPlate = ({
         "transform",
         `translate(${(x * R * scale).toFixed(1)} ${(y * R * scale).toFixed(1)})`
       );
-    place(useControllerStore.getState().frame.sticks.left);
+    place(useControllerStore.getState().frame.sticks[stick]);
     return useControllerStore.subscribe(({ frame }) =>
-      place(frame.sticks.left)
+      place(frame.sticks[stick])
     );
-  }, [scale]);
+  }, [scale, stick]);
 
   const drag = (event: React.PointerEvent) => {
     const box = svg.current?.getBoundingClientRect();
@@ -119,6 +124,7 @@ export const RestPlate = ({
         className="stroke-rule motion-safe:transition-transform motion-safe:duration-500"
         style={{ transform: `scale(${scale})` }}
       />
+      {children}
       <g ref={cap}>
         <circle
           r={zoomed ? 16 : 30}
@@ -149,7 +155,7 @@ export const RestPlate = ({
           strokeWidth={2}
         />
       </g>
-      {rest ? <Dimension rest={rest} /> : null}
+      {rest ? <Dimension rest={rest} scale={scale} /> : null}
     </svg>
   );
 };
