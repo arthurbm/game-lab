@@ -34,7 +34,7 @@ const Refs = ({
   </div>
 );
 
-/** Folha com moldura dupla e referências de grade, como em desenho técnico. */
+/** A sheet with a double frame and grid references, as in a technical drawing. */
 export const SheetFrame = ({
   children,
   className,

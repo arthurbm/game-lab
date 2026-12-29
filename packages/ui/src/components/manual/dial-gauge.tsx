@@ -3,9 +3,9 @@ import { useImperativeHandle, useRef } from "react";
 import type { Ref } from "react";
 
 export interface DialGaugeHandle {
-  /** 0 a 1. Escreve direto no DOM, sem re-render. */
+  /** 0 to 1. Writes straight to the DOM, without a re-render. */
   set: (value: number) => void;
-  /** Apaga a marca do máximo. */
+  /** Clears the peak mark. */
   reset: () => void;
 }
 
@@ -22,7 +22,7 @@ const polar = (radius: number, value: number) => {
   };
 };
 
-/** Mostrador de ponteiro. A marca fina guarda o maior valor visto. */
+/** A needle gauge. The small mark holds the highest value seen. */
 export const DialGauge = ({
   ref,
   label,

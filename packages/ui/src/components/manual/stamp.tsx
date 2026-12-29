@@ -18,7 +18,7 @@ const TONES: Record<StampTone, { text: string; icon: LucideIcon }> = {
   untested: { text: "text-untested", icon: MinusIcon },
 };
 
-/** Símbolo do resultado, para nunca depender só da cor. */
+/** The result's symbol, so it never depends on color alone. */
 export const ToneMark = ({
   tone,
   className,
@@ -36,7 +36,7 @@ export const ToneMark = ({
   );
 };
 
-/** Veredito em linha: símbolo e texto na cor da tinta. */
+/** An inline verdict: symbol and text in the ink color. */
 export const InlineStamp = ({
   tone,
   children,
@@ -59,8 +59,8 @@ export const InlineStamp = ({
 );
 
 /**
- * Carimbo de borracha. Com `hit`, bate no papel ao montar: troque a `key`
- * para bater de novo.
+ * A rubber stamp. With `hit`, it strikes the paper on mount: change the `key`
+ * to strike again.
  */
 export const Stamp = ({
   tone,
@@ -72,7 +72,7 @@ export const Stamp = ({
 }: {
   tone: StampTone;
   children: React.ReactNode;
-  /** Linha miúda acima do texto: item, data, folha. */
+  /** A small line above the text: item, date, sheet. */
   detail?: React.ReactNode;
   size?: "default" | "lg";
   hit?: boolean;
