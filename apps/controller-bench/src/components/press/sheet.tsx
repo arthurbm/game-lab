@@ -1,9 +1,10 @@
 import type { ButtonId, StickId, TriggerId } from "@lab/controller/contract";
 import { BUTTONS } from "@lab/controller/contract";
 import type { StampTone } from "@lab/ui/components/manual/stamp";
-import type { CSSProperties, Ref } from "react";
+import type { Ref } from "react";
 
 import type { Step, Verdict } from "@/diagnosis/contract";
+import { isFault } from "@/diagnosis/steps";
 import { VERDICT_TONES, buttonName, stepName, verdictName } from "@/lib/parts";
 import { m } from "@/paraglide/messages.js";
 import {
@@ -21,7 +22,6 @@ import { INK, PAPER, TINTS } from "@/press/inks";
 import {
   BACKGROUND,
   BRAIDS,
-  FOOTER_TOP,
   FRAME,
   HOLE_RADIUS,
   ROSETTES,
@@ -31,6 +31,10 @@ import {
   WASH,
 } from "@/press/layout";
 import type { Plate } from "@/press/plate";
+import { HALO, PLATE, POSTER, READING } from "@/press/type";
+
+import { Badge, Callouts } from "./callouts";
+import { Footer } from "./footer";
 
 /** Words printed on the sheet that do not come from a measurement. */
 export interface SheetText {
@@ -39,29 +43,6 @@ export interface SheetText {
   /** The stamp of the whole controller. Absent while the press is running. */
   result?: { label: string; detail: string };
 }
-
-/** Only attributes and inline styles from here on: exported files have no CSS. */
-const POSTER: CSSProperties = {
-  fontFamily: "'Archivo Variable', 'Arial Narrow', sans-serif",
-  fontStretch: "62%",
-  fontWeight: 800,
-};
-const PLATE: CSSProperties = {
-  fontFamily: "'Archivo Variable', Arial, sans-serif",
-  fontStretch: "105%",
-  fontWeight: 650,
-};
-const READING: CSSProperties = {
-  fontFamily: "'Azeret Mono Variable', ui-monospace, monospace",
-  fontWeight: 500,
-};
-/** Keeps text readable over the lines behind it. */
-const HALO = {
-  paintOrder: "stroke",
-  stroke: PAPER,
-  strokeLinejoin: "round",
-  strokeWidth: 9,
-} as const;
 
 const FRAME_RIGHT = FRAME.x + FRAME.width;
 const FRAME_BOTTOM = FRAME.y + FRAME.height;
@@ -81,17 +62,19 @@ const SYMBOLS: Record<StampTone, string> = {
 
 const Symbol = ({
   verdict,
+  ink,
   x,
   y,
 }: {
   verdict: Verdict;
+  ink: string;
   x: number;
   y: number;
 }) => (
   <path
     d={SYMBOLS[VERDICT_TONES[verdict]]}
     transform={`translate(${x} ${y})`}
-    stroke={INK}
+    stroke={ink}
     strokeWidth={2.4}
   />
 );
@@ -114,10 +97,22 @@ const Caption = ({
   // A set width, so the symbol and the text sit centered as one line.
   const width = label.length * 7.7;
   const half = width / 2;
+  const fault = isFault(verdict);
+  const ink = fault ? PAPER : INK;
   return (
     <g>
+      {fault ? (
+        // Reversed, so a fault stands out without any color.
+        <rect
+          x={x - half - 25}
+          y={y - 18}
+          width={width + 42}
+          height={25}
+          fill={INK}
+        />
+      ) : null}
       {pending ? null : (
-        <Symbol verdict={verdict} x={x - half - 11} y={y - 5} />
+        <Symbol verdict={verdict} ink={ink} x={x - half - 11} y={y - 5} />
       )}
       <text
         x={x + (pending ? 0 : 6)}
@@ -125,7 +120,7 @@ const Caption = ({
         fontSize={15.5}
         textLength={width}
         textAnchor="middle"
-        fill={INK}
+        fill={ink}
         style={PLATE}
       >
         {label}
@@ -173,9 +168,25 @@ const Perforation = ({ button, plate }: { button: ButtonId; plate: Plate }) => {
   const { box, holes, side } = TRIOS[button];
   const { doubled, missed, punched, state, stuck } = plate.buttons[button];
   const name = buttonName(button, plate.controller.model);
-  const labelX = side === "left" ? box.x + box.width + 14 : box.x - 6;
+  const finding = plate.findings.find(
+    ({ step }) => step.kind === "button" && step.button === button
+  );
+  // Toward the middle of the sheet.
+  const inward = side === "left" ? 1 : -1;
+  const centerX = box.x + box.width / 2;
+  const baseline = side === "left" ? 5 : 0;
   const labelY = box.y + box.height / 2;
-  const size = Math.min(12.5, box.height / (name.length * 0.56));
+  const line = (text: string, offset: number) => {
+    const x = centerX + inward * offset + baseline;
+    return {
+      fill: INK,
+      fontSize: Math.min(12.5, (box.height + 4) / (text.length * 0.56)),
+      textAnchor: "middle" as const,
+      transform: `rotate(-90 ${x} ${labelY})`,
+      x,
+      y: labelY,
+    };
+  };
   return (
     <g>
       {state === "untested" ? (
@@ -220,17 +231,31 @@ const Perforation = ({ button, plate }: { button: ButtonId; plate: Plate }) => {
       {stuck && state !== "untested" ? (
         <rect {...box} rx={box.width / 2} stroke={INK} strokeWidth={2.2} />
       ) : null}
-      <text
-        x={labelX}
-        y={labelY}
-        fontSize={size}
-        textAnchor="middle"
-        transform={`rotate(-90 ${labelX} ${labelY})`}
-        fill={INK}
-        style={PLATE}
-      >
+      <text {...line(name, finding ? 27 : 28)} style={PLATE}>
         {name}
       </text>
+      {finding ? (
+        <>
+          <text
+            {...line(finding.reason, 41)}
+            style={{ ...PLATE, fontWeight: 850 }}
+          >
+            {finding.reason}
+          </text>
+          <path
+            d={`M${centerX + inward * 6} ${box.y - 3}H${centerX - inward * 21}V${box.y + box.height + 3}H${centerX + inward * 6}`}
+            stroke={INK}
+            strokeWidth={4.5}
+            strokeLinejoin="round"
+          />
+          <Badge
+            number={finding.number}
+            x={centerX - inward * 35}
+            y={labelY}
+            radius={13}
+          />
+        </>
+      ) : null}
     </g>
   );
 };
@@ -345,23 +370,33 @@ const Wash = ({ plate, serial }: { plate: Plate; serial: string }) => {
         strokeDasharray={drawn ? undefined : "4 5"}
       />
       {plate.simulated ? (
-        // In the middle of the sheet, where it cannot be cropped away.
-        <text
-          x={CENTER_X}
-          y={WASH.y + 89}
-          fontSize={88}
-          letterSpacing={6}
-          textAnchor="middle"
-          fill={INK}
-          style={POSTER}
-          {...HALO}
-        >
-          {m.press_simulation().toUpperCase()}
-        </text>
+        // Solid, in the middle of the sheet, where it cannot be cropped away.
+        <g>
+          <rect
+            x={CENTER_X - 150}
+            y={WASH.y + 22}
+            width={300}
+            height={42}
+            fill={INK}
+            stroke={PAPER}
+            strokeWidth={5}
+          />
+          <text
+            x={CENTER_X + 4}
+            y={WASH.y + 53}
+            fontSize={28}
+            letterSpacing={8}
+            textAnchor="middle"
+            fill={PAPER}
+            style={POSTER}
+          >
+            {m.press_simulation().toUpperCase()}
+          </text>
+        </g>
       ) : null}
       <text
         x={CENTER_X}
-        y={WASH.y + (plate.simulated ? 139 : WASH.height / 2 + 17)}
+        y={WASH.y + (plate.simulated ? 96 : WASH.height / 2 + 17)}
         fontSize={plate.simulated ? 24 : 50}
         letterSpacing={plate.simulated ? 0 : -1.5}
         textAnchor="middle"
@@ -441,7 +476,7 @@ const Braid = ({ trigger, plate }: { trigger: TriggerId; plate: Plate }) => {
 
 const Header = ({ plate, text }: { plate: Plate; text: SheetText }) => {
   const { name } = plate.controller;
-  const size = Math.min(128, (FRAME.width - 90) / (name.length * 0.455));
+  const size = Math.min(104, (FRAME.width - 90) / (name.length * 0.455));
   return (
     <g fill={INK}>
       <text x={FRAME.x + 18} y={84} fontSize={16} style={PLATE}>
@@ -459,7 +494,7 @@ const Header = ({ plate, text }: { plate: Plate; text: SheetText }) => {
       <path d={`M${FRAME.x + 18} 98H${FRAME_RIGHT - 18}`} stroke={INK} />
       <text
         x={CENTER_X}
-        y={166 + size * 0.36}
+        y={149 + size * 0.36}
         fontSize={size}
         textAnchor="middle"
         style={POSTER}
@@ -469,92 +504,6 @@ const Header = ({ plate, text }: { plate: Plate; text: SheetText }) => {
     </g>
   );
 };
-
-const keyRow = (i: number) => FOOTER_TOP + 32 + i * 33;
-
-/** How to read the sheet when it travels without the page. */
-const Key = () => {
-  const x = 500;
-  return (
-    <g fill={INK}>
-      <g fill="none" stroke={INK} strokeWidth={1.4}>
-        <circle cx={x} cy={keyRow(0)} r={9} />
-        <circle cx={x} cy={keyRow(1)} r={9} strokeDasharray="3 3" />
-        <path d={`M${x - 4} ${keyRow(1) - 4}l8 8m0-8l-8 8`} />
-        <path
-          d={hatchBox(
-            { height: 18, width: 22, x: x - 11, y: keyRow(2) - 9 },
-            6
-          )}
-          strokeWidth={0.9}
-        />
-      </g>
-      {[m.press_key_punched(), m.press_key_blank(), m.press_key_untested()].map(
-        (label, i) => (
-          <text
-            key={label}
-            x={x + 24}
-            y={keyRow(i) + 5}
-            fontSize={15}
-            style={PLATE}
-          >
-            {label}
-          </text>
-        )
-      )}
-    </g>
-  );
-};
-
-/** Ink density steps, printed beside every job to check the press itself. */
-const ControlStrip = ({ ink }: { ink: string }) => (
-  <g>
-    {[1, 0.7, 0.4, 0.2].map((opacity, i) => (
-      <g key={opacity} fillOpacity={opacity}>
-        <rect
-          x={FRAME.x + 18 + i * 22}
-          y={1214}
-          width={22}
-          height={14}
-          fill={INK}
-        />
-        <rect
-          x={FRAME.x + 112 + i * 22}
-          y={1214}
-          width={22}
-          height={14}
-          fill={ink}
-        />
-      </g>
-    ))}
-  </g>
-);
-
-const Footer = ({ plate, text }: { plate: Plate; text: SheetText }) => (
-  <g>
-    <path
-      d={`M${FRAME.x + 18} ${FOOTER_TOP}H${FRAME_RIGHT - 18}`}
-      stroke={INK}
-    />
-    {text.result ? (
-      <g fill={INK}>
-        <text
-          x={FRAME.x + 18}
-          y={FOOTER_TOP + 58}
-          fontSize={Math.min(50, 330 / (text.result.label.length * 0.43))}
-          style={POSTER}
-        >
-          {text.result.label.toUpperCase()}
-        </text>
-        <text x={FRAME.x + 18} y={FOOTER_TOP + 90} fontSize={17} style={PLATE}>
-          {text.result.detail}
-        </text>
-      </g>
-    ) : null}
-    <Key />
-    <ControlStrip ink={TINTS[plate.controller.model]} />
-  </g>
-);
 
 /** The printed sheet, without the svg around it. */
 export const Sheet = ({ plate, text }: { plate: Plate; text: SheetText }) => (
@@ -587,7 +536,8 @@ export const Sheet = ({ plate, text }: { plate: Plate; text: SheetText }) => (
     {BUTTONS.map((button) => (
       <Perforation key={button} button={button} plate={plate} />
     ))}
-    <Footer plate={plate} text={text} />
+    <Callouts plate={plate} />
+    <Footer plate={plate} result={text.result} />
   </g>
 );
 
