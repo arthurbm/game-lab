@@ -193,9 +193,11 @@ export const VibrationPlate = ({ info }: { info: ControllerInfo | null }) => {
       caption={m.tools_vibration_caption()}
       drawing={<MotorFigure running={running} />}
     >
-      <p className="max-w-prose text-lg leading-relaxed">
-        {m.tools_vibration_text()}
-      </p>
+      {simulated || (info && !supported) ? null : (
+        <p className="max-w-prose text-lg leading-relaxed">
+          {m.tools_vibration_text()}
+        </p>
+      )}
       {simulated ? (
         <p className="max-w-prose border-l-4 border-signal pl-3 text-base">
           {m.tools_vibration_simulated()}

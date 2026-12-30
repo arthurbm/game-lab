@@ -47,13 +47,21 @@ const NoController = ({
   <Notice
     title={m.shell_connect_title()}
     className={className}
-    aria-live="polite"
-    actions={offerSimulation ? <Simulate /> : null}
+    aside={offerSimulation ? <Simulate /> : null}
   >
     <p>{m.shell_connect_how()}</p>
-    <p>{m.shell_connect_cable()}</p>
-    <p>{m.shell_connect_phone()}</p>
     {children}
+    {/* Only for whom it did not work: most visitors never need it. */}
+    <details>
+      <summary className="w-fit cursor-pointer py-1 font-semibold underline-offset-4 hover:underline focus-visible:outline-3 focus-visible:outline-ring">
+        {m.shell_connect_trouble()}
+      </summary>
+      <ul className="mt-1 flex list-disc flex-col gap-2 pl-5">
+        <li>{m.shell_connect_press()}</li>
+        <li>{m.shell_connect_cable()}</li>
+        <li>{m.shell_connect_phone()}</li>
+      </ul>
+    </details>
   </Notice>
 );
 

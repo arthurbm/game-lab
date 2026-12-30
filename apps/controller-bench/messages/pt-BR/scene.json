@@ -2,6 +2,6 @@
   "$schema": "https://inlang.com/schema/inlang-message-format",
   "scene_label": "Desenho técnico do controle {model}",
   "scene_failed": "Não foi possível carregar o desenho do controle. As leituras e o teste funcionam sem ele.",
-  "scene_no_webgl": "O desenho 3D precisa de WebGL 2, que está desligado neste navegador. As leituras e o teste funcionam sem ele.",
+  "scene_no_webgl": "O desenho 3D precisa de WebGL 2, que não está disponível neste navegador. As leituras e o teste funcionam sem ele.",
   "scene_no_model": "Ainda não há desenho deste controle. As leituras e o teste funcionam sem ele."
 }

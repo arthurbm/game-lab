@@ -23,7 +23,7 @@ import { decimalMark } from "@/lib/format";
 import { VERDICT_TONES, stepName, verdictName } from "@/lib/parts";
 import { m } from "@/paraglide/messages.js";
 import { hasModel } from "@/scene/models";
-import { useTestStore } from "@/stores/test-session";
+import { sameController, useTestStore } from "@/stores/test-session";
 
 import { Checklist } from "./checklist";
 import { DrawingFigure, PanelFigure } from "./figure";
@@ -173,6 +173,12 @@ export const Paused = () => {
     (state) => state.connection.status === "connected"
   );
   const simulated = useIsSimulated();
+  const tested = useTestStore((state) => state.info);
+  const changed = useControllerStore(
+    ({ connection }) =>
+      connection.status === "connected" &&
+      !sameController(tested, connection.info)
+  );
   const run = useTestStore((state) => state.run);
   const reset = useTestStore((state) => state.reset);
   if (!connected) {
@@ -186,7 +192,7 @@ export const Paused = () => {
     <Notice
       kind="attention"
       title={
-        pausedBy === "disconnect"
+        pausedBy === "disconnect" && !changed
           ? m.bench_guided_reconnected()
           : m.bench_guided_paused()
       }
@@ -194,7 +200,7 @@ export const Paused = () => {
       actions={
         <>
           <Button size="lg" onClick={() => run("resume")}>
-            {m.bench_guided_resume()}
+            {changed ? m.bench_guided_start_over() : m.bench_guided_resume()}
           </Button>
           <Button size="lg" variant="outline" onClick={reset}>
             {m.bench_guided_discard()}
@@ -202,9 +208,12 @@ export const Paused = () => {
         </>
       }
     >
-      <p>
-        {simulated ? m.press_sim_paused_text() : m.bench_guided_resume_how()}
-      </p>
+      {changed ? <p>{m.bench_guided_changed()}</p> : null}
+      {changed ? null : (
+        <p>
+          {simulated ? m.press_sim_paused_text() : m.bench_guided_resume_how()}
+        </p>
+      )}
     </Notice>
   );
 };

@@ -9,8 +9,8 @@
   "bench_figure_buttons": "Leitura de cada botão",
   "bench_no_drawing": "Ainda não há um desenho deste controle. Os botões estão agrupados por posição.",
   "bench_exploded_view": "Vista explodida",
-  "bench_follow_tilt": "Seguir a inclinação",
-  "bench_recenter": "Recentrar",
+  "bench_follow_tilt": "Inclinar o desenho com o controle",
+  "bench_recenter": "Recentralizar o desenho",
   "bench_reset": "Zerar leituras",
   "bench_start_test": "Fazer o teste guiado",
   "bench_sticks": "Curso dos analógicos",
@@ -55,7 +55,7 @@
   "bench_guided_let_go": "Agora solte",
   "bench_guided_intro_pace": "O teste pede uma peça por vez e avança sozinho. Leva uns três minutos, usando só o controle.",
   "bench_guided_intro_fault": "Se um botão não responder, espere o prazo acabar: o teste anota a falha e segue.",
-  "bench_guided_start_mouse": "Começar pela tela",
+  "bench_guided_start_mouse": "Começar o teste",
   "bench_guided_item": "Item {index} de {total}",
   "bench_guided_skip": "Pular",
   "bench_guided_pause": "Pausar",
@@ -66,7 +66,7 @@
   "bench_guided_request_missed": "sem resposta",
   "bench_guided_range": "Curso",
   "bench_guided_pressure": "Pressão",
-  "bench_guided_waiting": "O teste espera aqui e continua do mesmo item.",
+  "bench_guided_waiting": "Reconecte o mesmo controle, com o mesmo modo de leitura, para continuar deste item. Caso contrário, o teste recomeça do zero.",
   "bench_guided_reconnected": "O controle voltou",
   "bench_guided_paused": "Teste pausado",
   "bench_guided_resume_how": "Aperte qualquer botão do controle para continuar de onde parou.",
@@ -104,5 +104,7 @@
   "bench_how_xbox_ps": "O botão grande no alto, ao centro. Se o sistema abrir um menu, pule este item.",
   "bench_how_switch_share": "O botão de menos, do lado esquerdo.",
   "bench_how_switch_options": "O botão de mais, do lado direito.",
-  "bench_how_switch_ps": "O botão com o desenho de uma casa."
+  "bench_how_switch_ps": "O botão com o desenho de uma casa.",
+  "bench_guided_changed": "Este controle, ou o modo de leitura, não é o mesmo de antes. O teste precisa recomeçar, sem o que já foi testado.",
+  "bench_guided_start_over": "Recomeçar"
 }

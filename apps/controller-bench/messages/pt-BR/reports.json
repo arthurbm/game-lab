@@ -6,7 +6,7 @@
   "reports_intro": "Cada linha é um teste guiado, do mais novo para o mais antigo.",
   "reports_loading": "Abrindo os laudos guardados neste navegador…",
   "reports_empty_title": "Nenhum laudo ainda",
-  "reports_empty_text": "O teste guiado salva um laudo aqui assim que termina. Você também pode importar laudos exportados antes.",
+  "reports_empty_text": "O teste guiado salva um laudo aqui quando você testa um controle de verdade. Você também pode importar laudos exportados antes.",
   "reports_start_test": "Fazer o teste guiado",
   "reports_storage_note": "Os laudos ficam só neste navegador. Limpar os dados do site apaga tudo, então exporte uma cópia de segurança.",
   "reports_column_revision": "Nº",
@@ -14,8 +14,8 @@
   "reports_column_opinion": "Parecer",
   "reports_column_result": "Resultado",
   "reports_column_actions": "Ações",
-  "reports_export_one": "Exportar",
-  "reports_export_all": "Exportar todos",
+  "reports_export_one": "Exportar em JSON",
+  "reports_export_all": "Exportar todos em JSON",
   "reports_import": "Importar laudos",
   "reports_import_hint": "Ou solte arquivos .json aqui.",
   "reports_import_drop": "Solte para importar",
@@ -60,16 +60,16 @@
   "reports_problem_not_json": "Este não é um arquivo JSON.",
   "reports_problem_too_large": "O arquivo é grande demais para ser uma exportação de laudos.",
   "reports_problem_unreadable": "O navegador não conseguiu ler o arquivo.",
-  "reports_problem_invalid": "Não está no formato de laudo.",
-  "reports_problem_conflict": "Já existe aqui outro laudo com o mesmo número.",
-  "reports_problem_simulated": "Vem de uma simulação, e simulações não são guardadas.",
+  "reports_problem_invalid": "Fora do formato de laudo.",
+  "reports_problem_conflict": "Já existe aqui outro laudo com o mesmo código.",
+  "reports_problem_simulated": "Laudos simulados não são guardados.",
   "reports_problem_full": "O armazenamento do navegador está cheio. Exporte e apague laudos antigos e tente de novo.",
   "reports_problem_blocked": "Este navegador não está deixando o site guardar dados.",
   "reports_problem_corrupted": "O histórico guardado não pode ser lido. Ele não foi alterado.",
-  "reports_storage_blocked_title": "Não dá para guardar laudos",
+  "reports_storage_blocked_title": "Não dá para salvar laudos neste navegador",
   "reports_storage_blocked_text": "Este navegador está bloqueando o armazenamento deste site. Permita os dados do site nas configurações, ou saia da navegação privada, e recarregue a página.",
   "reports_storage_corrupted_title": "O histórico guardado não pode ser lido",
-  "reports_storage_corrupted_text": "Nada foi alterado nem apagado. Para recomeçar, limpe os dados deste site nas configurações do navegador e importe a sua cópia de segurança.",
+  "reports_storage_corrupted_text": "Nada foi alterado nem apagado. Para recomeçar, limpe os dados deste site nas configurações do navegador, o que apaga de vez os laudos guardados. Depois recarregue a página e importe a sua cópia de segurança, se tiver uma.",
   "reports_delete": "Apagar",
   "reports_delete_named": "Apagar o laudo de {date}",
   "reports_delete_question": "Apagar o laudo de {date}? Não dá para desfazer.",
@@ -79,9 +79,9 @@
   "reports_saved": "Laudo salvo neste navegador.",
   "reports_saving": "Salvando o laudo…",
   "reports_open_saved": "Abrir o laudo completo",
-  "reports_not_saved": "O laudo não foi salvo. {reason} O parecer abaixo existe só nesta tela.",
+  "reports_not_saved": "O laudo não foi salvo. {reason} Exporte-o antes de recarregar a página ou começar outro teste.",
   "reports_save_again": "Tentar salvar de novo",
-  "reports_export_unsaved": "Exportar este laudo",
+  "reports_export_unsaved": "Exportar este laudo em JSON",
   "reports_simulated_title": "Simulação",
   "reports_simulated_text": "Este laudo vem de um controle simulado. Ele não é guardado com os seus laudos.",
   "reports_retest_title": [
@@ -94,7 +94,7 @@
       }
     }
   ],
-  "reports_retest_mouse": "Refazer pela tela",
+  "reports_retest_mouse": "Refazer agora",
   "reports_new_test": "Começar um teste novo",
   "reports_approved_count": "{approved} de {total} aprovados",
   "reports_missing_title": "Este laudo não está aqui",
@@ -103,7 +103,7 @@
   "reports_compare_previous": "Comparar com o anterior",
   "reports_compare_open": "Comparar dois laudos",
   "reports_print": "Imprimir",
-  "reports_number": "Número do laudo",
+  "reports_number": "Código do laudo",
   "reports_measured_title": "O que foi medido",
   "reports_causes_title": "Causa provável",
   "reports_next_title": "O que fazer agora",
@@ -117,7 +117,20 @@
   "reports_column_measurement": "Medida",
   "reports_column_verdict": "Veredito",
   "reports_measure_none": "Sem medida",
-  "reports_measure_button": "{answered} de {asked} pedidos",
+  "reports_measure_button": [
+    {
+      "declarations": [
+        "input answered",
+        "input asked",
+        "local askedPlural = asked: plural"
+      ],
+      "selectors": ["askedPlural"],
+      "match": {
+        "askedPlural=one": "{answered} de {asked} pedido",
+        "askedPlural=*": "{answered} de {asked} pedidos"
+      }
+    }
+  ],
   "reports_measure_bounces": [
     {
       "declarations": ["input count", "local countPlural = count: plural"],
@@ -133,8 +146,17 @@
   "reports_measure_stick": "Centro {x} {y}, tremor {noise}, X {minX} a {maxX}, Y {minY} a {maxY}",
   "reports_measure_touchpad": "{coverage} da área",
   "reports_figure_result": "Resultado em cada peça",
-  "reports_figure_suspect": "As peças suspeitas",
-  "reports_figure_suspect_title": "Ver a peça suspeita",
+  "reports_figure_suspect": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "A peça suspeita",
+        "countPlural=*": "As peças suspeitas"
+      }
+    }
+  ],
+  "reports_figure_suspect_title": "Ver onde está a falha",
   "reports_figure_reference": "O desenho mostra um DualShock 4. As posições neste controle podem ser diferentes.",
   "reports_explode": "Desmontar",
   "reports_assemble": "Montar",
@@ -154,14 +176,14 @@
       }
     }
   ],
-  "reports_compare_same": "Nenhuma entrada mudou entre estes dois laudos.",
+  "reports_compare_same": "Os vereditos e as medidas comparadas são iguais nos dois laudos.",
   "reports_compare_unchanged": [
     {
       "declarations": ["input count", "local countPlural = count: plural"],
       "selectors": ["countPlural"],
       "match": {
-        "countPlural=one": "{count} entrada sem mudança mensurável.",
-        "countPlural=*": "{count} entradas sem mudança mensurável."
+        "countPlural=one": "{count} entrada manteve o veredito e as medidas comparadas.",
+        "countPlural=*": "{count} entradas mantiveram os vereditos e as medidas comparadas."
       }
     }
   ],

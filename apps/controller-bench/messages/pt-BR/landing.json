@@ -24,7 +24,7 @@
   "landing_rest_limit": "Círculo tracejado: nossa referência, {limit}",
   "landing_fault_cause": "Causa provável",
   "landing_fault_try": "Agora experimente no desenho.",
-  "landing_fault_step": "Fazer este teste passo a passo",
+  "landing_fault_step": "Ver este teste passo a passo",
   "landing_repair_title": "O conserto resolveu?",
   "landing_repair_text": "Faça um laudo antes de abrir o controle e outro depois. O que mudou aparece em destaque.",
   "landing_repair_example": "Exemplo: um analógico antes e depois da limpeza do sensor.",

@@ -39,7 +39,8 @@ export const SuspectFigure = ({ report }: { report: Report }) => {
         <figcaption className="flex flex-wrap items-center justify-between gap-3 border-t border-rule p-3">
           <div className="flex min-w-0 flex-col gap-1">
             <FigureCaption figure="2">
-              {m.reports_figure_suspect()}: {formatList(names)}
+              {m.reports_figure_suspect({ count: names.length })}:{" "}
+              {formatList(names)}
             </FigureCaption>
             {drawn === model ? null : (
               <p className="text-sm">{m.reports_figure_reference()}</p>

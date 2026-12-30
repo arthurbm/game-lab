@@ -9,8 +9,8 @@
   "bench_figure_buttons": "Reading of each button",
   "bench_no_drawing": "There is no drawing of this controller yet. The buttons are grouped by where they sit.",
   "bench_exploded_view": "Exploded view",
-  "bench_follow_tilt": "Follow the tilt",
-  "bench_recenter": "Recenter",
+  "bench_follow_tilt": "Tilt the drawing with the controller",
+  "bench_recenter": "Recenter the drawing",
   "bench_reset": "Reset readings",
   "bench_start_test": "Run the guided test",
   "bench_sticks": "Stick range",
@@ -55,7 +55,7 @@
   "bench_guided_let_go": "Now let go",
   "bench_guided_intro_pace": "The test asks for one part at a time and moves on by itself. It takes about three minutes, using only the controller.",
   "bench_guided_intro_fault": "If a button does not respond, wait for the time to run out: the test records the fault and moves on.",
-  "bench_guided_start_mouse": "Start on screen",
+  "bench_guided_start_mouse": "Start the test",
   "bench_guided_item": "Item {index} of {total}",
   "bench_guided_skip": "Skip",
   "bench_guided_pause": "Pause",
@@ -66,7 +66,7 @@
   "bench_guided_request_missed": "no response",
   "bench_guided_range": "Range",
   "bench_guided_pressure": "Pressure",
-  "bench_guided_waiting": "The test waits here and resumes from the same item.",
+  "bench_guided_waiting": "Reconnect the same controller, with the same reading method, to continue from this item. Otherwise, the test starts over.",
   "bench_guided_reconnected": "The controller is back",
   "bench_guided_paused": "Test paused",
   "bench_guided_resume_how": "Press any button on the controller to resume where you stopped.",
@@ -104,5 +104,7 @@
   "bench_how_xbox_ps": "The large button at the top center. If the system opens a menu instead, skip this item.",
   "bench_how_switch_share": "The minus button, on the left side.",
   "bench_how_switch_options": "The plus button, on the right side.",
-  "bench_how_switch_ps": "The button with a house on it."
+  "bench_how_switch_ps": "The button with a house on it.",
+  "bench_guided_changed": "This controller, or the way it is read, is not the same as before. The test has to start over, without what was tested so far.",
+  "bench_guided_start_over": "Start over"
 }

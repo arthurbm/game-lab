@@ -6,7 +6,7 @@
   "reports_intro": "Each row is one guided test, newest first.",
   "reports_loading": "Opening the reports kept in this browser…",
   "reports_empty_title": "No reports yet",
-  "reports_empty_text": "The guided test saves a diagnostic report here as soon as it ends. You can also import reports you exported before.",
+  "reports_empty_text": "The guided test saves a diagnostic report here when you test a real controller. You can also import reports you exported before.",
   "reports_start_test": "Run the guided test",
   "reports_storage_note": "Reports stay in this browser only. Clearing the site data erases them, so export a copy as a backup.",
   "reports_column_revision": "No.",
@@ -14,8 +14,8 @@
   "reports_column_opinion": "Findings",
   "reports_column_result": "Result",
   "reports_column_actions": "Actions",
-  "reports_export_one": "Export",
-  "reports_export_all": "Export all",
+  "reports_export_one": "Export as JSON",
+  "reports_export_all": "Export all as JSON",
   "reports_import": "Import reports",
   "reports_import_hint": "Or drop .json files here.",
   "reports_import_drop": "Drop to import",
@@ -60,16 +60,16 @@
   "reports_problem_not_json": "This is not a JSON file.",
   "reports_problem_too_large": "The file is too large to be a report export.",
   "reports_problem_unreadable": "The browser could not read the file.",
-  "reports_problem_invalid": "It is not in the report format.",
-  "reports_problem_conflict": "A different report with the same number is already here.",
-  "reports_problem_simulated": "It comes from a simulation, and simulations are not kept.",
+  "reports_problem_invalid": "Not in the report format.",
+  "reports_problem_conflict": "A different report with the same ID is already here.",
+  "reports_problem_simulated": "Simulated reports are not kept.",
   "reports_problem_full": "The browser storage is full. Export and delete old reports, then try again.",
   "reports_problem_blocked": "This browser is not letting the site store data.",
   "reports_problem_corrupted": "The stored history cannot be read. It was left untouched.",
-  "reports_storage_blocked_title": "Reports cannot be kept",
+  "reports_storage_blocked_title": "Reports cannot be saved in this browser",
   "reports_storage_blocked_text": "This browser is blocking storage for this site. Allow site data in the browser settings, or leave private browsing, and reload the page.",
   "reports_storage_corrupted_title": "The stored history cannot be read",
-  "reports_storage_corrupted_text": "Nothing was changed or erased. To start over, clear the data of this site in the browser settings and import your backup.",
+  "reports_storage_corrupted_text": "Nothing was changed or erased. To start over, clear this site's data in the browser settings, which erases the stored reports for good. Then reload this page and import your backup, if you have one.",
   "reports_delete": "Delete",
   "reports_delete_named": "Delete the report from {date}",
   "reports_delete_question": "Delete the report from {date}? This cannot be undone.",
@@ -79,9 +79,9 @@
   "reports_saved": "Report saved in this browser.",
   "reports_saving": "Saving the report…",
   "reports_open_saved": "Open the full report",
-  "reports_not_saved": "The report was not saved. {reason} The findings below exist only on this screen.",
+  "reports_not_saved": "The report was not saved. {reason} Export it before you reload the page or start another test.",
   "reports_save_again": "Try saving again",
-  "reports_export_unsaved": "Export this report",
+  "reports_export_unsaved": "Export this report as JSON",
   "reports_simulated_title": "Simulation",
   "reports_simulated_text": "This report comes from a simulated controller. It is not kept with your reports.",
   "reports_retest_title": [
@@ -94,7 +94,7 @@
       }
     }
   ],
-  "reports_retest_mouse": "Redo on screen",
+  "reports_retest_mouse": "Redo now",
   "reports_new_test": "Start a new test",
   "reports_approved_count": "{approved} of {total} approved",
   "reports_missing_title": "This report is not here",
@@ -103,7 +103,7 @@
   "reports_compare_previous": "Compare with the previous one",
   "reports_compare_open": "Compare two reports",
   "reports_print": "Print",
-  "reports_number": "Report number",
+  "reports_number": "Report ID",
   "reports_measured_title": "What was measured",
   "reports_causes_title": "Probable cause",
   "reports_next_title": "What to do now",
@@ -117,7 +117,20 @@
   "reports_column_measurement": "Measurement",
   "reports_column_verdict": "Verdict",
   "reports_measure_none": "No measurement",
-  "reports_measure_button": "{answered} of {asked} requests",
+  "reports_measure_button": [
+    {
+      "declarations": [
+        "input answered",
+        "input asked",
+        "local askedPlural = asked: plural"
+      ],
+      "selectors": ["askedPlural"],
+      "match": {
+        "askedPlural=one": "{answered} of {asked} request",
+        "askedPlural=*": "{answered} of {asked} requests"
+      }
+    }
+  ],
   "reports_measure_bounces": [
     {
       "declarations": ["input count", "local countPlural = count: plural"],
@@ -133,8 +146,17 @@
   "reports_measure_stick": "Center {x} {y}, wavering {noise}, X {minX} to {maxX}, Y {minY} to {maxY}",
   "reports_measure_touchpad": "{coverage} of the area",
   "reports_figure_result": "Result on each part",
-  "reports_figure_suspect": "The suspect parts",
-  "reports_figure_suspect_title": "See the suspect part",
+  "reports_figure_suspect": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "The suspect part",
+        "countPlural=*": "The suspect parts"
+      }
+    }
+  ],
+  "reports_figure_suspect_title": "See where the fault is",
   "reports_figure_reference": "The drawing shows a DualShock 4. Positions on this controller may differ.",
   "reports_explode": "Take apart",
   "reports_assemble": "Put together",
@@ -154,14 +176,14 @@
       }
     }
   ],
-  "reports_compare_same": "No input changed between these two reports.",
+  "reports_compare_same": "The verdicts and the measurements compared are the same in both reports.",
   "reports_compare_unchanged": [
     {
       "declarations": ["input count", "local countPlural = count: plural"],
       "selectors": ["countPlural"],
       "match": {
-        "countPlural=one": "{count} input has no measurable change.",
-        "countPlural=*": "{count} inputs have no measurable change."
+        "countPlural=one": "{count} input had no change in verdict or in the measurements compared.",
+        "countPlural=*": "{count} inputs had no change in verdict or in the measurements compared."
       }
     }
   ],

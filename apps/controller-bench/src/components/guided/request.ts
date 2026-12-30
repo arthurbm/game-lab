@@ -113,11 +113,9 @@ export const demonstrationOf = (step: Step, model: ControllerModel): string => {
     }
     case "button": {
       const { button } = step;
-      return button === "ps"
-        ? m.press_sim_button_ps()
-        : m.press_sim_button({
-            button: TARGETS[button]?.() ?? buttonName(button, model),
-          });
+      return m.press_sim_button({
+        button: TARGETS[button]?.() ?? buttonName(button, model),
+      });
     }
     case "trigger": {
       return m.press_sim_trigger({ trigger: buttonName(step.trigger, model) });

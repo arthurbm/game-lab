@@ -71,7 +71,7 @@ const isSimulated = () => {
 };
 
 /** Different hardware or a different source means different steps and results. */
-const sameController = (a: ControllerInfo | null, b: ControllerInfo) =>
+export const sameController = (a: ControllerInfo | null, b: ControllerInfo) =>
   a?.model === b.model && a.source === b.source;
 
 const pendingSteps = ({

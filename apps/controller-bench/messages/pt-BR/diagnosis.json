@@ -106,7 +106,7 @@
   "diagnosis_direction_right": "para a direita",
   "diagnosis_direction_up": "para cima",
   "diagnosis_direction_down": "para baixo",
-  "diagnosis_trigger_ok": "{name}: vai do solto ao fundo.",
+  "diagnosis_trigger_ok": "{name}: leituras em repouso e no fundo dentro dos limites.",
   "diagnosis_trigger_rest": "solto, ainda marca {percent}",
   "diagnosis_trigger_short": "no fundo, só chega a {percent}",
   "diagnosis_touchpad_ok": "{name}: leu o dedo em {percent} da área.",
@@ -124,7 +124,7 @@
   "diagnosis_cause_stick_wear": "{stick}: desgaste ou sujeira dentro do módulo do analógico é a causa provável.",
   "diagnosis_cause_touchpad_cable": "A superfície e o clique do touchpad falharam juntos, o que aponta para o cabo do touchpad.",
   "diagnosis_cause_touchpad_board": "O touchpad tem uma placa própria. A causa provável está nela, não na película condutiva.",
-  "diagnosis_next_retest": "Refaça só o teste do que falhou, para descartar um pedido perdido.",
+  "diagnosis_next_retest": "Refaça o teste das entradas não aprovadas, para descartar um pedido perdido.",
   "diagnosis_next_ps": "No PS4, o cabo USB não contorna esta falha: o console também espera o Botão PS para aceitar o controle. No computador, o controle funciona pelo cabo.",
   "diagnosis_next_open_one": "Abra o controle com a bateria desconectada e inspecione o contato de borracha e a película embaixo de {name}. Limpe com álcool isopropílico e deixe secar.",
   "diagnosis_next_open_many": "Abra o controle com a bateria desconectada e inspecione os contatos de borracha, a película condutiva e o encaixe dela na placa. Limpe com álcool isopropílico e deixe secar.",
@@ -134,6 +134,6 @@
   "diagnosis_next_other_clean": "Limpe em volta dessas entradas com o controle desligado e teste de novo.",
   "diagnosis_next_other_connection": "Repita o teste por outra conexão, como um cabo USB, para descartar falha na conexão.",
   "diagnosis_next_other_guide": "Se o resultado se repetir, procure um guia de reparo deste modelo exato antes de abrir.",
-  "diagnosis_next_untested": "Teste o que ficou de fora para fechar o laudo.",
+  "diagnosis_next_untested": "Teste o que ficou de fora para ter um laudo mais completo.",
   "diagnosis_next_none": "Nada a fazer por enquanto. Guarde este laudo para comparar com os próximos."
 }

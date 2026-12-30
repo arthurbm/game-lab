@@ -44,7 +44,11 @@ const LivePanel = ({ info }: { info: ControllerInfo }) => (
   />
 );
 
-const idleTitle = (armed: boolean, simulated: boolean) => {
+const idleTitle = (connected: boolean, armed: boolean, simulated: boolean) => {
+  if (!connected) {
+    // The notice below already says what to press.
+    return m.shell_section_test();
+  }
   if (simulated) {
     return m.press_sim_ready();
   }
@@ -63,7 +67,7 @@ const Idle = () => {
     <main className="grid flex-1 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
       <section className="@container flex min-w-0 flex-col justify-center gap-6 p-4 sm:p-8 lg:border-r lg:border-rule">
         <h1 className="type-poster text-[clamp(3.25rem,17cqw,8rem)] text-balance">
-          {idleTitle(armed, simulated)}
+          {idleTitle(connected, armed, simulated)}
         </h1>
         {connected ? (
           <>

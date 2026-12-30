@@ -24,7 +24,7 @@
   "landing_rest_limit": "Dashed circle: our reference, {limit}",
   "landing_fault_cause": "Probable cause",
   "landing_fault_try": "Now try it on the drawing.",
-  "landing_fault_step": "Run this test step by step",
+  "landing_fault_step": "Watch this test step by step",
   "landing_repair_title": "Did the repair work?",
   "landing_repair_text": "Save one report before opening the controller and another after. Everything that changed stands out.",
   "landing_repair_example": "Example: a stick before and after its sensor was cleaned.",
