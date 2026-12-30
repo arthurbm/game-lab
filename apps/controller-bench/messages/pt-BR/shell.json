@@ -34,7 +34,7 @@
   "shell_connect_how": "Use um cabo USB ou Bluetooth. O navegador só deixa esta página ver o controle depois que você aperta qualquer botão nele.",
   "shell_connect_cable": "Está no cabo e nada acontece? Muitos cabos só carregam. Tente um que também passe dados, ou outra porta.",
   "shell_connect_phone": "No celular, pareie o controle nas configurações de Bluetooth primeiro e depois volte a esta página.",
-  "shell_simulate": "Sem controle? Experimente um simulado",
+  "shell_simulate": "Sem controle? Escolha um para simular",
   "shell_unplugged_title": "O controle foi desconectado",
   "shell_unplugged_how": "Conecte de novo e aperte qualquer botão. Se ele cair sempre que você mexe no plugue, a causa pode ser o cabo ou o conector do controle.",
   "shell_unplugged_wireless": "No Bluetooth, bateria fraca ou distância também podem causar isso.",

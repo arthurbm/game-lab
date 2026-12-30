@@ -34,7 +34,7 @@ const Simulate = () => {
         simulate("none", model);
         setTimeout(focusSimulation, 100);
       }}
-      className="w-full max-w-2xl grid-cols-5 max-sm:[&_span]:text-xs [&>label]:border-y-2 [&>label]:border-rule [&>label:first-of-type]:border-l-2 [&>label:last-of-type]:border-r-2"
+      className="w-full max-w-2xl grid-cols-5 max-sm:[&_span]:text-[0.6875rem] [&>label]:justify-start [&>label]:border-y-2 [&>label]:border-rule [&>label]:py-2 max-sm:[&>label]:px-0 [&>label:first-of-type]:border-l-2 [&>label:last-of-type]:border-r-2"
     />
   );
 };

@@ -34,7 +34,7 @@
   "shell_connect_how": "Use a USB cable or Bluetooth. The browser only reveals the controller to this page after you press something on it.",
   "shell_connect_cable": "On a cable and nothing happens? Many cables only charge. Try one that also carries data, or another port.",
   "shell_connect_phone": "On a phone, pair the controller in the Bluetooth settings first, then come back to this page.",
-  "shell_simulate": "No controller? Try a simulated one",
+  "shell_simulate": "No controller? Pick one to simulate",
   "shell_unplugged_title": "The controller was disconnected",
   "shell_unplugged_how": "Connect it again and press any button. If it drops whenever you move the plug, the cause may be the cable or the controller's port.",
   "shell_unplugged_wireless": "On Bluetooth, a low battery or distance can also cause this.",
