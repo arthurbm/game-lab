@@ -34,7 +34,7 @@
   "shell_connect_how": "Use a USB cable or Bluetooth. The browser only reveals the controller to this page after you press something on it.",
   "shell_connect_cable": "On a cable and nothing happens? Many cables only charge. Try one that also carries data, or another port.",
   "shell_connect_phone": "On a phone, pair the controller in the Bluetooth settings first, then come back to this page.",
-  "shell_simulate": "Try a simulated controller",
+  "shell_simulate": "No controller? Try a simulated one",
   "shell_unplugged_title": "The controller was disconnected",
   "shell_unplugged_how": "Connect it again and press any button. If it drops whenever you move the plug, the cause may be the cable or the controller's port.",
   "shell_unplugged_wireless": "On Bluetooth, a low battery or distance can also cause this.",
@@ -54,5 +54,12 @@
   "shell_error_how": "Try again. If it keeps failing, this is what the page reported:",
   "shell_error_retry": "Try again",
   "shell_brand": "Game Lab",
-  "shell_model_guessed": "The system did not say which controller this is. It uses the Xbox layout, so this page shows it as an Xbox controller."
+  "shell_model_guessed": "The system did not say which controller this is. It uses the Xbox layout, so this page shows it as an Xbox controller.",
+  "shell_simulated_controller": "Simulated controller",
+  "shell_fault_pick": "Simulated fault",
+  "shell_fault_none": "No fault",
+  "shell_fault_stick_drift": "Stick drift",
+  "shell_fault_sticky_trigger": "{trigger} does not return",
+  "shell_fault_bouncing_button": "{button} double-presses",
+  "shell_fault_dead_button": "{button} does not respond"
 }

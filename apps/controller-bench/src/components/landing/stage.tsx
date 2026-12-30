@@ -6,11 +6,11 @@ import { cn } from "cn";
 import { useEffect, useState } from "react";
 
 import { ControllerDrawing } from "@/components/controller-drawing";
+import { ControllerPicker } from "@/components/controller-picker";
 import { m } from "@/paraglide/messages.js";
 import type { PartId } from "@/scene/contract";
 import { hasModel, sceneModel } from "@/scene/models";
 
-import { ControllerPicker } from "./controller-picker";
 import { StageKeys } from "./stage-keys";
 import { StagePanel } from "./stage-panel";
 import { StageReading } from "./stage-reading";

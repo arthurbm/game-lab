@@ -1,5 +1,6 @@
 import type { ControllerModel, SourceId } from "@lab/controller/contract";
 import type { SimulatedFault } from "@lab/controller/sources/faults";
+import type { SimulatedModel } from "@lab/controller/sources/simulated-models";
 import type { HidRequestResult } from "@lab/controller/sources/webhid";
 import { useControllerStore } from "@lab/controller/store";
 import { useControllerSource } from "@lab/controller/use-controller-source";
@@ -14,8 +15,10 @@ export interface ConnectionActions {
   canUseWebHid: boolean;
   /** Opens the browser's device list. Call it straight from a click. */
   connectHid: () => Promise<HidRequestResult>;
-  /** Without a fault, every input of the simulated controller works. */
-  simulate: (fault?: SimulatedFault) => void;
+  /** By default, the last controller chosen, with every input working. */
+  simulate: (fault?: SimulatedFault, model?: SimulatedModel) => void;
+  /** What this page is simulating. null outside a simulation of its own. */
+  simulation: { fault: SimulatedFault; model: SimulatedModel } | null;
   /** null when the page did not start the simulation, as with LAB_SIMULATOR. */
   stopSimulating: (() => void) | null;
 }
@@ -24,12 +27,21 @@ export interface ConnectionActions {
 const IDLE_SOURCE: SourceId = import.meta.env.DEV ? "linux" : "gamepad";
 
 export const useConnectionActions = (): ConnectionActions => {
-  const { canUseWebHid, connectHid, mode, simulate, source, stopSimulating } =
-    useControllerSource();
+  const {
+    canUseWebHid,
+    connectHid,
+    fault,
+    mode,
+    model,
+    simulate,
+    source,
+    stopSimulating,
+  } = useControllerSource();
   return {
     canUseWebHid,
     connectHid,
     simulate,
+    simulation: mode === "simulator" && fault ? { fault, model } : null,
     source: source ?? IDLE_SOURCE,
     stopSimulating: mode === "auto" ? null : stopSimulating,
   };

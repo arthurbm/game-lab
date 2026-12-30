@@ -1,17 +1,18 @@
-import { SIMULATED_FAULTS } from "@lab/controller/sources/faults";
-import type { SimulatedFault } from "@lab/controller/sources/faults";
+import { rememberModel, useSourceStore } from "@lab/controller/browser-manager";
 import { useControllerStore } from "@lab/controller/store";
 import { Button } from "@lab/ui/components/button";
 import { FigureCaption } from "@lab/ui/components/manual/figure-caption";
 import { useId, useMemo, useState } from "react";
 
 import { ConnectionNotice } from "@/components/connection-notice";
+import { ControllerPicker } from "@/components/controller-picker";
 import { SourceNote } from "@/components/source-note";
 import { stepsFor } from "@/diagnosis/steps";
 import { useConnectionActions } from "@/hooks/use-connection-actions";
 import { useDemonstration } from "@/hooks/use-demonstration";
 import { useHydrated } from "@/hooks/use-hydrated";
 import { useIsSimulated } from "@/hooks/use-is-simulated";
+import { faultName, faultsOf, keepFault } from "@/lib/fault-name";
 import { m } from "@/paraglide/messages.js";
 import { OPERATIONS } from "@/press/operations";
 import { samplePlate } from "@/press/sample";
@@ -19,29 +20,38 @@ import { useTestStore } from "@/stores/test-session";
 
 import { Engraving } from "./sheet";
 
-const FAULTS: Record<SimulatedFault, () => string> = {
-  "bouncing-button": m.press_fault_bouncing_button,
-  "dead-ps-button": m.press_fault_dead_ps_button,
-  none: m.press_fault_none,
-  "stick-drift": m.press_fault_stick_drift,
-  "sticky-trigger": m.press_fault_sticky_trigger,
-};
+/** Which controller the sample shows and the demonstrations use. */
+const useModel = () => useSourceStore((state) => state.model);
 
 const Simulations = () => {
   const demonstrate = useDemonstration();
+  const model = useModel();
+  const { simulate, simulation } = useConnectionActions();
   return (
-    <section className="flex flex-col gap-2">
+    <section className="flex flex-col gap-3">
       <h2 className="type-plate text-lg">{m.press_simulate_title()}</h2>
       <p className="max-w-prose text-base">{m.press_simulate_text()}</p>
-      <div className="mt-1 flex flex-wrap gap-2">
-        {SIMULATED_FAULTS.map((fault) => (
+      <ControllerPicker
+        name="press-model"
+        legend={m.shell_simulated_controller()}
+        value={model}
+        onPick={(next) => {
+          rememberModel(next);
+          if (simulation) {
+            simulate(keepFault(simulation.fault, next), next);
+          }
+        }}
+        className="w-full max-w-2xl grid-cols-5 border-2 border-rule"
+      />
+      <div className="flex flex-wrap gap-2">
+        {faultsOf(model).map((fault) => (
           <Button
             key={fault}
             variant="outline"
             size="lg"
-            onClick={() => demonstrate(fault)}
+            onClick={() => demonstrate(fault, model)}
           >
-            {FAULTS[fault]()}
+            {faultName(fault, model)}
           </Button>
         ))}
       </div>
@@ -76,7 +86,8 @@ const Plan = () => {
 };
 
 const Sample = () => {
-  const plate = useMemo(() => samplePlate(), []);
+  const model = useModel();
+  const plate = useMemo(() => samplePlate(model), [model]);
   return (
     <Engraving
       plate={plate}

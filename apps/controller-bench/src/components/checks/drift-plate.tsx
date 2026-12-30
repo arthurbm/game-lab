@@ -17,7 +17,7 @@ import { centerOffset, reachOf } from "@/diagnosis/results";
 import { isCalibrated } from "@/diagnosis/steps";
 import { STICK_CENTER_MAX } from "@/diagnosis/thresholds";
 import { useControllerFrame } from "@/hooks/use-controller-frame";
-import { VERDICT_TONES, stepName, verdictName } from "@/lib/parts";
+import { VERDICT_TONES, stickName, verdictName } from "@/lib/parts";
 import { m } from "@/paraglide/messages.js";
 import { useChecksStore } from "@/stores/checks";
 import type { DriftEntry } from "@/stores/checks";
@@ -40,8 +40,6 @@ const viewOf = (check: DriftCheck | null): View => {
 };
 
 const BOTH: readonly StickId[] = ["left", "right"];
-
-const nameOf = (stick: StickId) => stepName({ kind: "stick", stick });
 
 /** Follows the turn at screen rate, without rendering. */
 const LiveOutline = ({ stick }: { stick: StickId }) => {
@@ -87,7 +85,7 @@ const Sticks = ({
               {turning ? <LiveOutline stick={stick} /> : null}
             </RestPlate>
             <p className="bg-background px-1 text-center text-sm font-semibold">
-              {nameOf(stick)}
+              {stickName(stick)}
             </p>
             {view === "waiting" ? (
               <InlineStamp
@@ -132,7 +130,7 @@ const verdictLabel = (verdict: Verdict, calibrated: boolean) => {
 
 const summaryOf = (result: StickDrift) => {
   const { moved, turned, verdict } = result;
-  const name = nameOf(result.stick);
+  const name = stickName(result.stick);
   if (verdict === "approved") {
     return m.diagnosis_stick_ok({ name });
   }
@@ -172,7 +170,7 @@ const StickReadings = ({ result }: { result: StickDrift }) => {
   const reach = reachOf(result);
   return (
     <div className="flex flex-col gap-2">
-      <h3 className="type-plate text-sm">{nameOf(result.stick)}</h3>
+      <h3 className="type-plate text-sm">{stickName(result.stick)}</h3>
       <Readings
         rows={[
           {
@@ -287,8 +285,8 @@ export const DriftPlate = ({ info }: { info: ControllerInfo | null }) => {
         <VisitLog
           entries={log}
           columns={[
-            { label: nameOf("left"), value: offsetIn("left") },
-            { label: nameOf("right"), value: offsetIn("right") },
+            { label: stickName("left"), value: offsetIn("left") },
+            { label: stickName("right"), value: offsetIn("right") },
           ]}
         />
       }

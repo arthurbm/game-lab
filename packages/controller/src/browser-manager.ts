@@ -8,8 +8,10 @@ import type { SimulatedFault } from "./sources/faults";
 import { createGamepadSource } from "./sources/gamepad";
 import { createLinuxSource } from "./sources/linux";
 import type { ManualSource } from "./sources/manual";
+import { simulatedInfo } from "./sources/simulated-models";
 import type { SimulatedModel } from "./sources/simulated-models";
 import { createSimulatorSource } from "./sources/simulator";
+import type { SimulatorSource } from "./sources/simulator";
 import { createWebHidSource } from "./sources/webhid";
 import type { HidRequestResult } from "./sources/webhid";
 import { useControllerStore } from "./store";
@@ -21,6 +23,8 @@ interface SourceState {
   mode: SourceMode;
   /** The fault given to `simulate`. null outside "simulator" mode. */
   fault: SimulatedFault | null;
+  /** The simulated controller last chosen, on any page. */
+  model: SimulatedModel;
   /** false on the server and until the page has started. */
   canUseWebHid: boolean;
 }
@@ -30,6 +34,7 @@ const AUTOMATIC = { fault: null, mode: "auto" } as const;
 export const useSourceStore = create<SourceState>()(() => ({
   ...AUTOMATIC,
   canUseWebHid: false,
+  model: "dualshock4",
 }));
 
 const webHid = createWebHidSource();
@@ -55,13 +60,32 @@ export const startReading = (): (() => void) => {
   return () => manager.stop();
 };
 
-/** Replaces the real controller with one that plays by itself. */
+let simulator: SimulatorSource | null = null;
+
+/** The controller to simulate from now on, wherever a simulation starts. */
+export const rememberModel = (model: SimulatedModel): void =>
+  useSourceStore.setState({ model });
+
+/**
+ * Replaces the real controller with one that plays by itself. While one is
+ * already playing it changes in place, without a moment of "no controller".
+ */
 export const simulate = (
   fault: SimulatedFault = "none",
-  model: SimulatedModel = "dualshock4"
+  model: SimulatedModel = useSourceStore.getState().model
 ): void => {
-  manager.force(createSimulatorSource(fault, model));
-  useSourceStore.setState({ fault, mode: "simulator" });
+  if (simulator && useSourceStore.getState().mode === "simulator") {
+    simulator.set(fault, model);
+    useControllerStore
+      .getState()
+      .apply({ info: simulatedInfo(model), type: "connected" });
+    // Its counts start over: nothing from before may be compared with them.
+    useControllerStore.setState({ frame: emptyFrame() });
+  } else {
+    simulator = createSimulatorSource(fault, model);
+    manager.force(simulator);
+  }
+  useSourceStore.setState({ fault, mode: "simulator", model });
 };
 
 /** Replaces the real controller with one that the page moves. */

@@ -7,12 +7,20 @@ import { useChecksStore } from "@/stores/checks";
 export const useChecksFeed = () => {
   useEffect(() => {
     const unsubscribe = useControllerStore.subscribe((state, previous) => {
-      const { feed, interrupt } = useChecksStore.getState();
+      const { feed, interrupt, startOver } = useChecksStore.getState();
       if (
         state.connection !== previous.connection &&
         state.connection.status !== "connected"
       ) {
         interrupt("disconnect");
+      }
+      // A simulation that changes in place begins again from a blank frame.
+      if (
+        state.connection.status === "connected" &&
+        state.frame.t === 0 &&
+        previous.frame.t > 0
+      ) {
+        startOver();
       }
       if (state.frame !== previous.frame && state.frame.t > 0) {
         feed(state.frame);

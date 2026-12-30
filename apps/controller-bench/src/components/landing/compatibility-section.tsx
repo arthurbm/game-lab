@@ -6,11 +6,11 @@ import { Link } from "@tanstack/react-router";
 import { cn } from "cn";
 import { useState } from "react";
 
+import { ControllerPicker } from "@/components/controller-picker";
 import { isCalibrated } from "@/diagnosis/steps";
 import { useHydrated } from "@/hooks/use-hydrated";
 import { m } from "@/paraglide/messages.js";
 
-import { ControllerPicker } from "./controller-picker";
 import { LandingSection } from "./landing-section";
 
 type Choice = SimulatedModel | "other";

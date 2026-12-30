@@ -1,3 +1,4 @@
+import { useSourceStore } from "@lab/controller/browser-manager";
 import { FULL_DUALSHOCK4, emptyFrame } from "@lab/controller/contract";
 import type { ButtonId } from "@lab/controller/contract";
 import { useControllerStore } from "@lab/controller/store";
@@ -96,6 +97,15 @@ const Bench = () => {
   const model = last?.model ?? "dualshock4";
   const capabilities = last?.capabilities ?? FULL_DUALSHOCK4;
   const drawn = !last || hasModel(model);
+  // Counts belong to one controller: another one starts from zero.
+  const simulation = useSourceStore((state) => state.fault);
+  const subject = `${info?.source}:${info?.name}:${simulation}`;
+  const [counted, setCounted] = useState(subject);
+  if (info && counted !== subject) {
+    setCounted(subject);
+    setBaseline(emptyFrame().presses);
+    setEpoch((n) => n + 1);
+  }
   const clear = () => {
     setBaseline(useControllerStore.getState().frame.presses);
     setEpoch((n) => n + 1);
@@ -128,6 +138,7 @@ const Bench = () => {
 
       {drawn ? (
         <DrawingStage
+          model={model}
           capabilities={capabilities}
           baseline={baseline}
           explode={explode}

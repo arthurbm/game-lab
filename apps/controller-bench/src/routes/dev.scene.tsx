@@ -375,7 +375,7 @@ const SceneBench = () => {
             <button
               key={id}
               type="button"
-              title={buttonName(id)}
+              title={buttonName(id, bench.model)}
               className="rounded border px-2 py-1 text-left"
               style={{ borderColor: palette.bodyShade }}
               onPointerDown={() => applyFrame((f) => setPressed(f, id, true))}

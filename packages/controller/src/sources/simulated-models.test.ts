@@ -12,7 +12,7 @@ import {
   simulatedFaults,
   simulatedInfo,
 } from "./simulated-models";
-import { simulatedFrame } from "./simulator";
+import { createSimulatorSource, simulatedFrame } from "./simulator";
 
 describe("simulated models", () => {
   test("a frame never has what the controller lacks", () => {
@@ -63,5 +63,30 @@ describe("simulated models", () => {
     });
     stop();
     expect(models()).toEqual(["dualshock4", "switch-pro"]);
+  });
+
+  test("a simulation changes controller and fault in place, from zero", async () => {
+    const source = createSimulatorSource("none", "dualshock4");
+    const events: StreamEvent[] = [];
+    const stop = Effect.runCallback(
+      Stream.runForEach(source.events, (event) =>
+        Effect.sync(() => events.push(event))
+      )
+    );
+    const last = () => {
+      const event = events.at(-1);
+      return event?.type === "frame" ? event.frame : null;
+    };
+    await until(() => last() !== null);
+    source.set("stick-drift", "xbox-one");
+    const before = events.length;
+    await until(() => (last()?.sticks.left.x ?? 0) > 0.1);
+    stop();
+    const after = events.slice(before);
+    expect(after[0]).toMatchObject({
+      info: { model: "xbox-one", source: "simulator" },
+      type: "connected",
+    });
+    expect(last()?.presses.cross).toBe(0);
   });
 });

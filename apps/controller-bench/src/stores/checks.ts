@@ -46,6 +46,8 @@ interface ChecksStore {
   measureNow: () => void;
   finishTurn: () => void;
   startSignal: () => void;
+  /** Another controller: nothing on the plates is about it. The log stays. */
+  startOver: () => void;
   /** Gives up on what is running. Finished results stay. */
   cancel: () => void;
   interrupt: (by: Interruption["by"]) => void;
@@ -149,6 +151,7 @@ export const useChecksStore = create<ChecksStore>()((set, get) => {
         set({ drift: startDrift(sticks), interrupted: null });
       }
     },
+    startOver: () => set({ drift: null, interrupted: null, signal: null }),
     startSignal: () => {
       cancel();
       set({ interrupted: null, signal: startSignal() });

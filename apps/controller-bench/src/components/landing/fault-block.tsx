@@ -1,8 +1,4 @@
 import type { SimulatedFault } from "@lab/controller/sources/faults";
-import {
-  simulatedFaults,
-  simulatedInfo,
-} from "@lab/controller/sources/simulated-models";
 import type { SimulatedModel } from "@lab/controller/sources/simulated-models";
 import { buttonVariants } from "@lab/ui/components/button";
 import { Stamp, ToneMark } from "@lab/ui/components/manual/stamp";
@@ -15,9 +11,9 @@ import { describeReport } from "@/diagnosis/describe";
 import type { Finding } from "@/diagnosis/describe";
 import { overallVerdict, readableSteps } from "@/diagnosis/steps";
 import { demonstrate } from "@/hooks/use-demonstration";
+import { faultName, faultsOf } from "@/lib/fault-name";
 import {
   VERDICT_TONES,
-  buttonName,
   stepKey,
   stepName,
   stepVerdict,
@@ -29,16 +25,6 @@ import { example } from "./sample-reports";
 import { runSimulatedTest } from "./simulated-test";
 
 const FaultEngraving = lazy(() => import("./fault-engraving"));
-
-const FAULTS: Record<
-  Exclude<SimulatedFault, "dead-ps-button">,
-  () => string
-> = {
-  "bouncing-button": m.landing_fault_bouncing_button,
-  none: m.landing_fault_none,
-  "stick-drift": m.landing_fault_stick_drift,
-  "sticky-trigger": m.landing_fault_sticky_trigger,
-};
 
 /** One input gets its mark at a time, fast enough not to be waited for. */
 const MARK_MS = 55;
@@ -179,8 +165,7 @@ export const pickFault = (
   fault: SimulatedFault,
   model: SimulatedModel
 ): Pick => {
-  const possible = simulatedFaults(simulatedInfo(model).capabilities);
-  const kept = possible.includes(fault) ? fault : "stick-drift";
+  const kept = faultsOf(model).includes(fault) ? fault : "stick-drift";
   return {
     fault: kept,
     isExample: false,
@@ -225,9 +210,9 @@ export const FaultBlock = ({
       </div>
       <fieldset className="flex flex-wrap gap-2">
         <legend className="mb-2 text-sm font-semibold">
-          {m.landing_fault_pick()}
+          {m.shell_fault_pick()}
         </legend>
-        {simulatedFaults(simulatedInfo(model).capabilities).map((option) => (
+        {faultsOf(model).map((option) => (
           <label
             key={option}
             className="flex min-h-11 cursor-pointer items-center border-2 border-rule bg-card px-3 text-base leading-tight font-semibold hover:bg-accent has-checked:bg-primary has-checked:text-primary-foreground has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring"
@@ -240,9 +225,7 @@ export const FaultBlock = ({
               onChange={() => onPick(option)}
               className="sr-only"
             />
-            {option === "dead-ps-button"
-              ? m.landing_fault_dead_button({ button: buttonName("ps", model) })
-              : FAULTS[option]()}
+            {faultName(option, model)}
           </label>
         ))}
       </fieldset>

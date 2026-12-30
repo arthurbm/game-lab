@@ -2,6 +2,7 @@ import type {
   ButtonId,
   Capabilities,
   ControllerInfo,
+  ControllerModel,
 } from "@lab/controller/contract";
 import { useControllerStore } from "@lab/controller/store";
 import {
@@ -50,11 +51,13 @@ const isAnalog = (part: Part, { analogTriggers }: Capabilities) =>
 
 /** The 3D drawing with a callout for every part this source can read. */
 export const DrawingStage = ({
+  model,
   capabilities,
   baseline,
   explode,
   followMotion,
 }: {
+  model: ControllerModel;
   capabilities: Capabilities;
   baseline: Counts;
   explode: number;
@@ -73,6 +76,7 @@ export const DrawingStage = ({
         <PartLabel
           key={part.id}
           part={part}
+          model={model}
           baseline={baseline[part.button]}
           analog={isAnalog(part, capabilities)}
           className={className}
@@ -97,6 +101,7 @@ export const DrawingStage = ({
             >
               <ControllerDrawing
                 view="live"
+                model={model}
                 explode={explode}
                 followMotion={followMotion}
                 onAnchors={update}
@@ -118,7 +123,7 @@ export const DrawingStage = ({
               className="mx-auto w-fit text-base"
               reading={m.bench_last_pressed()}
             >
-              {buttonName(last.button)}
+              {buttonName(last.button, model)}
             </CalloutLabel>
           ) : (
             <p className="text-center text-base text-muted-foreground">
@@ -143,7 +148,12 @@ export const DrawingStage = ({
       </div>
       <ul className="order-1 grid grid-cols-2 gap-px border-b border-rule bg-border sm:grid-cols-3 lg:hidden">
         {parts.map((part) => (
-          <PartRow key={part.id} part={part} baseline={baseline[part.button]} />
+          <PartRow
+            key={part.id}
+            part={part}
+            model={model}
+            baseline={baseline[part.button]}
+          />
         ))}
       </ul>
     </>

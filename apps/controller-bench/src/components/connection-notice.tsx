@@ -1,7 +1,7 @@
 import { useControllerStore } from "@lab/controller/store";
-import { Button } from "@lab/ui/components/button";
 import { Notice } from "@lab/ui/components/manual/notice";
 
+import { ControllerPicker } from "@/components/controller-picker";
 import { useConnectionActions } from "@/hooks/use-connection-actions";
 import { m } from "@/paraglide/messages.js";
 
@@ -13,12 +13,29 @@ interface NoticeProps {
   offerSimulation?: boolean;
 }
 
+/** The bar that replaces this notice takes the focus along. */
+const focusSimulation = () => {
+  document
+    .querySelector<HTMLElement>("input[name=simulated-model]:checked")
+    ?.focus({ preventScroll: true });
+};
+
+/** Picking a controller is also what starts the simulation. */
 const Simulate = () => {
   const { simulate } = useConnectionActions();
   return (
-    <Button size="lg" variant="outline" onClick={() => simulate()}>
-      {m.shell_simulate()}
-    </Button>
+    <ControllerPicker<never>
+      name="simulate"
+      legend={m.shell_simulate()}
+      showLegend
+      labels
+      value={null}
+      onPick={(model) => {
+        simulate("none", model);
+        setTimeout(focusSimulation, 100);
+      }}
+      className="w-full max-w-2xl grid-cols-5 max-sm:[&_span]:text-xs [&>label]:border-y-2 [&>label]:border-rule [&>label:first-of-type]:border-l-2 [&>label:last-of-type]:border-r-2"
+    />
   );
 };
 

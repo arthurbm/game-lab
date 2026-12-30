@@ -3,12 +3,12 @@ import { Stamp, ToneMark } from "@lab/ui/components/manual/stamp";
 import { cn } from "cn";
 
 import { ButtonGlyph, hasGlyph } from "@/components/button-glyph";
+import { THUMB } from "@/components/controller-picker";
 import { buttonName } from "@/lib/parts";
 import { m } from "@/paraglide/messages.js";
 import { ControllerStill } from "@/scene/controller-still";
 import { sceneModel } from "@/scene/models";
 
-import { THUMB } from "./controller-picker";
 import { LandingSection } from "./landing-section";
 
 /** The identification block, as the test bench shows it. */

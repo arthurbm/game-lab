@@ -407,7 +407,7 @@ const Wash = ({ plate, serial }: { plate: Plate; serial: string }) => {
         {serial}
       </text>
       <Caption
-        name={stepName({ kind: "touchpad" })}
+        name={m.bench_step_touchpad()}
         verdict={verdict}
         pending={state === "pending"}
         x={CENTER_X}

@@ -24,9 +24,11 @@ import { useTestStore } from "@/stores/test-session";
 export const DrawingFigure = ({
   step,
   results,
+  model,
 }: {
   step: Step;
   results: Results;
+  model: ControllerModel;
 }) => {
   const callouts = useCallouts();
   const { drawingRef, stageRef, update } = callouts;
@@ -45,6 +47,7 @@ export const DrawingFigure = ({
       <div ref={drawingRef} className="relative min-h-0 flex-1">
         <ControllerDrawing
           view="guided"
+          model={model}
           target={partId}
           verdicts={testedVerdicts}
           onAnchors={update}
@@ -61,7 +64,7 @@ export const DrawingFigure = ({
             active
             className="text-base"
           >
-            {stepName(step)}
+            {stepName(step, model)}
           </CalloutLabel>
         ) : null}
       </div>

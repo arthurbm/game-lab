@@ -3,16 +3,19 @@
  * because finding one is what the print is for.
  */
 
-import { BUTTONS, FULL_DUALSHOCK4 } from "@lab/controller/contract";
+import { simulatedInfo } from "@lab/controller/sources/simulated-models";
+import type { SimulatedModel } from "@lab/controller/sources/simulated-models";
 
 import { emptyResults } from "@/diagnosis/results";
 
 import { plateOf } from "./plate";
 import type { Plate } from "./plate";
 
-export const samplePlate = (): Plate => {
+export const samplePlate = (model: SimulatedModel = "dualshock4"): Plate => {
+  const controller = simulatedInfo(model);
+  const { analogTriggers, buttons, touchpad } = controller.capabilities;
   const results = emptyResults();
-  for (const button of BUTTONS) {
+  for (const button of buttons) {
     results.buttons[button] = {
       answered: 3,
       asked: 3,
@@ -21,8 +24,10 @@ export const samplePlate = (): Plate => {
       verdict: "approved",
     };
   }
-  for (const trigger of ["l2", "r2"] as const) {
-    results.triggers[trigger] = { max: 1, rest: 0, verdict: "approved" };
+  if (analogTriggers) {
+    for (const trigger of ["l2", "r2"] as const) {
+      results.triggers[trigger] = { max: 1, rest: 0, verdict: "approved" };
+    }
   }
   const range = { maxX: 1, maxY: 1, minX: -1, minY: -1 };
   results.sticks = {
@@ -37,18 +42,8 @@ export const samplePlate = (): Plate => {
       verdict: "approved",
     },
   };
-  results.touchpad = { coverage: 0.93, verdict: "approved" };
-  return plateOf({
-    controller: {
-      battery: null,
-      capabilities: FULL_DUALSHOCK4,
-      connection: "usb",
-      firmwareVersion: null,
-      hardwareVersion: null,
-      model: "dualshock4",
-      name: "DualShock 4",
-      source: "simulator",
-    },
-    results,
-  });
+  if (touchpad) {
+    results.touchpad = { coverage: 0.93, verdict: "approved" };
+  }
+  return plateOf({ controller, results });
 };

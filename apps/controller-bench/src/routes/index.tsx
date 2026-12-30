@@ -1,5 +1,5 @@
+import { rememberModel, useSourceStore } from "@lab/controller/browser-manager";
 import type { SimulatedFault } from "@lab/controller/sources/faults";
-import type { SimulatedModel } from "@lab/controller/sources/simulated-models";
 import { useControllerStore } from "@lab/controller/store";
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
@@ -84,7 +84,7 @@ const useConnectedController = () => {
 
 /** Follows the visitor's own controller, when it has a drawing. */
 const useModel = () => {
-  const [model, setModel] = useState<SimulatedModel>("dualshock4");
+  const [model, setModel] = useState(() => useSourceStore.getState().model);
   useEffect(
     () =>
       useControllerStore.subscribe(({ connection }, previous) => {
@@ -101,7 +101,11 @@ const useModel = () => {
       }),
     []
   );
-  useEffect(() => manual.setModel(model), [model]);
+  useEffect(() => {
+    manual.setModel(model);
+    // The other pages simulate the controller chosen here.
+    rememberModel(model);
+  }, [model]);
   return [model, setModel] as const;
 };
 

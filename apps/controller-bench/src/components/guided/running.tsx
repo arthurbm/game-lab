@@ -309,7 +309,11 @@ export const Running = ({ session }: { session: SessionView }) => {
           )}
         >
           {hasModel(model) ? (
-            <DrawingFigure step={step} results={session.results} />
+            <DrawingFigure
+              step={step}
+              results={session.results}
+              model={model}
+            />
           ) : (
             <PanelFigure results={session.results} step={step} model={model} />
           )}

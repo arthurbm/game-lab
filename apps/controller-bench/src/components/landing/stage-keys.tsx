@@ -5,7 +5,7 @@ import type { SimulatedModel } from "@lab/controller/sources/simulated-models";
 import { cn } from "cn";
 import { useEffect, useId, useRef, useState } from "react";
 
-import { PARTS, buttonName, stepName } from "@/lib/parts";
+import { PARTS, buttonName, stickName } from "@/lib/parts";
 import { m } from "@/paraglide/messages.js";
 
 const KEY =
@@ -42,7 +42,7 @@ const StickKey = ({
       }}
       onKeyUp={release}
     >
-      {stepName({ kind: "stick", stick })}
+      {stickName(stick)}
     </button>
   );
 };

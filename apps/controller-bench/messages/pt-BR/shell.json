@@ -34,7 +34,7 @@
   "shell_connect_how": "Use um cabo USB ou Bluetooth. O navegador só deixa esta página ver o controle depois que você aperta qualquer botão nele.",
   "shell_connect_cable": "Está no cabo e nada acontece? Muitos cabos só carregam. Tente um que também passe dados, ou outra porta.",
   "shell_connect_phone": "No celular, pareie o controle nas configurações de Bluetooth primeiro e depois volte a esta página.",
-  "shell_simulate": "Experimentar um controle simulado",
+  "shell_simulate": "Sem controle? Experimente um simulado",
   "shell_unplugged_title": "O controle foi desconectado",
   "shell_unplugged_how": "Conecte de novo e aperte qualquer botão. Se ele cair sempre que você mexe no plugue, a causa pode ser o cabo ou o conector do controle.",
   "shell_unplugged_wireless": "No Bluetooth, bateria fraca ou distância também podem causar isso.",
@@ -54,5 +54,12 @@
   "shell_error_how": "Tente de novo. Se continuar falhando, foi isto que a página informou:",
   "shell_error_retry": "Tentar de novo",
   "shell_brand": "Game Lab",
-  "shell_model_guessed": "O sistema não informou qual é este controle. Ele usa o padrão do Xbox, por isso a página mostra o desenho e os nomes do Xbox."
+  "shell_model_guessed": "O sistema não informou qual é este controle. Ele usa o padrão do Xbox, por isso a página mostra o desenho e os nomes do Xbox.",
+  "shell_simulated_controller": "Controle simulado",
+  "shell_fault_pick": "Defeito simulado",
+  "shell_fault_none": "Sem defeito",
+  "shell_fault_stick_drift": "Drift no analógico",
+  "shell_fault_sticky_trigger": "{trigger} não volta",
+  "shell_fault_bouncing_button": "{button} com clique duplo",
+  "shell_fault_dead_button": "{button} não responde"
 }

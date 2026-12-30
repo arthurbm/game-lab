@@ -23,7 +23,7 @@ describe("names", () => {
 
   test("follow the locale", () => {
     overwriteGetLocale(() => "pt-BR");
-    expect(buttonName("ps")).toBe("Botão PS");
+    expect(buttonName("ps", "dualshock4")).toBe("Botão PS");
     expect(stepName({ kind: "trigger", trigger: "l2" }, "switch-pro")).toBe(
       "Curso do ZL"
     );

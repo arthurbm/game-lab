@@ -22,11 +22,6 @@
   "landing_rest_good": "Nossa referência é {limit}. Este volta para o centro.",
   "landing_rest_again": "Medir de novo",
   "landing_rest_limit": "Círculo tracejado: nossa referência, {limit}",
-  "landing_fault_pick": "Defeito simulado",
-  "landing_fault_none": "Sem defeito",
-  "landing_fault_stick_drift": "Drift no analógico",
-  "landing_fault_sticky_trigger": "Gatilho que não volta",
-  "landing_fault_bouncing_button": "Botão com clique duplo",
   "landing_fault_cause": "Causa provável",
   "landing_fault_try": "Agora experimente no desenho.",
   "landing_fault_step": "Fazer este teste passo a passo",
@@ -102,6 +97,5 @@
   "landing_can_full": "No Chrome, Edge ou Opera no computador, com sua permissão",
   "landing_can_not_read": "Esta página não lê",
   "landing_can_series": "Controles do Xbox Series usam o desenho do Xbox One. No Windows, o sistema pode não informar qual é o controle.",
-  "landing_fault_dead_button": "{button} não responde",
   "landing_stage_keys_close": "Fechar as teclas"
 }

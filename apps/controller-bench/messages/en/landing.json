@@ -22,11 +22,6 @@
   "landing_rest_good": "Our reference is {limit}. This one comes back to the center.",
   "landing_rest_again": "Measure again",
   "landing_rest_limit": "Dashed circle: our reference, {limit}",
-  "landing_fault_pick": "Simulated fault",
-  "landing_fault_none": "No fault",
-  "landing_fault_stick_drift": "Stick drift",
-  "landing_fault_sticky_trigger": "Trigger stuck partway",
-  "landing_fault_bouncing_button": "Button that double-presses",
   "landing_fault_cause": "Probable cause",
   "landing_fault_try": "Now try it on the drawing.",
   "landing_fault_step": "Run this test step by step",
@@ -102,6 +97,5 @@
   "landing_can_full": "In Chrome, Edge or Opera on a computer, with your permission",
   "landing_can_not_read": "Not read by this page",
   "landing_can_series": "Xbox Series controllers use the Xbox One drawing. On Windows, the system may not say which controller it is.",
-  "landing_fault_dead_button": "{button} does not respond",
   "landing_stage_keys_close": "Close the keys"
 }

@@ -30,24 +30,31 @@ export const ControllerPicker = <Extra extends string = never>({
   onPick,
   extra,
   labels = false,
+  showLegend = false,
   className,
 }: {
   /** Of the radio group: unique on the page. */
   name: string;
   legend: string;
-  value: SimulatedModel | Extra;
+  /** null while nothing was picked. */
+  value: SimulatedModel | Extra | null;
   onPick: (model: SimulatedModel | Extra) => void;
   /** One more choice, without a drawing. */
   extra?: { id: Extra; label: string };
   /** Shows the names, where there is room for them. */
   labels?: boolean;
+  showLegend?: boolean;
   className?: string;
 }) => {
   const option =
     "relative flex min-h-11 min-w-0 cursor-pointer flex-col items-center justify-center gap-1 border-rule bg-card px-1 py-1 text-center text-sm leading-tight font-semibold not-last:border-r hover:bg-accent has-checked:bg-primary has-checked:text-primary-foreground has-focus-visible:outline-3 has-focus-visible:-outline-offset-3 has-focus-visible:outline-ring";
   return (
     <fieldset className={cn("grid", className)}>
-      <legend className="sr-only">{legend}</legend>
+      <legend
+        className={showLegend ? "mb-2 text-base font-semibold" : "sr-only"}
+      >
+        {legend}
+      </legend>
       {SIMULATED_MODELS.map((model) => (
         <label key={model} title={nameOf(model)} className={option}>
           <input

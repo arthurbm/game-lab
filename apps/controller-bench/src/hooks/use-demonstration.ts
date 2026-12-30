@@ -44,8 +44,8 @@ export const demonstrate = (
 export const useDemonstration = () => {
   const cancel = useRef<(() => void) | null>(null);
   useEffect(() => () => cancel.current?.(), []);
-  return useCallback((fault: SimulatedFault) => {
+  return useCallback((fault: SimulatedFault, model?: SimulatedModel) => {
     cancel.current?.();
-    cancel.current = demonstrate(fault);
+    cancel.current = demonstrate(fault, model);
   }, []);
 };

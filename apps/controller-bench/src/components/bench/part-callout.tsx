@@ -1,3 +1,4 @@
+import type { ControllerModel } from "@lab/controller/contract";
 import { CalloutLabel, CalloutLine } from "@lab/ui/components/manual/callout";
 import { cn } from "cn";
 import { useRef } from "react";
@@ -28,11 +29,13 @@ const AnalogReading = ({ part }: { part: Part }) => {
 
 export const PartLabel = ({
   part,
+  model,
   baseline,
   analog = false,
   className,
 }: {
   part: Part;
+  model: ControllerModel;
   baseline: number;
   /** Show the continuous value too, not just the count. */
   analog?: boolean;
@@ -58,7 +61,7 @@ export const PartLabel = ({
         </>
       }
     >
-      {buttonName(part.button)}
+      {buttonName(part.button, model)}
     </CalloutLabel>
   );
 };
@@ -81,9 +84,11 @@ export const PartLine = ({
 /** A row of the parts list, used when callouts do not fit around the drawing. */
 export const PartRow = ({
   part,
+  model,
   baseline,
 }: {
   part: Part;
+  model: ControllerModel;
   baseline: number;
 }) => {
   const active = usePressed(part.button);
@@ -97,7 +102,7 @@ export const PartRow = ({
         {part.position}
       </span>
       <span className="min-w-0 flex-1 font-semibold">
-        {buttonName(part.button)}
+        {buttonName(part.button, model)}
       </span>
       <span className="type-reading text-xs">×{presses}</span>
     </li>

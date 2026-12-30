@@ -202,13 +202,36 @@ export const simulatedEvents = (
     )
   );
 
+export interface SimulatorSource extends ControllerSource {
+  /** Another controller or another fault, starting from its first moment. */
+  set: (fault: SimulatedFault, model: SimulatedModel) => void;
+}
+
 export const createSimulatorSource = (
-  fault: SimulatedFault = "none",
-  model: SimulatedModel = "dualshock4"
-): ControllerSource => ({
-  events: simulatedEvents(
-    (t, start) => simulatedFrame(t - start, fault),
-    () => simulatedInfo(model)
-  ),
-  id: "simulator",
-});
+  initialFault: SimulatedFault = "none",
+  initialModel: SimulatedModel = "dualshock4"
+): SimulatorSource => {
+  let fault = initialFault;
+  let model = initialModel;
+  /** When what is playing began, and the run of `events` it belongs to. */
+  let origin = 0;
+  let run: number | null = null;
+  return {
+    events: simulatedEvents(
+      (t, start) => {
+        if (run !== start) {
+          run = start;
+          origin = t;
+        }
+        return simulatedFrame(t - origin, fault);
+      },
+      () => simulatedInfo(model)
+    ),
+    id: "simulator",
+    set: (nextFault, nextModel) => {
+      fault = nextFault;
+      model = nextModel;
+      run = null;
+    },
+  };
+};

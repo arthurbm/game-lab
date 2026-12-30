@@ -19,11 +19,13 @@ export interface ControllerSourceControls {
   mode: SourceMode;
   /** The fault being simulated. null outside "simulator" mode. */
   fault: SimulatedFault | null;
+  /** The simulated controller last chosen, on any page. */
+  model: SimulatedModel;
   /** Whether to offer `connectHid`. Always false on the server. */
   canUseWebHid: boolean;
   /** Call it straight from a click: the browser refuses otherwise. */
   connectHid: () => Promise<HidRequestResult>;
-  /** By default, a DualShock 4 without a fault. */
+  /** By default, the last controller chosen, without a fault. */
   simulate: (fault?: SimulatedFault, model?: SimulatedModel) => void;
   driveManually: (source: ManualSource) => void;
   /** Leaves both simulations and goes back to the real controller. */

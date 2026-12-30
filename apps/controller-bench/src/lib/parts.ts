@@ -3,6 +3,7 @@ import type {
   ButtonId,
   Capabilities,
   ControllerModel,
+  StickId,
 } from "@lab/controller/contract";
 import type { CalloutSide } from "@lab/ui/components/manual/callout";
 import type { StampTone } from "@lab/ui/components/manual/stamp";
@@ -157,15 +158,14 @@ const LABELS: Record<ControllerModel, Labels> = {
 };
 
 /** The button's name as printed on that model, in the current locale. */
-export const buttonName = (
-  button: ButtonId,
-  model: ControllerModel = "dualshock4"
-): string => LABELS[model][button]();
+export const buttonName = (button: ButtonId, model: ControllerModel): string =>
+  LABELS[model][button]();
 
-export const stepName = (
-  step: Step,
-  model: ControllerModel = "dualshock4"
-): string => {
+/** The same on every controller. */
+export const stickName = (stick: StickId): string =>
+  stick === "left" ? m.bench_step_stick_left() : m.bench_step_stick_right();
+
+export const stepName = (step: Step, model: ControllerModel): string => {
   switch (step.kind) {
     case "rest": {
       return m.bench_step_rest();
@@ -177,9 +177,7 @@ export const stepName = (
       return m.bench_step_trigger({ trigger: buttonName(step.trigger, model) });
     }
     case "stick": {
-      return step.stick === "left"
-        ? m.bench_step_stick_left()
-        : m.bench_step_stick_right();
+      return stickName(step.stick);
     }
     case "touchpad": {
       return m.bench_step_touchpad();
